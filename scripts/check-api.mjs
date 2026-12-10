@@ -186,7 +186,6 @@ process.env.GHL_API_BASE = 'https://ghl.test';
 
 {
   const callers = [
-    ['index.html', '/api/submit-case-study'],
     ['resources.html', '/api/submit-case-study'],
     ['calculator.html', '/api/submit-calc-lead'],
     ['event-quiz.html', '/api/submit-quiz']

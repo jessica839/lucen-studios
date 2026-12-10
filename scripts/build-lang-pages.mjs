@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Dependency-free, deterministic static translations. EN is only patched at the marked alternate block. */
+/** Dependency-free static translations, shared partials and deterministic asset versions. */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,6 +21,42 @@ export function decode(value) {
 }
 export const escapeAttr = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const norm = value => decode(value).replace(/\s+/g, ' ').trim();
+
+/** Merge the websites-first copy without making i18n.js a second copy source. */
+export async function loadSiteCopy(translations, file = path.join(ROOT, 'scripts/site-copy.json')) {
+  const { copy } = JSON.parse(await readFile(file, 'utf8'));
+  if (!copy || typeof copy !== 'object') throw new Error('scripts/site-copy.json must contain a copy object');
+  for (const [key, values] of Object.entries(copy)) {
+    for (const lang of ['en', 'de', 'fr']) {
+      if (typeof values?.[lang] !== 'string') throw new Error(`site-copy: ${key}/${lang} must be a string`);
+    }
+    const collision = Object.entries(translations).find(([, dictionary]) => Object.hasOwn(dictionary ?? {}, key));
+    if (collision) throw new Error(`site-copy: ${key} already exists in i18n.js (${collision[0]})`);
+  }
+  for (const [key, values] of Object.entries(copy)) for (const lang of ['en', 'de', 'fr']) {
+    if (!translations[lang]) translations[lang] = {};
+    translations[lang][key] = values[lang];
+  }
+  return copy;
+}
+
+/** The English template is the source of truth for the static translations. */
+export function assertEnglishCopyDrift(html, page, copy) {
+  const tree = parseHTML(html);
+  const drift = [];
+  walk(tree, node => {
+    const textKey = node.attrs['data-i18n'];
+    if (textKey && Object.hasOwn(copy, textKey)) {
+      const actual = node.attrs['data-i18n-attr'] ? node.attrs[node.attrs['data-i18n-attr']] : node.children.map(serialize).join('');
+      if (norm(actual ?? '') !== norm(copy[textKey].en)) drift.push(`${page}: EN drift for ${textKey}`);
+    }
+    const placeholderKey = node.attrs['data-i18n-ph'];
+    if (placeholderKey && Object.hasOwn(copy, placeholderKey) && norm(node.attrs.placeholder ?? '') !== norm(copy[placeholderKey].en)) {
+      drift.push(`${page}: EN drift for ${placeholderKey}`);
+    }
+  });
+  if (drift.length) throw new Error(drift.join('\n'));
+}
 
 /** Small HTML tokenizer/tree builder: quoted >, comments, raw script/style and void tags. */
 export function parseHTML(html) {
@@ -116,6 +152,51 @@ export function patchAlternates(html, page, origin) {
   return html.replace('</head>', `  ${block}\n</head>`);
 }
 
+export function patchPartial(html, name, partial, page) {
+  const start = `<!-- site-${name}:start -->`, end = `<!-- site-${name}:end -->`;
+  const first = html.indexOf(start);
+  if (first < 0) return html;
+  const last = html.indexOf(end, first + start.length);
+  if (last < 0) throw new Error(`${page}.html: unclosed site-${name} partial marker`);
+  const languagePath = lang => page === 'resources' ? pagePath('index', lang) : pagePath(page, lang);
+  const replacements = {
+    label: page === 'index' ? 'home' : page,
+    en: languagePath('en'), de: languagePath('de'), fr: languagePath('fr')
+  };
+  const filled = partial.replace(/{{(label|en|de|fr)}}/g, (_, key) => replacements[key]);
+  const patched = html.slice(0, first + start.length) + `\n${filled}\n` + html.slice(last);
+  return name === 'header' ? setPartialAriaCurrent(patched, 'en', page) : patched;
+}
+
+function setPartialAriaCurrent(html, lang, page) {
+  const start = html.indexOf('<!-- site-header:start -->'), end = html.indexOf('<!-- site-header:end -->');
+  if (start < 0 || end < start) return html;
+  const currentPath = pagePath(page, lang);
+  const header = html.slice(start, end).replace(/<a\b[^>]*>/gi, tag => {
+    const href = /\bhref\s*=\s*(["'])(.*?)\1/i.exec(tag)?.[2];
+    const hreflang = /\bhreflang\s*=\s*(["'])(.*?)\1/i.exec(tag)?.[2];
+    const isCurrent = hreflang ? hreflang === lang : page !== 'index' && href === currentPath;
+    const clean = tag.replace(/\saria-current\s*=\s*(["'])[^"']*\1/ig, '');
+    return isCurrent ? clean.replace(/>$/, hreflang ? ' aria-current="true">' : ' aria-current="page">') : clean;
+  });
+  return html.slice(0, start) + header + html.slice(end);
+}
+
+function setLocalizedPartialAriaCurrent(tree, lang, page) {
+  function visit(node, insideHeader = false) {
+    if (node.type !== 'element' && node.type !== 'root') return;
+    const header = insideHeader || /\bsite-header\b/.test(node.attrs?.class ?? '');
+    if (node.tag === 'a' && header) {
+      const a = node.attrs;
+      if (a.hreflang) {
+        if (a.hreflang === lang) a['aria-current'] = 'true'; else delete a['aria-current'];
+      } else if (page !== 'index' && a.href === pagePath(page, lang)) a['aria-current'] = 'page';
+    }
+    for (const child of node.children ?? []) visit(child, header);
+  }
+  visit(tree);
+}
+
 /** Fragment/query-only and non-HTTP protocols stay literal. Same-origin navigations follow the language. */
 export function rewriteURL(value, lang, pages, origin, navigation = false) {
   if (!value || /^[#?]/.test(value) || value.startsWith('//')) return value;
@@ -130,6 +211,24 @@ export function rewriteURL(value, lang, pages, origin, navigation = false) {
     if (pages.includes(page)) return `${pagePath(page, lang)}${url.search}${url.hash}`;
   }
   return hasScheme ? value : `${url.pathname}${url.search}${url.hash}`;
+}
+
+/** Localize only the two externally hosted conversion actions. */
+export function localizeAction(href, lang) {
+  if (!['de', 'fr'].includes(lang) || !/^https?:\/\//i.test(href)) return href;
+  let url;
+  try { url = new URL(href); } catch { return href; }
+  const booking = url.hostname === 'link.gamperklimmek.com' && /^\/widget\/bookings\/30min_(?:conversation|gespraech)\/?$/.test(url.pathname);
+  const check = url.hostname === 'audit.gamperklimmek.com' && (url.pathname === '/' || (lang === 'de' && url.pathname === '/de/'));
+  if (!booking && !check) return href;
+  if (booking && lang === 'de') {
+    url.pathname = '/widget/bookings/30min_gespraech';
+    url.searchParams.set('lang', 'de');
+  }
+  if (check && lang === 'de') url.pathname = '/de/';
+  const content = url.searchParams.get('utm_content');
+  if (url.searchParams.has('utm_content') && !content.endsWith(`-${lang}`)) url.searchParams.set('utm_content', `${content}-${lang}`);
+  return url.toString();
 }
 
 /** Keep density/width descriptors and data URLs (which can contain commas) intact. */
@@ -287,16 +386,15 @@ function updateHead(tree, page, lang, meta) {
 }
 
 async function updateURLs(tree, lang, meta) {
-  const scripts = [];
+  const assets = [];
   walk(tree, node => {
     const a = node.attrs;
-    if (node.tag === 'a' && ['nav_case_studies', 'nav.cases'].includes(a['data-i18n'])) {
-      a.href = `/${lang}#cases`;
-    }
+    if (node.tag === 'a' && ['nav_case_studies', 'nav.cases'].includes(a['data-i18n'])) a.href = `/${lang}#cases`;
+    if (node.tag === 'a' && a.href && !a.hreflang) a.href = localizeAction(a.href, lang);
     for (const attr of ['href', 'src', 'poster']) {
       if (a[attr]) {
         // Canonical and alternate links are already absolute and intentionally language-specific.
-        if (node.tag === 'link' && ['canonical', 'alternate'].includes(a.rel)) continue;
+        if ((node.tag === 'link' && ['canonical', 'alternate'].includes(a.rel)) || (node.tag === 'a' && a.hreflang && attr === 'href')) continue;
         a[attr] = rewriteURL(a[attr], lang, Object.keys(meta.pages), meta.origin, attr === 'href' && ['a', 'area'].includes(node.tag));
       }
     }
@@ -304,17 +402,43 @@ async function updateURLs(tree, lang, meta) {
     if (a.srcset) a.srcset = rewriteSrcset(a.srcset, asset);
     if (a.style) a.style = rewriteCSS(a.style, asset);
     if (node.tag === 'style') node.children.forEach(child => { child.value = rewriteCSS(child.value, asset); });
-    if (node.tag === 'script' && a.src) scripts.push(node);
+    if ((node.tag === 'script' && a.src) || (node.tag === 'link' && a.href === '/site.css')) assets.push(node);
   });
-  for (const script of scripts) {
-    const url = new URL(script.attrs.src, meta.origin);
+  for (const asset of assets) {
+    const attr = asset.tag === 'script' ? 'src' : 'href';
+    const url = new URL(asset.attrs[attr], meta.origin);
     if (url.origin !== meta.origin) continue;
     const file = path.resolve(ROOT, '.' + decodeURIComponent(url.pathname));
     if (!file.startsWith(ROOT)) throw new Error(`Script escapes site directory: ${url.pathname}`);
     const hash = createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 10);
     url.searchParams.set('v', hash);
-    script.attrs.src = url.pathname + url.search + url.hash;
+    asset.attrs[attr] = url.pathname + url.search + url.hash;
   }
+}
+
+/** Stamp local scripts and styles in EN without reserializing the source HTML. */
+export async function stampLocalAssetVersions(html, origin) {
+  const tag = /<(script|link)\b[^>]*>/gi;
+  let result = '', cursor = 0, match;
+  while ((match = tag.exec(html))) {
+    const [source, kind] = match;
+    const isStylesheet = kind.toLowerCase() === 'link' && /\bhref\s*=\s*(["'])\/site\.css(?:\?[^"']*)?\1/i.test(source);
+    const attribute = kind.toLowerCase() === 'script' ? 'src' : isStylesheet ? 'href' : null;
+    if (!attribute) continue;
+    const attr = new RegExp(`(\\b${attribute}\\s*=\\s*)(["'])([^"']*)\\2`, 'i').exec(source);
+    if (!attr) continue;
+    let url;
+    try { url = new URL(decode(attr[3]), origin); } catch { continue; }
+    if (url.origin !== origin) continue;
+    const file = path.resolve(ROOT, '.' + decodeURIComponent(url.pathname));
+    if (!file.startsWith(ROOT)) throw new Error(`Asset escapes site directory: ${url.pathname}`);
+    const hash = createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 10);
+    url.searchParams.set('v', hash);
+    const replacement = source.slice(0, attr.index) + attr[1] + attr[2] + url.pathname + url.search + url.hash + attr[2] + source.slice(attr.index + attr[0].length);
+    result += html.slice(cursor, match.index) + replacement;
+    cursor = match.index + source.length;
+  }
+  return result + html.slice(cursor);
 }
 
 function sitemapXML(original, meta) {
@@ -337,14 +461,22 @@ function sitemapXML(original, meta) {
 export async function build() {
   const meta = JSON.parse(await readFile(path.join(ROOT, 'scripts/lang-meta.json'), 'utf8'));
   const bindings = JSON.parse(await readFile(path.join(ROOT, 'scripts/lang-bindings.json'), 'utf8'));
+  const header = await readFile(path.join(ROOT, 'scripts/partials/header.html'), 'utf8');
+  const footer = await readFile(path.join(ROOT, 'scripts/partials/footer.html'), 'utf8');
   const source = await readFile(path.join(ROOT, 'i18n.js'), 'utf8');
   const engine = source.indexOf('/* ── ENGINE');
   if (engine < 0) throw new Error('i18n.js translation/engine boundary missing');
   const translations = vm.runInNewContext(source.slice(0, engine) + '\ntranslations;', {}, { timeout: 1000 });
+  const siteCopy = await loadSiteCopy(translations);
   const errors = new Set(), outputs = new Map();
   for (const [page, copy] of Object.entries(meta.pages)) {
     const original = await readFile(path.join(ROOT, `${page}.html`), 'utf8');
-    outputs.set(`${page}.html`, patchAlternates(original, page, meta.origin));
+    assertEnglishCopyDrift(original, page, siteCopy);
+    let english = patchPartial(patchPartial(original, 'header', header, page), 'footer', footer, page);
+    assertEnglishCopyDrift(english, page, siteCopy);
+    english = patchAlternates(english, page, meta.origin);
+    english = await stampLocalAssetVersions(english, meta.origin);
+    outputs.set(`${page}.html`, english);
     for (const lang of ['de', 'fr']) {
       for (const [field, min, max] of [['title', 50, 60], ['description', 120, 155]]) {
         const length = [...(copy[lang]?.[field] ?? '')].length;
@@ -354,7 +486,20 @@ export async function build() {
       translateTree(tree, lang, translations, meta, bindings, page, errors);
       updateHead(tree, page, lang, meta);
       await updateURLs(tree, lang, meta);
+      setLocalizedPartialAriaCurrent(tree, lang, page);
       outputs.set(`${lang}/${page}.html`, serialize(tree));
+    }
+  }
+  for (const page of ['resources', '404']) {
+    const file = path.join(ROOT, `${page}.html`);
+    try {
+      const sourcePage = await readFile(file, 'utf8');
+      assertEnglishCopyDrift(sourcePage, page, siteCopy);
+      const patched = patchPartial(patchPartial(sourcePage, 'header', header, page), 'footer', footer, page);
+      assertEnglishCopyDrift(patched, page, siteCopy);
+      outputs.set(`${page}.html`, await stampLocalAssetVersions(patched, meta.origin));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
     }
   }
   outputs.set('sitemap.xml', sitemapXML(await readFile(path.join(ROOT, 'sitemap.xml'), 'utf8'), meta));
@@ -364,7 +509,7 @@ export async function build() {
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, content);
   }
-  console.log(`build:lang OK — ${Object.keys(meta.pages).length * 2} static DE/FR pages; 7 EN alternate blocks; sitemap updated.`);
+  console.log(`build:lang OK — ${Object.keys(meta.pages).length} source pages and ${Object.keys(meta.pages).length * 2} static DE/FR pages; sitemap updated.`);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   build().catch(error => { console.error(error.message); process.exitCode = 1; });
