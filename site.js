@@ -1,7 +1,6 @@
 (() => {
   'use strict';
 
-  document.documentElement.classList.add('js');
   const header = document.querySelector('.site-header');
   const menu = document.querySelector('.site-menu');
   const toggle = document.querySelector('.site-menu-toggle');
@@ -114,4 +113,65 @@
     updateBar();
   }).observe(document.body, { childList: true });
   updateBar();
+
+  const caseForm = document.getElementById('case-study-form');
+  if (caseForm) {
+    const done = document.getElementById('caseform-done');
+    const sending = document.getElementById('caseform-sending');
+    const submit = caseForm.querySelector('[type="submit"]');
+    const fields = {
+      cases: caseForm.querySelectorAll('input[name="cases"]'),
+      firstName: caseForm.elements.firstName,
+      email: caseForm.elements.email,
+      company: caseForm.elements.company,
+      website: caseForm.elements.website
+    };
+    const errors = {
+      cases: document.getElementById('caseform-cases-error'),
+      firstName: document.getElementById('caseform-first-error'),
+      email: document.getElementById('caseform-email-error'),
+      server: document.getElementById('caseform-server-error')
+    };
+    const showError = (name, show) => {
+      errors[name].hidden = !show;
+      const input = name === 'cases' ? fields.cases[0] : fields[name];
+      if (input) input.setAttribute('aria-invalid', String(show));
+    };
+
+    caseForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const cases = [...fields.cases].filter(input => input.checked).map(input => input.value);
+      const firstName = fields.firstName.value.trim();
+      const email = fields.email.value.trim();
+      const invalid = {
+        cases: cases.length === 0,
+        firstName: firstName.length === 0,
+        email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      };
+      for (const [name, isInvalid] of Object.entries(invalid)) showError(name, isInvalid);
+      errors.server.hidden = true;
+      const firstInvalid = Object.keys(invalid).find(name => invalid[name]);
+      if (firstInvalid) {
+        (firstInvalid === 'cases' ? fields.cases[0] : fields[firstInvalid]).focus();
+        return;
+      }
+      submit.disabled = true;
+      sending.hidden = false;
+      try {
+        const response = await fetch('/api/submit-case-study', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ firstName: firstName, email: email, company: fields.company.value.trim(), cases: cases, website: fields.website.value })
+        });
+        if (!response.ok) throw new Error('Case study submission failed');
+        caseForm.replaceWith(done);
+        done.hidden = false;
+        done.focus();
+      } catch {
+        errors.server.hidden = false;
+        submit.disabled = false;
+        sending.hidden = true;
+      }
+    });
+  }
 })();

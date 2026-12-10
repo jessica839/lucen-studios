@@ -1,6 +1,5 @@
 /**
  * Currency selection for explicit per-currency prices.
- * Legacy USD-only prices remain supported until the insurance page is retired.
  */
 (function () {
   'use strict';
@@ -8,8 +7,6 @@
   var CHOICE_KEY = 'gk_currency_choice';
   var OLD_KEY = 'gk_currency';
   var CURRENCIES = ['CHF', 'EUR', 'USD'];
-  var RATES = { USD: 1, CHF: 0.90, EUR: 0.92 };
-  var LABELS = { en: 'Currency', de: 'Währung', fr: 'Devise' };
   var selectedChoice = null;
 
   function valid(currency) { return CURRENCIES.indexOf(currency) !== -1; }
@@ -37,12 +34,6 @@
       if (Number.isFinite(value)) element.textContent = formatted(currency, value) + suffix;
     });
 
-    // These are only present on pages that remain during Part A.
-    document.querySelectorAll('[data-price-usd]:not([data-price-chf])').forEach(function (element) {
-      var usd = Number(element.getAttribute('data-price-usd'));
-      var suffix = element.getAttribute('data-price-usd-suffix') || '';
-      if (Number.isFinite(usd)) element.textContent = formatted(currency, usd * RATES[currency]) + suffix;
-    });
     document.querySelectorAll('.gk-currency-btn').forEach(function (button) {
       var active = button.dataset.currency === currency;
       button.setAttribute('aria-pressed', String(active));
@@ -56,12 +47,6 @@
     update(currency);
   }
 
-  function legacyStyles() {
-    var style = document.createElement('style');
-    style.id = 'gk-currency-styles';
-    style.textContent = '.gk-currency-switcher{display:inline-flex;align-items:center;gap:.25rem}.gk-currency-label{margin-right:.3rem}.gk-currency-btn{min-height:44px;min-width:44px;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;padding:.28rem .45rem;cursor:pointer;font:inherit}.gk-currency-btn.active{border-color:#c9a84c;color:#c9a84c}';
-    document.head.appendChild(style);
-  }
   function switcher() {
     var wrap = document.createElement('div');
     wrap.className = 'gk-currency-switcher';
@@ -82,18 +67,8 @@
   function injectSwitcher() {
     var slot = document.querySelector('[data-currency-slot]');
     if (slot) { slot.appendChild(switcher()); return; }
-    var footer = document.querySelector('footer');
-    if (!footer) return;
-    var label = document.createElement('span');
-    label.id = 'site-currency-label';
-    label.className = 'gk-currency-label';
-    label.setAttribute('data-i18n', 'site.footer.currency');
-    label.textContent = LABELS[language()] || LABELS.en;
-    var wrap = switcher();
-    var copy = footer.querySelector ? footer.querySelector('.footer-copy') : null;
-    footer.insertBefore(label, copy || null);
-    footer.insertBefore(wrap, copy || null);
   }
+
   function detect() {
     if (!document.querySelector('[data-price-chf]')) return;
     fetch('/api/currency')
@@ -109,9 +84,6 @@
   }
   function init() {
     removeOldChoice();
-    var usdOnly = document.body && document.body.getAttribute('data-gk-currency-page') === 'usd';
-    if (usdOnly) { update('USD'); return; }
-    if (!document.querySelector('[data-currency-slot]')) legacyStyles();
     injectSwitcher();
     selectedChoice = getChoice();
     if (selectedChoice) { update(selectedChoice); return; }

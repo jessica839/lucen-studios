@@ -126,11 +126,22 @@ for (const saved of [null, 'fr']) {
   assert.equal(state.elements[0].innerHTML, 'Home');
   assert.equal(state.writes.at(-1), '/de', 'English-page alternates use a path on the current origin');
 }
-for (const pathname of ['/start', '/resources', '/insurance', '/start.html']) {
+for (const pathname of ['/resources', '/resources.html']) {
   const state = run({ pathname });
   state.listeners.DOMContentLoaded();
   assert.equal(state.switchers[0].hidden, true, pathname);
   assert.equal(state.switchers[0].style.display, 'none', pathname);
+}
+for (const pathname of ['/', '/calculator', '/legal', '/operators']) {
+  const state = run({ pathname });
+  state.listeners.DOMContentLoaded();
+  assert.equal(state.switchers[0].hidden, false, `${pathname} keeps its language controls`);
+}
+for (const lang of ['en', 'de', 'fr', 'es', 'it']) {
+  const state = run({ staticLang: ['en', 'de', 'fr'].includes(lang) ? lang : 'en' });
+  const value = vm.runInContext(`translations[${JSON.stringify(lang)}]['work.p1.desc']`, state.context);
+  assert.match(value, /href="\/ai"/, `${lang}: old work link points to AI`);
+  assert.doesNotMatch(value, /\/businesses/, `${lang}: no old business link`);
 }
 for (const lang of ['es', 'it', 'xx']) {
   const state = run();
@@ -152,4 +163,4 @@ for (const lang of ['es', 'it', 'xx']) {
   assert.equal(state.document.querySelector('.mobile-menu').classList.contains('open'), false, 'Escape closes an open menu');
 }
 
-console.log('i18n runtime checks passed: static content, alternate navigation, EN stability, fallback and hidden switchers');
+console.log('i18n runtime checks passed: static content, alternate navigation, EN stability, retained-page controls and AI work links');

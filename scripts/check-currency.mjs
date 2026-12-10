@@ -8,6 +8,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
+const currencySource = await readFile(path.join(root, 'currency.js'), 'utf8');
+function checkExplicitPricesOnly(source) {
+  assert.ok(!/\b(?:RATES|LABELS|legacyStyles)\b|data-gk-currency-page|data-price-usd\]:not/.test(source), 'legacy currency scheme must be removed');
+  assert.ok(!/querySelector\(['"]footer['"]\)/.test(source), 'switcher only uses the shared footer slot');
+}
+checkExplicitPricesOnly(currencySource);
+assert.throws(() => checkExplicitPricesOnly(currencySource + '\nvar RATES = {};'), /legacy currency/);
+assert.throws(() => checkExplicitPricesOnly(currencySource + '\ndocument.querySelector("footer");'), /shared footer slot/);
 let passed = 0;
 const count = name => { passed += 1; process.stdout.write(`✓ ${name}\n`); };
 

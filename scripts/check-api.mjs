@@ -186,6 +186,7 @@ process.env.GHL_API_BASE = 'https://ghl.test';
 
 {
   const callers = [
+    ['site.js', '/api/submit-case-study'],
     ['resources.html', '/api/submit-case-study'],
     ['calculator.html', '/api/submit-calc-lead'],
     ['event-quiz.html', '/api/submit-quiz']
@@ -198,6 +199,19 @@ process.env.GHL_API_BASE = 'https://ghl.test';
     assert.match(source.slice(Math.max(0, start - 1200), end + 3), /website\s*:/, `${file} payload for ${endpoint} must include website`);
   }
   count('all lead callers include the website honeypot field');
+}
+
+{
+  const source = await readFile(path.join(root, 'site.js'), 'utf8');
+  const endpoint = '/api/submit-case-study';
+  const start = source.indexOf(endpoint);
+  assert.ok(start >= 0, 'site.js must submit the AI case-study form');
+  const payload = source.slice(Math.max(0, start - 2400), start + 600);
+  for (const key of ['firstName', 'email', 'company', 'cases', 'website']) {
+    assert.match(payload, new RegExp(`\\b${key}\\s*:`), `case-study payload includes ${key}`);
+  }
+  assert.match(payload, /JSON\.stringify\s*\(/, 'case-study payload is JSON');
+  count('case-study form sends the documented JSON payload from site.js');
 }
 
 console.log(`API checks passed: ${passed}`);

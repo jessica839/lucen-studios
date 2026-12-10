@@ -13,15 +13,51 @@
         "locale": "fr_CH"
       }
     },
-    "businesses": {
+    "websites": {
       "de": {
-        "title": "KI und Automatisierung für Ihr KMU | Gamper Klimmek",
-        "description": "Weniger manuelle Arbeit in Ihrem Unternehmen: Anfragen bearbeiten, Nachfassen automatisieren und Ihr Team im Betriebsalltag gezielt entlasten.",
+        "title": "Website erstellen lassen, Texte inklusive | Gamper Klimmek",
+        "description": "Landingpage ab CHF 2’900, Website Refresh mit fünf Seiten für CHF 4’900, grössere Websites und Shops gemäss Offerte. Text, Design und Umsetzung inklusive.",
         "locale": "de_CH"
       },
       "fr": {
-        "title": "Automatisation et IA pour les PME | Gamper Klimmek Suisse",
-        "description": "Réduisez les tâches manuelles de votre entreprise : traitez les demandes, automatisez les relances et libérez du temps pour votre équipe.",
+        "title": "Création de site web, textes compris | Gamper Klimmek",
+        "description": "Landing page dès CHF 2’900, Website Refresh de cinq pages à CHF 4’900, sites plus grands et boutiques sur devis. Textes, design et réalisation compris.",
+        "locale": "fr_CH"
+      }
+    },
+    "work": {
+      "de": {
+        "title": "Website-Projekte: gebaut und lanciert | Gamper Klimmek",
+        "description": "Diese Websites haben wir gebaut und lanciert: Jahresanzeigen.de, XOLO, Planet Scuba Travel, Planet Scuba Mexico und unsere eigene Marke 200bar.ai.",
+        "locale": "de_CH"
+      },
+      "fr": {
+        "title": "Nos sites web, réalisés et lancés | Gamper Klimmek Lucerne",
+        "description": "Les sites que nous avons réalisés et lancés : Jahresanzeigen.de, XOLO, Planet Scuba Travel, Planet Scuba Mexico et notre marque 200bar.ai.",
+        "locale": "fr_CH"
+      }
+    },
+    "story": {
+      "de": {
+        "title": "Über Jess Gamper Klimmek, Ihre Website-Partnerin in Luzern",
+        "description": "Vom Software-Vertrieb im Silicon Valley über Tauchbetriebe und das eigene Unternehmen in Mexiko nach Luzern: Lernen Sie Jess kennen.",
+        "locale": "de_CH"
+      },
+      "fr": {
+        "title": "À propos de Jess Gamper Klimmek, sites web à Lucerne",
+        "description": "De la vente de logiciels dans la Silicon Valley à la plongée, puis à sa propre entreprise au Mexique : Jess écrit et réalise des sites web à Lucerne.",
+        "locale": "fr_CH"
+      }
+    },
+    "ai": {
+      "de": {
+        "title": "KI-Integration und Schulung für KMU | Gamper Klimmek Luzern",
+        "description": "Wir verbinden Ihre bestehenden Tools, automatisieren wiederkehrende Arbeit und schulen Ihr Team im Umgang mit KI. Start mit kostenlosem Erstgespräch.",
+        "locale": "de_CH"
+      },
+      "fr": {
+        "title": "Intégration de l’IA et formation pour PME | Gamper Klimmek",
+        "description": "Nous connectons vos outils existants, automatisons le travail répétitif et formons votre équipe à l’IA. Commencez par un appel gratuit de 30 minutes.",
         "locale": "fr_CH"
       }
     },
@@ -34,30 +70,6 @@
       "fr": {
         "title": "Calculez le coût du travail manuel | Gamper Klimmek Suisse",
         "description": "Estimez les heures et les coûts annuels liés aux tâches administratives, aux messages et à la coordination. Identifiez vos pistes d’amélioration.",
-        "locale": "fr_CH"
-      }
-    },
-    "story": {
-      "de": {
-        "title": "Unsere Geschichte: aus der Praxis | Gamper Klimmek Schweiz",
-        "description": "Lernen Sie Jessica Gamper Klimmek kennen. Ihre Erfahrung im operativen Geschäft prägt unsere KI-Beratung und Systeme für den Unternehmensalltag.",
-        "locale": "de_CH"
-      },
-      "fr": {
-        "title": "Notre histoire : du terrain à l’IA | Gamper Klimmek Suisse",
-        "description": "Découvrez Jessica Gamper Klimmek et son parcours dans les opérations. Une expérience de terrain qui guide notre conseil en IA et nos systèmes.",
-        "locale": "fr_CH"
-      }
-    },
-    "work": {
-      "de": {
-        "title": "Webdesign und KI: unsere Projekte | Gamper Klimmek Schweiz",
-        "description": "Einblicke in unsere Webdesign- und Automatisierungsprojekte: Jahresanzeigen.de, Energy by XOLO, Planet Scuba Mexico und 200bar.ai.",
-        "locale": "de_CH"
-      },
-      "fr": {
-        "title": "Nos projets web et automatisation | Gamper Klimmek Suisse",
-        "description": "Découvrez nos projets de sites web et d’automatisation : Jahresanzeigen.de, Energy by XOLO, Planet Scuba Mexico et 200bar.ai.",
         "locale": "fr_CH"
       }
     },

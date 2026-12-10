@@ -157,7 +157,7 @@ const translations = {
     'work.page.alt.4': 'Screenshot of 200bar.ai homepage with headline We worked your high season. Now we help you run it — AI automation brand built by Lucen Studios.',
     'work.p1.client': 'Prime Job Consulting',
     'work.p1.title': 'Jahresanzeigen.de - Recruiting, planbar gemacht',
-    'work.p1.desc': 'Conversion-focused B2B site for a recruiting multiposting service. Framework-free static build, AI-search-optimized, live SEO blog, German legal compliance, and a clear pattern for <a href="/businesses">owner-run business systems</a>.',
+    'work.p1.desc': 'Conversion-focused B2B site for a recruiting multiposting service. Framework-free static build, AI-search-optimized, live SEO blog, German legal compliance, and a clear pattern for <a href="/ai">owner-run business systems</a>.',
     'work.p1.tag1': 'B2B',
     'work.p1.tag2': 'Static HTML',
     'work.p1.tag3': 'SEO / GEO',
@@ -858,7 +858,7 @@ const translations = {
     'work.page.alt.4': 'Screenshot der 200bar.ai-Startseite mit der Headline We worked your high season. Now we help you run it — AI-Automation-Brand gebaut von Lucen Studios.',
     'work.p1.client': 'Prime Job Consulting',
     'work.p1.title': 'Jahresanzeigen.de - Recruiting, planbar gemacht',
-    'work.p1.desc': 'Conversion-fokussierte B2B-Seite für einen Recruiting-Multiposting-Service. Framework-freier statischer Build, optimiert für AI Search, mit SEO-Blog, deutscher Rechtssicherheit und klarem Bezug zu <a href="/businesses">Systemen für inhabergeführte Unternehmen</a>.',
+    'work.p1.desc': 'Conversion-fokussierte B2B-Seite für einen Recruiting-Multiposting-Service. Framework-freier statischer Build, optimiert für AI Search, mit SEO-Blog, deutscher Rechtssicherheit und klarem Bezug zu <a href="/ai">Systemen für inhabergeführte Unternehmen</a>.',
     'work.p1.tag1': 'B2B',
     'work.p1.tag2': 'Static HTML',
     'work.p1.tag3': 'SEO / GEO',
@@ -1515,7 +1515,7 @@ const translations = {
     'work.page.alt.4': 'Capture de la page d\'accueil 200bar.ai avec le titre We worked your high season. Now we help you run it — marque d\'automatisation IA construite par Lucen Studios.',
     'work.p1.client': 'Prime Job Consulting',
     'work.p1.title': 'Jahresanzeigen.de - Recruiting, planbar gemacht',
-    'work.p1.desc': 'Site B2B orienté conversion pour un service de multiposting recrutement. Build statique sans framework, optimisé pour la recherche IA, avec blog SEO actif, conformité juridique allemande et lien clair avec les <a href="/businesses">systèmes pour entreprises dirigées par leur propriétaire</a>.',
+    'work.p1.desc': 'Site B2B orienté conversion pour un service de multiposting recrutement. Build statique sans framework, optimisé pour la recherche IA, avec blog SEO actif, conformité juridique allemande et lien clair avec les <a href="/ai">systèmes pour entreprises dirigées par leur propriétaire</a>.',
     'work.p1.tag1': 'B2B',
     'work.p1.tag2': 'Static HTML',
     'work.p1.tag3': 'SEO / GEO',
@@ -2064,7 +2064,7 @@ const translations = {
     'work.page.alt.4': 'Captura de la página de inicio de 200bar.ai con el titular We worked your high season. Now we help you run it — marca de automatización IA creada por Lucen Studios.',
     'work.p1.client': 'Prime Job Consulting',
     'work.p1.title': 'Jahresanzeigen.de - Recruiting, planbar gemacht',
-    'work.p1.desc': 'Sitio B2B enfocado en conversión para un servicio de multiposting de recruiting. Build estático sin framework, optimizado para búsqueda IA, con blog SEO activo, cumplimiento legal alemán y una conexión clara con <a href="/businesses">sistemas para negocios owner-run</a>.',
+    'work.p1.desc': 'Sitio B2B enfocado en conversión para un servicio de multiposting de recruiting. Build estático sin framework, optimizado para búsqueda IA, con blog SEO activo, cumplimiento legal alemán y una conexión clara con <a href="/ai">sistemas para negocios owner-run</a>.',
     'work.p1.tag1': 'B2B',
     'work.p1.tag2': 'Static HTML',
     'work.p1.tag3': 'SEO / GEO',
@@ -2606,7 +2606,7 @@ const translations = {
     'work.page.alt.4': 'Screenshot della homepage 200bar.ai con headline We worked your high season. Now we help you run it — brand di automazione IA realizzato da Lucen Studios.',
     'work.p1.client': 'Prime Job Consulting',
     'work.p1.title': 'Jahresanzeigen.de - Recruiting, planbar gemacht',
-    'work.p1.desc': 'Sito B2B orientato alla conversione per un servizio di recruiting multiposting. Build statico senza framework, ottimizzato per AI search, con blog SEO live, conformità legale tedesca e un collegamento chiaro ai <a href="/businesses">sistemi per aziende owner-run</a>.',
+    'work.p1.desc': 'Sito B2B orientato alla conversione per un servizio di recruiting multiposting. Build statico senza framework, ottimizzato per AI search, con blog SEO live, conformità legale tedesca e un collegamento chiaro ai <a href="/ai">sistemi per aziende owner-run</a>.',
     'work.p1.tag1': 'B2B',
     'work.p1.tag2': 'Static HTML',
     'work.p1.tag3': 'SEO / GEO',
@@ -3369,7 +3369,7 @@ function switchLang(lang) {
 document.addEventListener('DOMContentLoaded', () => {
   const lang = currentLang;
   const page = window.location.pathname.replace(/\.html$/, '').replace(/\/$/, '');
-  if (['/start', '/resources', '/insurance'].includes(page)) {
+  if (['/resources'].includes(page)) {
     document.querySelectorAll('.lang-switcher, .gk-lang-switcher, .mobile-lang').forEach(el => {
       el.hidden = true;
       el.style.display = 'none';

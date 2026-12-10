@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="de" data-static-lang="de">
 <head>
-<script>document.documentElement.classList.add('js')</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KI für Tauch-, Surf- und Touranbieter | Gamper Klimmek</title>
@@ -35,7 +34,7 @@
       "url": "https://www.gamperklimmek.com/",
       "image": "https://www.gamperklimmek.com/og-image.png",
       "logo": "https://www.gamperklimmek.com/apple-touch-icon.png",
-      "description": "AI and automation consulting for owner-operated businesses, SMBs, and operators.",
+      "description": "Websites and landing pages for owner-run businesses, plus AI integration and training.",
       "email": "hello@gamperklimmek.com"
     },
     {
@@ -86,83 +85,6 @@
   img, video, iframe { max-width: 100%; height: auto; }
   html { scroll-behavior: smooth; }
   body { font-family: 'DM Sans', sans-serif; background: var(--ink); color: var(--white); }
-
-  /* NAV */
-  nav {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 1.5rem 4rem;
-    background: linear-gradient(180deg, rgba(10,10,15,0.95) 0%, transparent 100%);
-    backdrop-filter: blur(4px);
-  }
-  .nav-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--white); text-decoration: none; }
-  .nav-logo span { color: var(--gold); }
-  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
-  .nav-links a { font-family: 'Syne', sans-serif; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.65); text-decoration: none; transition: color 0.3s; }
-  .nav-links a:hover { color: var(--gold); }
-  .nav-back { font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.5); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; transition: color 0.3s; }
-  .nav-back:hover { color: var(--gold); }
-  .nav-back::before { content: '←'; }
-  .gk-lang-switcher { display: inline-flex; gap: 0.25rem; margin-left: 1rem; }
-  .gk-lang-btn {
-    font-family: 'Syne', sans-serif;
-    font-size: 0.62rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: transparent;
-    color: rgba(255,255,255,0.6);
-    padding: 0.28rem 0.4rem;
-    cursor: pointer;
-  }
-  .gk-lang-btn.active { color: var(--gold); border-color: var(--gold); }
-
-  /* MOBILE MENU */
-  .nav-hamburger {
-    display: none;
-    background: none; border: none; cursor: pointer;
-    width: 32px; height: 24px;
-    position: relative; z-index: 110; flex-shrink: 0;
-  }
-  .nav-hamburger span {
-    display: block; width: 100%; height: 2px;
-    background: var(--white);
-    position: absolute; left: 0;
-    transition: all 0.3s;
-  }
-  .nav-hamburger span:nth-child(1) { top: 0; }
-  .nav-hamburger span:nth-child(2) { top: 50%; transform: translateY(-50%); }
-  .nav-hamburger span:nth-child(3) { bottom: 0; }
-  .nav-hamburger.active span:nth-child(1) { top: 50%; transform: translateY(-50%) rotate(45deg); }
-  .nav-hamburger.active span:nth-child(2) { opacity: 0; }
-  .nav-hamburger.active span:nth-child(3) { bottom: 50%; transform: translateY(50%) rotate(-45deg); }
-
-  .mobile-menu {
-    display: none;
-    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    z-index: 99;
-    background: rgba(10,10,15,0.97);
-    backdrop-filter: blur(12px);
-    flex-direction: column;
-    align-items: center; justify-content: center;
-    gap: 2rem;
-  }
-  .mobile-menu.open { display: flex; }
-  .mobile-menu a {
-    font-family: 'Syne', sans-serif;
-    font-size: 1.2rem; font-weight: 700;
-    letter-spacing: 0.15em; text-transform: uppercase;
-    color: rgba(255,255,255,0.7); text-decoration: none;
-    transition: color 0.3s;
-    max-width: calc(100% - 3rem); overflow-wrap: anywhere; text-align: center;
-  }
-  .mobile-menu a:hover { color: var(--gold); }
-  .mobile-menu .mobile-cta {
-    margin-top: 1rem;
-    background: var(--gold); color: var(--ink);
-    padding: 0.9rem 2rem;
-    font-size: 0.9rem;
-  }
 
   /* HERO */
   .page-hero {
@@ -276,16 +198,6 @@
   .cta-btn-dark:hover { background: var(--teal); box-shadow: 0 20px 60px rgba(26,107,122,0.25); transform: translateY(-3px); }
   .cta-btn-dark:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--gold-light); }
 
-  /* FOOTER */
-  footer { background: var(--ink); border-top: 1px solid rgba(255,255,255,0.06); padding: 2.5rem 4rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-  footer > * { min-width: 0; overflow-wrap: anywhere; }
-  .footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--white); text-decoration: none; white-space: nowrap; }
-  .footer-logo span { color: var(--gold); }
-  .footer-links { display: flex; gap: 2rem; list-style: none; }
-  .footer-links a { font-family: 'Syne', sans-serif; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.35); text-decoration: none; transition: color 0.3s; }
-  .footer-links a:hover { color: var(--gold); }
-  .footer-copy { font-size: 0.8rem; color: rgba(255,255,255,0.2); }
-
   /* REVEAL */
   .js .reveal { opacity: 0; transform: translateY(25px); transition: opacity 0.7s ease, transform 0.7s ease; }
   .js .reveal.visible { opacity: 1; transform: translateY(0); }
@@ -304,26 +216,10 @@
   .pain-header > *, .how-header > *, .why-grid > * { min-width: 0; overflow-wrap: anywhere; }
 
   /* RESPONSIVE */
-  .nav-ai-check { display: none; white-space: nowrap; }
-  @media (min-width: 1500px) {
-    .nav-ai-check { display: list-item; }
-    .nav-links { gap: 2rem; }
-  }
-
-  @media (width < 1400px) {
-    .nav-links { display: none; }
-    .nav-back { display: none; }
-    nav > .gk-lang-switcher { display: none; }
-    .nav-hamburger { display: block; margin-left: auto; }
-  }
-  html[lang="de"] nav, html[lang="fr"] nav { padding-left: 1.25rem; padding-right: 1.25rem; }
-  html[lang="de"] .nav-links, html[lang="fr"] .nav-links { gap: 0.75rem; }
-  html[lang="de"] .nav-links a, html[lang="fr"] .nav-links a { font-size: 0.75rem; }
   @media (768px < width < 1280px) {
     .pain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 768px) {
-    nav { padding: 1rem 1.5rem; }
     .page-hero { padding: 8rem 1.5rem 4rem; }
     .cred-band { padding: 2rem 1.5rem; }
     .cred-inner { gap: 1.5rem; }
@@ -335,14 +231,9 @@
     .how-steps { grid-template-columns: 1fr; border-top: none; }
     .how-step { border-right: none; border-top: 1px solid rgba(10,10,15,0.1); padding: 2rem 0 !important; }
     .outcomes-grid { grid-template-columns: 1fr; }
-    footer { flex-direction: column; gap: 1.5rem; text-align: center; padding: 2rem 1.5rem; }
-    .footer-links { justify-content: center; flex-wrap: wrap; }
-  }
-  @media (width < 481px) {
-    nav { gap: 12px; }
-    .nav-logo, .footer-logo { font-size: 0.8rem; letter-spacing: 0.08em; white-space: nowrap; }
   }
 </style>
+<link rel="stylesheet" href="/site.css?v=1ef31036b0">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -368,40 +259,32 @@
 <noscript><style>.reveal { opacity: 1 !important; transform: none !important; }</style></noscript>
 </head>
 <body data-i18n-page="operators">
-
-<nav>
-  <a href="/de" class="nav-logo">Gamper Klimmek<span>.</span></a>
-  <ul class="nav-links">
-    <li><a href="#problems" data-i18n="nav.problems">Das Problem</a></li>
-    <li><a href="#how-it-works" data-i18n="nav.how_it_works">Wie es funktioniert</a></li>
-    <li><a href="#what-changes" data-i18n="nav.what_changes">Was wir verbessern</a></li>
-    <li><a href="/de#cases" data-i18n="nav.cases">Fallstudien</a></li>
-    <li class="nav-ai-check"><a href="https://audit.gamperklimmek.com/de/?utm_source=gamperklimmek.com&amp;utm_medium=nav&amp;utm_campaign=site" data-i18n="nav.ai_check" onclick="if(typeof GK_event==='function')GK_event('ai_check_clicked',{location:'nav'})">Gratis KI-Check</a></li>
-  </ul>
-  <a href="/de" class="nav-back" data-i18n="nav.back_home">Zur Startseite</a>
-  <div class="gk-lang-switcher" aria-label="Sprachauswahl" data-static-i18n-aria-label="static.aria.language_switcher">
-    <button class="gk-lang-btn lang-btn" data-lang="en" type="button">EN</button>
-    <button class="gk-lang-btn lang-btn active" data-lang="de" type="button">DE</button>
-    <button class="gk-lang-btn lang-btn" data-lang="fr" type="button">FR</button>
+<!-- site-header:start -->
+<header class="site-header">
+  <a data-i18n="site.skip" class="site-skip" href="#main">Zum Inhalt springen</a>
+  <div class="site-wrap site-header-row">
+    <a class="site-logo" href="/de"><img src="/assets/img/site/logo.png" width="640" height="61" alt="Gamper Klimmek"></a>
+    <nav class="site-nav" data-i18n="site.nav.label" data-i18n-attr="aria-label" aria-label="Hauptmenü"><a data-i18n="site.nav.websites" href="/de/websites">Websites</a>
+<a data-i18n="site.nav.work" href="/de/work">Projekte</a>
+<a data-i18n="site.nav.about" href="/de/story">Über mich</a>
+<a data-i18n="site.nav.ai" href="/de/ai">KI</a></nav>
+    <div class="site-languages" role="group" data-i18n="site.nav.lang" data-i18n-attr="aria-label" aria-label="Sprache"><a hreflang="en" lang="en" href="/operators">EN</a><a hreflang="de" lang="de" href="/de/operators" aria-current="true">DE</a><a hreflang="fr" lang="fr" href="/fr/operators">FR</a></div>
+    <a class="site-button" href="https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-nav-de&amp;lang=de"><span data-i18n="site.nav.book">Erstgespräch buchen</span></a>
+    <button class="site-menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu"><span data-i18n="site.nav.menu">Menü</span></button>
   </div>
-  <button class="nav-hamburger" aria-label="Menü öffnen" data-i18n="aria.open_menu" data-i18n-attr="aria-label" onclick="document.querySelector('.mobile-menu').classList.toggle('open'); this.classList.toggle('active');">
-    <span></span><span></span><span></span>
-  </button>
-</nav>
+  <nav class="site-menu" id="site-menu" data-i18n="site.nav.label" data-i18n-attr="aria-label" aria-label="Hauptmenü">
+    <a data-i18n="site.nav.websites" href="/de/websites">Websites</a>
+<a data-i18n="site.nav.work" href="/de/work">Projekte</a>
+<a data-i18n="site.nav.about" href="/de/story">Über mich</a>
+<a data-i18n="site.nav.ai" href="/de/ai">KI</a>
+    <div class="site-languages" role="group" data-i18n="site.nav.lang" data-i18n-attr="aria-label" aria-label="Sprache"><a hreflang="en" lang="en" href="/operators">EN</a><a hreflang="de" lang="de" href="/de/operators" aria-current="true">DE</a><a hreflang="fr" lang="fr" href="/fr/operators">FR</a></div>
+    <a class="site-button" href="https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-menu-de&amp;lang=de"><span data-i18n="site.nav.book">Erstgespräch buchen</span></a>
+    <div><a class="site-check-link" href="https://audit.gamperklimmek.com/de/?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-menu-de"><span data-i18n="site.cta.check">Website kostenlos prüfen</span></a><span data-i18n="site.cta.check_note" class="site-check-note"></span></div>
+  </nav>
+</header>
 
-<div class="mobile-menu">
-  <a href="#problems" data-i18n="nav.problems">Das Problem</a>
-  <a href="#how-it-works" data-i18n="nav.how_it_works">Wie es funktioniert</a>
-  <a href="#what-changes" data-i18n="nav.what_changes">Was wir verbessern</a>
-  <a href="/de#cases" data-i18n="nav.cases">Fallstudien</a>
-  <a href="/de" data-i18n="nav.back_home">Zur Startseite</a>
-  <a href="https://audit.gamperklimmek.com/de/?utm_source=gamperklimmek.com&amp;utm_medium=nav&amp;utm_campaign=site" data-i18n="nav.ai_check" onclick="if(typeof GK_event==='function')GK_event('ai_check_clicked',{location:'nav'})">Gratis KI-Check</a>
-  <div class="gk-lang-switcher mobile-lang" aria-label="Sprachauswahl" data-static-i18n-aria-label="static.aria.language_switcher">
-    <button class="gk-lang-btn lang-btn" data-lang="en" type="button">EN</button>
-    <button class="gk-lang-btn lang-btn active" data-lang="de" type="button">DE</button>
-    <button class="gk-lang-btn lang-btn" data-lang="fr" type="button">FR</button>
-  </div>
-</div>
+<!-- site-header:end -->
+<main id="main" class="operators-content">
 
 <!-- HERO -->
 <section class="page-hero">
@@ -411,7 +294,7 @@
     <div class="page-eyebrow" data-i18n="eyebrow">Für Unternehmen &amp; KMU</div>
     <h1 data-i18n="operators_hero_title">Aus echter Hochsaison-Erfahrung gebaut.<br><em>Gebaut für die Momente, in denen es klemmt.</em></h1>
     <p class="page-hero-sub" data-i18n="operators_hero_sub">Anfrageüberlastung. Gästekommunikation, die durchrutscht. SOPs im Kopf einer Person. Teamzeit, die von Fragen gefressen wird, die sich selbst beantworten sollten. Entwickelt aus vielen Jahren im operativen Servicegeschäft.</p>
-    <a href="https://link.gamperklimmek.com/widget/bookings/30min_gespraech?lang=de" target="_blank" class="btn-primary" data-i18n="operators_cta_btn" onclick="if(typeof GK_event==='function')GK_event('booking_cta_clicked',{location:'operators_hero'})">Erstgespräch buchen</a>
+    <a href="https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-hero-de&amp;lang=de" target="_blank" class="btn-primary" data-i18n="operators_cta_btn">Erstgespräch buchen</a>
     <p style="margin-top:0.75rem;font-size:0.78rem;color:rgba(244,241,236,0.35);letter-spacing:0.04em;"><span data-i18n="static.pathway">Beratung → Business Systems Review → Implementation Sprint</span></p>
   </div>
 </section>
@@ -578,50 +461,31 @@
 <section class="page-cta">
   <h2 class="reveal" data-i18n="operators_cta_title">Sprechen Sie mit jemandem,<br><em>der Ihre Hochsaison selbst erlebt hat.</em></h2>
   <p class="reveal reveal-d1" data-i18n="operators_cta_body">Wir analysieren Ihre arbeitsintensivsten Workflows, priorisieren die erste Automatisierung und zeigen klar, was ein sauber gebautes System verändern würde — ein direktes Gespräch unter Operators.</p>
-  <a href="https://link.gamperklimmek.com/widget/bookings/30min_gespraech?lang=de" target="_blank" class="cta-btn-dark" data-i18n="operators_cta_btn" onclick="if(typeof GK_event==='function')GK_event('booking_cta_clicked',{location:'operators_bottom_cta'})">Erstgespräch buchen</a>
+  <a href="https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-close-de&amp;lang=de" target="_blank" class="cta-btn-dark" data-i18n="operators_cta_btn">Erstgespräch buchen</a>
 </section>
-
-<style>
-  .footer-nl{background:#0a0a0f;border-top:1px solid rgba(255,255,255,0.04);padding:1.5rem 4rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;}
-  .footer-nl-label{font-family:'Syne',sans-serif;font-size:0.7rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.25);}
-  .footer-nl-link{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:600;letter-spacing:0.04em;color:#c9a84c;text-decoration:none;transition:color 0.2s,letter-spacing 0.2s;}
-  .footer-nl-link:hover{color:#e8c97a;letter-spacing:0.06em;}
-  @media(max-width:768px){.footer-nl{padding:1.25rem 2rem;}}
-</style>
-<div class="footer-nl">
-  <span class="footer-nl-label" data-i18n="footer.newsletter">Newsletter</span>
-  <a href="/de#newsletter" class="footer-nl-link" data-i18n="footer.newsletter_cta">Praktische KI-Einblicke erhalten — abonnieren →</a>
-</div>
-
-<footer>
-  <a href="/de" class="footer-logo">Gamper Klimmek<span>.</span></a>
-  <ul class="footer-links">
-    <li><a href="/de#who" data-i18n="nav.who">Für wen ist das</a></li>
-    <li><a href="/de#story" data-i18n="nav.story">Unsere Geschichte</a></li>
-    <li><a href="/de/businesses" data-i18n="nav.businesses">Für Unternehmen</a></li>
-    <li><a href="/de#cases" data-i18n="nav.cases">Fallstudien</a></li>
-    <li><a href="/de#contact" data-i18n="nav.contact">Kontakt</a></li>
-  </ul>
-  <a href="/de/legal" style="font-size:0.8rem;color:rgba(255,255,255,0.2);text-decoration:none;transition:color 0.3s;" onmouseover="this.style.color='#c9a84c'" onmouseout="this.style.color='rgba(255,255,255,0.2)'" data-i18n="footer.legal">Impressum</a><button onclick="window.GK_openCookieSettings()" style="background:none;border:none;cursor:pointer;font-size:0.8rem;color:rgba(255,255,255,0.2);font-family:inherit;padding:0;margin-left:1rem;transition:color 0.3s;" onmouseover="this.style.color='#c9a84c'" onmouseout="this.style.color='rgba(255,255,255,0.2)'" data-i18n="footer.cookie_settings">Cookie-Einstellungen</button><span class="footer-copy" data-i18n="footer.copyright">© 2026 Gamper Klimmek Consulting · Seeburgstrasse 22, 6006 Luzern, Schweiz · CHE-235.928.528</span>
+</main>
+<!-- site-footer:start -->
+<footer class="site-footer">
+  <div class="site-wrap">
+    <div class="site-footer-grid">
+      <p data-i18n="site.footer.tagline">Websites und Landingpages für inhabergeführte Unternehmen. KI-Integration und Schulung.</p>
+      <div class="site-footer-links"><a data-i18n="site.nav.websites" href="/de/websites">Websites</a>
+<a data-i18n="site.nav.work" href="/de/work">Projekte</a>
+<a data-i18n="site.nav.about" href="/de/story">Über mich</a>
+<a data-i18n="site.nav.ai" href="/de/ai">KI</a><a data-i18n="site.footer.calculator" href="/de/calculator">Zeit- und Kostenrechner</a><a href="mailto:hello@gamperklimmek.com">hello@gamperklimmek.com</a></div>
+      <div>
+        <div class="site-footer-links"><a data-i18n="site.footer.legal" href="/de/legal">Impressum</a><a data-i18n="site.footer.privacy" href="/de/legal#privacy">Datenschutz</a><button data-i18n="site.footer.cookies" type="button" data-site-cookie-settings>Cookie-Einstellungen</button></div>
+        <div data-currency-slot><span data-i18n="site.footer.currency" id="site-currency-label">Währung</span></div>
+      </div>
+    </div>
+    <p data-i18n="site.footer.address" class="site-address">© 2026 Gamper Klimmek Consulting · Seeburgstrasse 22, 6006 Luzern, Schweiz · CHE-235.928.528</p>
+  </div>
 </footer>
 
-<script>
-  try {
-    if (!('IntersectionObserver' in window)) {
-      document.documentElement.classList.remove('js');
-    } else {
-      const reveals = document.querySelectorAll('.reveal');
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
-      }, { threshold: 0.1 });
-      reveals.forEach(el => observer.observe(el));
-    }
-  } catch (e) {
-    document.documentElement.classList.remove('js');
-  }
-</script>
-<script src="/i18n.js?v=2aa38bca7a"></script>
-<script src="/currency.js?v=6009222b1c"></script>
+<!-- site-footer:end -->
+<script src="/i18n.js?v=712a2eab8a"></script>
+<script src="/currency.js?v=3360bed52c"></script>
+<script defer src="/site.js?v=407a0feb42"></script>
 <script src="/cookie-consent.js?v=503be7e4dc"></script>
 </body>
 </html>

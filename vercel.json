@@ -45,6 +45,16 @@
       "source": "/dive-suite.html",
       "destination": "https://www.200bar.ai/",
       "permanent": true
-    }
+    },
+    {"source": "/businesses", "destination": "/ai", "permanent": true},
+    {"source": "/businesses.html", "destination": "/ai", "permanent": true},
+    {"source": "/insurance", "destination": "/ai", "permanent": true},
+    {"source": "/insurance.html", "destination": "/ai", "permanent": true},
+    {"source": "/start", "destination": "/ai", "permanent": true},
+    {"source": "/start.html", "destination": "/ai", "permanent": true},
+    {"source": "/de/businesses", "destination": "/de/ai", "permanent": true},
+    {"source": "/de/businesses.html", "destination": "/de/ai", "permanent": true},
+    {"source": "/fr/businesses", "destination": "/fr/ai", "permanent": true},
+    {"source": "/fr/businesses.html", "destination": "/fr/ai", "permanent": true}
   ]
 }

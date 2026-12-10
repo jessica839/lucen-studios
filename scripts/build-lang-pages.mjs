@@ -158,7 +158,7 @@ export function patchPartial(html, name, partial, page) {
   if (first < 0) return html;
   const last = html.indexOf(end, first + start.length);
   if (last < 0) throw new Error(`${page}.html: unclosed site-${name} partial marker`);
-  const languagePath = lang => page === 'resources' ? pagePath('index', lang) : pagePath(page, lang);
+  const languagePath = lang => ['resources', '404'].includes(page) ? pagePath('index', lang) : pagePath(page, lang);
   const replacements = {
     label: page === 'index' ? 'home' : page,
     en: languagePath('en'), de: languagePath('de'), fr: languagePath('fr')
@@ -389,7 +389,6 @@ async function updateURLs(tree, lang, meta) {
   const assets = [];
   walk(tree, node => {
     const a = node.attrs;
-    if (node.tag === 'a' && ['nav_case_studies', 'nav.cases'].includes(a['data-i18n'])) a.href = `/${lang}#cases`;
     if (node.tag === 'a' && a.href && !a.hreflang) a.href = localizeAction(a.href, lang);
     for (const attr of ['href', 'src', 'poster']) {
       if (a[attr]) {
