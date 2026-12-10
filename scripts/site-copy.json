@@ -72,13 +72,13 @@
   },
   "site.footer.tagline": {
    "en": "Websites and landing pages for owner-run businesses. AI integration and training.",
-   "de": "Websites und Landingpages für inhabergeführte Unternehmen. KI-Integration und Schulung.",
+   "de": "Websites und Landingpages für inhabergeführte Unternehmen. KI-⁠Integration und Schulung.",
    "fr": "Sites web et landing pages pour les entreprises dirigées par leur propriétaire. Intégration de l’IA et formation."
   },
   "site.footer.calculator": {
-   "en": "Time and cost calculator",
-   "de": "Zeit- und Kostenrechner",
-   "fr": "Calculateur de temps et de coûts"
+   "en": "What manual work costs you",
+   "de": "Was manuelle Arbeit Sie kostet",
+   "fr": "Ce que le travail manuel vous coûte"
   },
   "site.footer.legal": {
    "en": "Legal notice",
@@ -241,9 +241,9 @@
    "fr": "Voyez votre site comme vos clients et Google le voient."
   },
   "home.check.text": {
-   "en": "Enter your website address. First results in about a minute, the full report by email.",
-   "de": "Geben Sie Ihre Website-Adresse ein. Erste Ergebnisse nach etwa einer Minute, der vollständige Bericht per E-Mail.",
-   "fr": "Saisissez l’adresse de votre site. Premiers résultats en une minute environ, rapport complet par e-mail."
+   "en": "All it needs is your website address. First results in about a minute, the full report by email.",
+   "de": "Es braucht nur Ihre Website-Adresse. Erste Ergebnisse nach etwa einer Minute, der vollständige Bericht per E-Mail.",
+   "fr": "Il suffit de l’adresse de votre site. Premiers résultats en une minute environ, rapport complet par e-mail."
   },
   "home.ai.h2": {
    "en": "When the inquiries come in, who answers them?",
@@ -257,7 +257,7 @@
   },
   "home.ai.link": {
    "en": "AI integration and training",
-   "de": "KI-Integration und Schulung",
+   "de": "KI-⁠Integration und Schulung",
    "fr": "Intégration de l’IA et formation"
   },
   "home.jess.h2": {
@@ -331,9 +331,9 @@
    "fr": "Vous n’avez pas seulement répondu à nos attentes, vous les avez largement dépassées… La collaboration a toujours été agréable, efficace et d’une fiabilité absolue."
   },
   "quote.nico.role": {
-   "en": "Managing Director &amp; Founder, Prime Job Consulting GmbH (translated from German)",
-   "de": "Geschäftsführer &amp; Gründer, Prime Job Consulting GmbH (sinngemäss wiedergegeben)",
-   "fr": "Directeur et fondateur, Prime Job Consulting GmbH (traduit de l’allemand)"
+   "en": "Managing Director &amp; Founder, Prime Job Consulting GmbH, Jahresanzeigen.de (translated from German)",
+   "de": "Geschäftsführer &amp; Gründer, Prime Job Consulting GmbH, Jahresanzeigen.de (sinngemäss wiedergegeben)",
+   "fr": "Directeur et fondateur, Prime Job Consulting GmbH, Jahresanzeigen.de (traduit de l’allemand)"
   },
   "quote.david": {
    "en": "The best to work with, and it gave me a lot of comfort and peace of mind working with you.",
@@ -401,9 +401,9 @@
    "fr": "Parlons de votre site tel qu’il est aujourd’hui."
   },
   "close.text": {
-   "en": "Thirty minutes, no preparation needed.",
-   "de": "Dreissig Minuten, Sie müssen nichts vorbereiten.",
-   "fr": "Trente minutes, sans préparation."
+   "en": "Free, thirty minutes, no preparation needed.",
+   "de": "Kostenlos, dreissig Minuten, Sie müssen nichts vorbereiten.",
+   "fr": "Gratuit, trente minutes, sans préparation."
   },
   "close.email": {
    "en": "Rather write?",
@@ -466,9 +466,9 @@
    "fr": "Tests et mise en ligne"
   },
   "web.own": {
-   "en": "Website, code and hosting belong to you",
-   "de": "Website, Code und Hosting gehören Ihnen",
-   "fr": "Le site, le code et l’hébergement vous appartiennent"
+   "en": "Website, code and hosting belong to you.",
+   "de": "Website, Code und Hosting gehören Ihnen.",
+   "fr": "Le site, le code et l’hébergement vous appartiennent."
   },
   "web.lp.time": {
    "en": "As little as two weeks",
@@ -736,7 +736,7 @@
    "fr": "Jahresanzeigen.de publie, sur forfait annuel, des annonces d’emploi pour des employeurs en Allemagne. Nous avons accompagné le site de la première idée à la mise en ligne : message, design, réalisation et un blog qui répond aux questions que se posent les employeurs."
   },
   "work.xolo.text": {
-   "en": "XOLO is a Mexican-inspired energy drink. We built a bold, bilingual brand website with flavours, story and recipes, and support the brand with ongoing marketing and e-commerce.",
+   "en": "XOLO is a Mexican-inspired energy drink. We built a bold, bilingual brand website with flavors, story and recipes, and support the brand with ongoing marketing and e-commerce.",
    "de": "XOLO ist ein mexikanisch inspirierter Energydrink. Wir haben eine markante, zweisprachige Markenwebsite mit Sorten, Geschichte und Rezepten gebaut und unterstützen die Marke laufend bei Marketing und E-Commerce.",
    "fr": "XOLO est une boisson énergisante d’inspiration mexicaine. Nous avons réalisé un site de marque bilingue, au caractère affirmé, avec les saveurs, l’histoire et des recettes, et nous accompagnons la marque en continu, en marketing et en e-commerce."
   },
@@ -877,7 +877,7 @@
   },
   "ai.eyebrow": {
    "en": "AI integration and training for owner-run businesses",
-   "de": "KI-Integration und Schulung für inhabergeführte Unternehmen",
+   "de": "KI-⁠Integration und Schulung für inhabergeführte Unternehmen",
    "fr": "Intégration de l’IA et formation pour les entreprises dirigées par leur propriétaire"
   },
   "ai.lead": {
@@ -896,7 +896,7 @@
    "fr": "Trois étapes, chacune avec son prix. Après chacune, vous décidez de continuer ou non."
   },
   "ai.bsr.text": {
-   "en": "We map how work moves through your business, find the bottlenecks and estimate what each one costs you. You get a report with prioritised next steps.",
+   "en": "We map how work moves through your business, find the bottlenecks and estimate what each one costs you. You get a report with prioritized next steps.",
    "de": "Wir erfassen, wie die Arbeit in Ihrem Unternehmen abläuft, finden die Engpässe und schätzen, was jeder Sie kostet. Sie erhalten einen Bericht mit den nächsten Schritten, nach Priorität geordnet.",
    "fr": "Nous analysons la façon dont le travail circule dans votre entreprise, repérons les goulots d’étranglement et estimons ce que chacun vous coûte. Vous recevez un rapport avec les prochaines étapes, classées par priorité."
   },
@@ -1087,13 +1087,38 @@
   },
   "ai.nl.h2": {
    "en": "Practical AI tips by email",
-   "de": "Praktische KI-Tipps per E-Mail",
+   "de": "Praktische KI-⁠Tipps per E-Mail",
    "fr": "Des conseils pratiques sur l’IA par e-mail"
   },
   "ai.nl.text": {
    "en": "A short newsletter for people who run a business.",
    "de": "Ein kurzer Newsletter für alle, die ein Unternehmen führen.",
    "fr": "Une courte newsletter pour celles et ceux qui dirigent une entreprise."
+  },
+  "site.cta.free": {
+   "en": "Free, 30 minutes, no obligation.",
+   "de": "Kostenlos, 30 Minuten, unverbindlich.",
+   "fr": "Gratuit, 30 minutes, sans engagement."
+  },
+  "site.nav.close": {
+   "en": "Close",
+   "de": "Schliessen",
+   "fr": "Fermer"
+  },
+  "site.portrait.caption": {
+   "en": "Jess Gamper Klimmek, Lucerne",
+   "de": "Jess Gamper Klimmek, Luzern",
+   "fr": "Jess Gamper Klimmek, Lucerne"
+  },
+  "web.proof.h2": {
+   "en": "What it looks like when it’s live",
+   "de": "So sieht es aus, wenn es live ist",
+   "fr": "Le résultat, une fois en ligne"
+  },
+  "caseform.privacy": {
+   "en": "We use your email address to send you the case studies.",
+   "de": "Wir verwenden Ihre E-Mail-Adresse, um Ihnen die Fallstudien zu senden.",
+   "fr": "Nous utilisons votre adresse e-mail pour vous envoyer les études de cas."
   }
  }
 }
