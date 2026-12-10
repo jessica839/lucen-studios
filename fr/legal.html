@@ -34,7 +34,7 @@
       "url": "https://www.gamperklimmek.com/",
       "image": "https://www.gamperklimmek.com/og-image.png",
       "logo": "https://www.gamperklimmek.com/apple-touch-icon.png",
-      "description": "AI and automation consulting for owner-operated businesses, SMBs, and operators.",
+      "description": "Websites and landing pages for owner-run businesses, plus AI integration and training.",
       "email": "hello@gamperklimmek.com",
       "address": {
         "@type": "PostalAddress",
@@ -91,87 +91,60 @@
   html { scroll-behavior: smooth; width: 100%; }
   body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); width: 100%; }
 
-  /* NAV */
-  nav {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 1.5rem 4rem;
-    background: rgba(10,10,15,0.97);
-    backdrop-filter: blur(4px);
-  }
-  .nav-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--white); text-decoration: none; }
-  .nav-logo span { color: var(--gold); }
-  .nav-back { font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.5); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; transition: color 0.3s; }
-  .nav-back:hover { color: var(--gold); }
-  .nav-back::before { content: '←'; }
-  .gk-lang-switcher { display: inline-flex; gap: 0.25rem; margin-left: 1rem; }
-  .gk-lang-btn {
-    font-family: 'Syne', sans-serif;
-    font-size: 0.62rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: transparent;
-    color: rgba(255,255,255,0.6);
-    padding: 0.28rem 0.4rem;
-    cursor: pointer;
-  }
-  .gk-lang-btn.active { color: var(--gold); border-color: var(--gold); }
-
   /* HERO */
   .legal-hero {
-    background: var(--ink); padding: 9rem 4rem 5rem;
-    border-bottom: 1px solid rgba(255,255,255,0.06);
+    background: #efe7d8; padding: clamp(64px,9vw,120px) 4rem 4rem;
+    border-bottom: 1px solid rgba(10,10,15,.14);
   }
   .legal-hero-inner { max-width: 800px; }
-  .page-eyebrow { font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
-  .page-eyebrow::before { content: ''; display: block; width: 40px; height: 1px; background: var(--gold); }
-  .legal-hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 900; line-height: 1.05; color: var(--white); margin-bottom: 1.5rem; }
-  .legal-hero p { font-size: 1rem; line-height: 1.75; color: rgba(255,255,255,0.45); max-width: 560px; }
+  .page-eyebrow { font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #0d3d47; margin-bottom: 1.5rem; }
+  .page-eyebrow::before { display: none; }
+  body.site .legal-hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.25rem,4.6vw,3.75rem); font-weight: 400; line-height: 1.08; color: var(--ink); margin-bottom: 1.5rem; }
+  body.site .legal-hero p { font-size: 17px; line-height: 1.7; color: #3a3a40; max-width: 560px; }
 
   /* NAV TABS */
   .legal-tabs {
-    background: var(--ink); padding: 0 4rem;
-    border-bottom: 1px solid rgba(255,255,255,0.06);
+    background: #efe7d8; padding: 0 4rem;
+    border-bottom: 1px solid rgba(10,10,15,.14);
     display: flex; gap: 0;
   }
   .legal-tab {
-    font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700;
-    letter-spacing: 0.12em; text-transform: uppercase;
-    color: rgba(255,255,255,0.4); text-decoration: none;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700;
+    letter-spacing: 0; text-transform: none;
+    color: #3a3a40; text-decoration: none;
     padding: 1.25rem 2rem; border-bottom: 2px solid transparent;
     transition: all 0.3s;
   }
-  .legal-tab:hover { color: var(--white); }
-  .legal-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .legal-tab:hover { color: var(--teal-deep); }
+  .legal-tab.active { color: var(--teal-deep); border-bottom-color: var(--teal); }
 
   /* CONTENT */
   .legal-body { max-width: 800px; margin: 0 auto; padding: 5rem 4rem; }
 
   .legal-section { margin-bottom: 4rem; scroll-margin-top: 120px; }
-  .legal-section h2 {
-    font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700;
+  body.site .legal-section h2 {
+    font-family: 'Playfair Display', serif; font-size: clamp(1.75rem,3.2vw,2.75rem); font-weight: 400;
     margin-bottom: 1.5rem; color: var(--ink);
     padding-bottom: 0.75rem; border-bottom: 1px solid rgba(10,10,15,0.1);
   }
-  .legal-section h3 {
-    font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 700;
-    letter-spacing: 0.1em; text-transform: uppercase;
+  body.site .legal-section h3 {
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700;
+    letter-spacing: 0; text-transform: none;
     color: var(--teal); margin: 1.75rem 0 0.75rem;
   }
-  .legal-section p {
-    font-size: 0.97rem; line-height: 1.85; color: rgba(10,10,15,0.7);
-    margin-bottom: 1rem;
+  body.site .legal-section p {
+    font-size: 17px; line-height: 1.7; color: #3a3a40;
+    margin: 0 0 1rem;
   }
   .legal-section a { color: var(--teal); text-decoration: underline; }
   .legal-section a:hover { color: var(--ink); }
 
   .info-block {
-    background: rgba(10,10,15,0.04); border-left: 3px solid var(--gold);
+    background: rgba(10,10,15,0.04); border-left: 3px solid var(--teal);
     padding: 1.5rem 2rem; margin: 1.5rem 0;
   }
-  .info-block p { margin-bottom: 0.35rem; font-size: 0.95rem; }
-  .info-block p:last-child { margin-bottom: 0; }
+  body.site .info-block p { margin-bottom: 0.35rem; font-size: 0.95rem; }
+  body.site .info-block p:last-child { margin-bottom: 0; }
   .info-block strong { color: var(--ink); }
 
   .divider {
@@ -179,62 +152,10 @@
     margin: 4rem 0;
   }
 
-  .last-updated {
-    font-family: 'Syne', sans-serif; font-size: 0.7rem; font-weight: 700;
-    letter-spacing: 0.15em; text-transform: uppercase;
-    color: rgba(10,10,15,0.3); margin-top: 4rem;
-  }
-
-  /* FOOTER */
-  footer { background: var(--ink); border-top: 1px solid rgba(255,255,255,0.06); padding: 2.5rem 4rem; display: flex; align-items: center; justify-content: space-between; }
-  .footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--white); text-decoration: none; }
-  .footer-logo span { color: var(--gold); }
-  .footer-copy { font-size: 0.8rem; color: rgba(255,255,255,0.2); }
-
-  /* MOBILE MENU */
-  .nav-hamburger {
-    display: none;
-    background: none; border: none; cursor: pointer;
-    width: 32px; height: 24px;
-    position: relative; z-index: 110;
-  }
-  .nav-hamburger span {
-    display: block; width: 100%; height: 2px;
-    background: var(--white);
-    position: absolute; left: 0;
-    transition: all 0.3s;
-  }
-  .nav-hamburger span:nth-child(1) { top: 0; }
-  .nav-hamburger span:nth-child(2) { top: 50%; transform: translateY(-50%); }
-  .nav-hamburger span:nth-child(3) { bottom: 0; }
-  .nav-hamburger.active span:nth-child(1) { top: 50%; transform: translateY(-50%) rotate(45deg); }
-  .nav-hamburger.active span:nth-child(2) { opacity: 0; }
-  .nav-hamburger.active span:nth-child(3) { bottom: 50%; transform: translateY(50%) rotate(-45deg); }
-
-  .mobile-menu {
-    display: none;
-    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    z-index: 99;
-    background: rgba(10,10,15,0.97);
-    backdrop-filter: blur(12px);
-    flex-direction: column;
-    align-items: center; justify-content: center;
-    gap: 2rem;
-  }
-  .mobile-menu.open { display: flex; }
-  .mobile-menu a {
-    font-family: 'Syne', sans-serif;
-    font-size: 1.2rem; font-weight: 700;
-    letter-spacing: 0.15em; text-transform: uppercase;
-    color: rgba(255,255,255,0.7); text-decoration: none;
-    transition: color 0.3s;
-  }
-  .mobile-menu a:hover { color: var(--gold); }
-  .mobile-menu .mobile-cta {
-    margin-top: 1rem;
-    background: var(--gold); color: var(--ink);
-    padding: 0.9rem 2rem;
-    font-size: 0.9rem;
+  body.site .last-updated {
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 700;
+    letter-spacing: 0; text-transform: none;
+    color: #3a3a40; margin-top: 4rem;
   }
 
   /* Reduced motion */
@@ -244,16 +165,13 @@
 
   /* RESPONSIVE */
   @media (max-width: 768px) {
-    nav { padding: 1rem 1.5rem; }
-    .nav-back { display: none; }
-    .nav-hamburger { display: block; margin-left: auto; }
-    .legal-hero { padding: 7rem 1.5rem 3rem; }
+    .legal-hero { padding: 64px 1.5rem 3rem; }
     .legal-tabs { padding: 0 1.5rem; overflow-x: auto; }
-    .legal-tab { padding: 1rem 1.25rem; white-space: nowrap; font-size: 0.7rem; }
+    .legal-tab { padding: 1rem 1.25rem; white-space: nowrap; font-size: 14px; }
     .legal-body { padding: 3rem 1.5rem; }
-    footer { flex-direction: column; gap: 1rem; text-align: center; padding: 2rem 1.5rem; }
   }
 </style>
+<link rel="stylesheet" href="/site.css?v=3d39c8db6a">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -278,34 +196,33 @@
 <meta property="og:locale" content="fr_CH"><meta name="twitter:url" content="https://www.gamperklimmek.com/fr/legal">
 <noscript><style>.reveal { opacity: 1 !important; transform: none !important; }</style></noscript>
 </head>
-<body data-i18n-page="legal">
-
-<nav>
-  <a href="/fr" class="nav-logo">Gamper Klimmek<span>.</span></a>
-  <a href="/fr" class="nav-back" data-i18n="nav_back_home">Retour à l'accueil</a>
-  <div class="gk-lang-switcher" aria-label="Sélecteur de langue" data-static-i18n-aria-label="static.aria.language_switcher">
-    <button class="gk-lang-btn" data-lang="en" type="button">EN</button>
-    <button class="gk-lang-btn" data-lang="de" type="button">DE</button>
-    <button class="gk-lang-btn active" data-lang="fr" type="button">FR</button>
+<body class="site" data-i18n-page="legal">
+<!-- site-header:start -->
+<header class="site-header">
+  <a data-i18n="site.skip" class="site-skip" href="#main">Aller au contenu</a>
+  <div class="site-wrap site-header-row">
+    <a class="site-logo" href="/fr"><img src="/assets/img/site/logo.png" width="640" height="61" alt="Gamper Klimmek"></a>
+    <nav class="site-nav" data-i18n="site.nav.label" data-i18n-attr="aria-label" aria-label="Menu principal"><a data-i18n="site.nav.websites" href="/fr/websites">Sites web</a>
+<a data-i18n="site.nav.work" href="/fr/work">Projets</a>
+<a data-i18n="site.nav.about" href="/fr/story">À propos</a>
+<a data-i18n="site.nav.ai" href="/fr/ai">IA</a></nav>
+    <div class="site-languages" role="group" data-i18n="site.nav.lang" data-i18n-attr="aria-label" aria-label="Langue"><a hreflang="en" lang="en" href="/legal">EN</a><a hreflang="de" lang="de" href="/de/legal">DE</a><a hreflang="fr" lang="fr" href="/fr/legal" aria-current="true">FR</a></div>
+    <a class="site-button" href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=legal-nav-fr"><span data-i18n="site.nav.book">Réserver un appel</span></a>
+    <button class="site-menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu"><span class="site-menu-label" data-i18n="site.nav.menu">Menu</span><span class="site-menu-close-label" data-i18n="site.nav.close">Fermer</span></button>
   </div>
-  <button class="nav-hamburger" aria-label="Ouvrir le menu" onclick="document.querySelector('.mobile-menu').classList.toggle('open'); this.classList.toggle('active');" data-static-i18n-aria-label="aria.open_menu">
-    <span></span><span></span><span></span>
-  </button>
-</nav>
+  <nav class="site-menu" id="site-menu" data-i18n="site.nav.label" data-i18n-attr="aria-label" aria-label="Menu principal">
+    <a data-i18n="site.nav.websites" href="/fr/websites">Sites web</a>
+<a data-i18n="site.nav.work" href="/fr/work">Projets</a>
+<a data-i18n="site.nav.about" href="/fr/story">À propos</a>
+<a data-i18n="site.nav.ai" href="/fr/ai">IA</a>
+    <div class="site-languages" role="group" data-i18n="site.nav.lang" data-i18n-attr="aria-label" aria-label="Langue"><a hreflang="en" lang="en" href="/legal">EN</a><a hreflang="de" lang="de" href="/de/legal">DE</a><a hreflang="fr" lang="fr" href="/fr/legal" aria-current="true">FR</a></div>
+    <a class="site-button" href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=legal-menu-fr"><span data-i18n="site.nav.book">Réserver un appel</span></a>
+    <div><a class="site-check-link" href="https://audit.gamperklimmek.com/?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=legal-menu-fr"><span data-i18n="site.cta.check">Tester votre site gratuitement</span></a><span data-i18n="site.cta.check_note" class="site-check-note">L’outil est en anglais.</span></div>
+  </nav>
+</header>
 
-<div class="mobile-menu">
-  <a href="/fr" data-i18n="nav_home">Accueil</a>
-  <a href="/fr/businesses" data-i18n="nav_for_businesses">Pour les entreprises</a>
-  <a href="/fr/operators" data-i18n="nav_for_operators">Pour les exploitants</a>
-  <a href="/fr/story" data-i18n="nav_our_story">Notre histoire</a>
-  <a href="/fr#cases" data-i18n="nav_case_studies">Études de cas</a>
-  <a href="https://link.gamperklimmek.com/widget/bookings/30min_conversation" target="_blank" class="mobile-cta" data-i18n="mobile_book_call">Réserver un appel</a>
-  <div class="gk-lang-switcher" aria-label="Sélecteur de langue" data-static-i18n-aria-label="static.aria.language_switcher">
-    <button class="gk-lang-btn" data-lang="en" type="button">EN</button>
-    <button class="gk-lang-btn" data-lang="de" type="button">DE</button>
-    <button class="gk-lang-btn active" data-lang="fr" type="button">FR</button>
-  </div>
-</div>
+<!-- site-header:end -->
+<main id="main" class="site-legal">
 
 <div class="legal-hero">
   <div class="legal-hero-inner">
@@ -377,7 +294,7 @@
 
     <h3 data-i18n="legal_tech_h3">Polices, devise &amp; images</h3>
     <p data-i18n="legal_tech_fonts"><strong>Polices.</strong> Toutes les polices sont hébergées sur notre propre serveur. Aucun fichier de police n'est chargé depuis Google Fonts ni depuis un autre CDN de polices tiers, de sorte qu'aucune donnée relative à votre visite n'est partagée avec un fournisseur de polices.</p>
-    <p data-i18n="legal_tech_currency"><strong>Détection de la devise &amp; de la région.</strong> Pour présenter les prix et le contenu dans une devise appropriée, un script peut appeler <a href="https://ipapi.co" target="_blank" rel="noopener">ipapi.co</a>, un service de géolocalisation qui reçoit votre adresse IP afin d'estimer votre pays. L'adresse IP n'est utilisée que pour cette requête ; nous ne la conservons pas à cette fin. Base légale : notre intérêt légitime à présenter le site de manière appropriée (art. 31 nLPD). Voir la <a href="https://ipapi.co/privacy/" target="_blank" rel="noopener">politique de confidentialité d'ipapi.co</a>.</p>
+    <p data-i18n="legal_tech_currency"><strong>Devise.</strong> Pour afficher les prix dans une devise adaptée, notre site demande à notre propre serveur de quel pays provient votre requête. Notre hébergeur Vercel déduit le pays de votre adresse IP. Nous ne conservons à cette fin ni l’adresse IP ni le pays, et aucun service supplémentaire ne les reçoit. Base légale : notre intérêt légitime à présenter le site de manière appropriée (art. 31 nLPD).</p>
     <p data-i18n="legal_tech_images"><strong>Images.</strong> Certaines images sont diffusées par le CDN d'images Unsplash (<code>images.unsplash.com</code>) ; leur chargement transmet votre adresse IP à Unsplash, ce qui est techniquement nécessaire à l'affichage de l'image. Voir la <a href="https://unsplash.com/privacy" target="_blank" rel="noopener">politique de confidentialité d'Unsplash</a>.</p>
 
     <h3 data-i18n="legal_booking_h3">Contact & réservation</h3>
@@ -405,14 +322,14 @@
     <h3 id="cookies" data-i18n="legal_cookies_h3">Cookies &amp; consentement</h3>
     <p data-i18n="legal_cookies_p1">Ce site web utilise des cookies pour améliorer votre expérience. Les cookies fonctionnels sont nécessaires au fonctionnement du site. Les cookies d'analyse (Google Analytics) servent à comprendre comment les visiteurs interagissent avec notre site — ils ne sont déposés qu'après votre acceptation explicite dans la bannière de cookies.</p>
     <p data-i18n="legal_cookies_p2">Vous pouvez modifier votre préférence de cookies à tout moment à l'aide du bouton ci-dessous ou via les paramètres de votre navigateur.</p>
-    <p><button onclick="window.GK_openCookieSettings()" style="background:#c9a84c;color:#0a0a0f;border:none;border-radius:4px;padding:0.5rem 1.1rem;font-size:0.85rem;font-weight:600;cursor:pointer;font-family:inherit;letter-spacing:0.02em;" data-i18n="legal_cookies_btn">Gérer les préférences de cookies</button></p>
+    <p><button class="site-button" type="button" data-site-cookie-settings data-i18n="legal_cookies_btn">Gérer les préférences de cookies</button></p>
 
     <style>
-      .gk-cookie-table { width:100%; border-collapse:collapse; font-size:0.85rem; color:rgba(10,10,15,0.75); margin:1.25rem 0 0.5rem; }
-      .gk-cookie-table th { font-family:'Syne',sans-serif; font-size:0.72rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink); text-align:left; padding:0.55rem 0.75rem; border-bottom:2px solid rgba(10,10,15,0.15); }
+      .gk-cookie-table { width:100%; border-collapse:collapse; font-size: 14px; color:rgba(10,10,15,0.75); margin:1.25rem 0 0.5rem; }
+      .gk-cookie-table th { font-family:'DM Sans',sans-serif; font-size: 14px; font-weight:700; letter-spacing: 0; text-transform:none; color:var(--ink); text-align:left; padding:0.55rem 0.75rem; border-bottom:2px solid rgba(10,10,15,0.15); }
       .gk-cookie-table td { padding:0.55rem 0.75rem; border-bottom:1px solid rgba(10,10,15,0.08); vertical-align:top; }
       .gk-cookie-table tr:last-child td { border-bottom:none; }
-      .gk-cookie-table code { font-family:monospace; font-size:0.82rem; }
+      .gk-cookie-table code { font-family:monospace; font-size: 14px; }
       @media (max-width:600px){ .gk-cookie-table{ display:block; overflow-x:auto; white-space:nowrap; } }
     </style>
     <table class="gk-cookie-table">
@@ -433,10 +350,10 @@
       <tbody>
         <tr><td><code>gk_lang</code></td><td>gamperklimmek.com</td><td data-i18n="legal_storage_lang_purpose">Enregistre votre choix de langue</td><td data-i18n="legal_storage_functional">Fonctionnel (1re partie)</td><td data-i18n="legal_storage_persistent">Jusqu’à la suppression du stockage du navigateur</td></tr>
         <tr><td><code data-i18n="legal_storage_consent_key">gk_cookie_consent</code></td><td>gamperklimmek.com</td><td data-i18n="legal_storage_consent_purpose">Enregistre votre choix de consentement aux cookies</td><td data-i18n="legal_storage_functional">Fonctionnel (1re partie)</td><td data-i18n="legal_storage_consent_expiry">180 jours</td></tr>
-        <tr><td><code data-i18n="legal_storage_currency_key">gk_currency</code></td><td>gamperklimmek.com</td><td data-i18n="legal_storage_currency_purpose">Enregistre votre choix de devise</td><td data-i18n="legal_storage_functional">Fonctionnel (1re partie)</td><td data-i18n="legal_storage_persistent">Jusqu’à la suppression du stockage du navigateur</td></tr>
+        <tr><td><code data-i18n="legal_storage_currency_key">gk_currency_choice</code></td><td>gamperklimmek.com</td><td data-i18n="legal_storage_currency_purpose">Enregistre votre choix de devise</td><td data-i18n="legal_storage_functional">Fonctionnel (1re partie)</td><td data-i18n="legal_storage_persistent">Jusqu’à la suppression du stockage du navigateur</td></tr>
       </tbody>
     </table>
-    <p data-i18n="legal_cookies_p3" style="font-size:0.85rem;color:rgba(10,10,15,0.55);">Les cookies d'analyse ne sont déposés qu'après votre acceptation. Le stockage fonctionnel est nécessaire au fonctionnement du site et de vos préférences.</p>
+    <p data-i18n="legal_cookies_p3" style="font-size: 14px;color:rgba(10,10,15,0.55);">Les cookies d'analyse ne sont déposés qu'après votre acceptation. Le stockage fonctionnel est nécessaire au fonctionnement du site et de vos préférences.</p>
 
     <h3 data-i18n="legal_rights_h3">Vos droits</h3>
     <p data-i18n="legal_rights_intro">En vertu du droit suisse de la protection des données (nLPD), vous disposez des droits suivants concernant vos données personnelles :</p>
@@ -452,7 +369,7 @@
     <p data-i18n="legal_retention_p">Nous ne conservons les données personnelles que le temps nécessaire à la finalité pour laquelle elles ont été collectées, ou tel que requis par le droit suisse. Les données de contact et de réservation sont conservées pendant la durée de notre relation d'affaires et pour un maximum de 10 ans par la suite, conformément aux obligations suisses de conservation des documents commerciaux.</p>
 
     <h3 data-i18n="legal_transfers_h3">Transferts internationaux de données</h3>
-    <p data-i18n="legal_transfers_p">Certains sous-traitants sont basés aux États-Unis. Le Conseil fédéral détermine, conformément à l’annexe 1 de l’ordonnance sur la protection des données, quels pays assurent une protection adéquate. Lorsqu’aucune décision d’adéquation ne s’applique, nous utilisons des garanties appropriées, telles que les clauses contractuelles types. Notre plateforme de réservation, de CRM et de newsletter (GoHighLevel / LeadConnector, États-Unis) s’appuie sur ces garanties. Nos polices sont auto-hébergées, de sorte qu’aucune donnée de police ne quitte notre serveur ; ipapi.co n’est utilisé que pour une brève requête de région. Nous ne transférons que ce qui est nécessaire au fonctionnement de chaque service.</p>
+    <p data-i18n="legal_transfers_p">Certains sous-traitants sont basés aux États-Unis. Le Conseil fédéral détermine, conformément à l’annexe 1 de l’ordonnance sur la protection des données, quels pays assurent une protection adéquate. Lorsqu’aucune décision d’adéquation ne s’applique, nous utilisons des garanties appropriées, telles que les clauses contractuelles types. Notre plateforme de réservation, de CRM et de newsletter (GoHighLevel / LeadConnector, États-Unis) s’appuie sur ces garanties. Nos polices sont auto-hébergées, de sorte qu’aucune donnée de police ne quitte notre serveur. Nous ne transférons que ce qui est nécessaire au fonctionnement de chaque service.</p>
 
     <h3 data-i18n="legal_children_h3">Enfants</h3>
     <p data-i18n="legal_children_p">Ce site web s'adresse aux entreprises et aux professionnels et n'est pas destiné aux enfants. Nous ne collectons pas sciemment de données personnelles de personnes de moins de 16 ans. Si vous pensez qu'un mineur nous a fourni des données personnelles, veuillez nous contacter et nous les supprimerons.</p>
@@ -485,25 +402,29 @@
   </section>
 
 </div>
-
-<style>
-  .footer-nl{background:#0a0a0f;border-top:1px solid rgba(255,255,255,0.04);padding:1.5rem 4rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;}
-  .footer-nl-label{font-family:'Syne',sans-serif;font-size:0.7rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.25);}
-  .footer-nl-link{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:600;letter-spacing:0.04em;color:#c9a84c;text-decoration:none;transition:color 0.2s,letter-spacing 0.2s;}
-  .footer-nl-link:hover{color:#e8c97a;letter-spacing:0.06em;}
-  @media(max-width:768px){.footer-nl{padding:1.25rem 2rem;}}
-</style>
-<div class="footer-nl">
-  <span class="footer-nl-label" data-i18n="footer_newsletter">Newsletter</span>
-  <a href="/fr#newsletter" class="footer-nl-link" data-i18n="footer_newsletter_cta">Recevez des conseils IA concrets — s'abonner →</a>
-</div>
-
-<footer>
-  <a href="/fr" class="footer-logo">Gamper Klimmek<span>.</span></a>
-  <button onclick="window.GK_openCookieSettings()" style="background:none;border:none;cursor:pointer;font-size:0.8rem;color:rgba(255,255,255,0.2);font-family:inherit;padding:0;margin-right:1rem;transition:color 0.3s;" onmouseover="this.style.color='#c9a84c'" onmouseout="this.style.color='rgba(255,255,255,0.2)'" data-i18n="footer_cookie_settings">Paramètres des cookies</button><span class="footer-copy" data-i18n="footer_copyright">© 2026 Gamper Klimmek Consulting · Seeburgstrasse 22, 6006 Lucerne, Suisse · CHE-235.928.528</span>
+</main>
+<!-- site-footer:start -->
+<footer class="site-footer">
+  <div class="site-wrap">
+    <div class="site-footer-grid">
+      <p data-i18n="site.footer.tagline">Sites web et landing pages pour les entreprises dirigées par leur propriétaire. Intégration de l’IA et formation.</p>
+      <div class="site-footer-links"><a data-i18n="site.nav.websites" href="/fr/websites">Sites web</a>
+<a data-i18n="site.nav.work" href="/fr/work">Projets</a>
+<a data-i18n="site.nav.about" href="/fr/story">À propos</a>
+<a data-i18n="site.nav.ai" href="/fr/ai">IA</a><a data-i18n="site.footer.calculator" href="/fr/calculator">Ce que le travail manuel vous coûte</a><a href="mailto:hello@gamperklimmek.com">hello@gamperklimmek.com</a></div>
+      <div>
+        <div class="site-footer-links"><a data-i18n="site.footer.legal" href="/fr/legal">Mentions légales</a><a data-i18n="site.footer.privacy" href="/fr/legal#privacy">Protection des données</a><button data-i18n="site.footer.cookies" type="button" data-site-cookie-settings>Paramètres des cookies</button></div>
+        <div data-currency-slot><span data-i18n="site.footer.currency" id="site-currency-label">Devise</span></div>
+      </div>
+    </div>
+    <p data-i18n="site.footer.address" class="site-address">© 2026 Gamper Klimmek Consulting · Seeburgstrasse 22, 6006 Lucerne, Suisse · CHE-235.928.528</p>
+  </div>
 </footer>
-<script src="/i18n.js?v=7224f33d3f"></script>
-<script src="/currency.js?v=92fb1393ec"></script>
-<script src="/cookie-consent.js?v=edcfaba4f8"></script>
+
+<!-- site-footer:end -->
+<script src="/i18n.js?v=712a2eab8a"></script>
+<script src="/currency.js?v=3360bed52c"></script>
+<script defer src="/site.js?v=a8318d4df8"></script>
+<script src="/cookie-consent.js?v=d730c78a5e"></script>
 </body>
 </html>

@@ -13,7 +13,8 @@ if (lines[0] !== '/*' || lines.slice(1).some(line => !/^!\/[\w.-]+$/.test(line))
 }
 const allowed = lines.slice(1).map(line => line.slice(2));
 const candidates = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
-const deploy = new Set(candidates.filter(file => allowed.some(name => file === name || file.startsWith(name + '/'))));
+const deleted = new Set(execFileSync('git', ['ls-files', '--deleted', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean));
+const deploy = new Set(candidates.filter(file => !deleted.has(file) && allowed.some(name => file === name || file.startsWith(name + '/'))));
 const failures = new Set();
 for (const file of deploy) {
   // vercel.json is allowed: Vercel consumes it as config and does not serve it as a file.

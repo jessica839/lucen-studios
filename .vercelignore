@@ -1,14 +1,13 @@
 /*
 !/index.html
-!/businesses.html
+!/websites.html
+!/ai.html
 !/operators.html
 !/story.html
 !/work.html
 !/calculator.html
 !/legal.html
-!/insurance.html
 !/resources.html
-!/start.html
 !/ki-transparenz-kit.html
 !/event-quiz.html
 !/404.html
@@ -19,7 +18,8 @@
 !/assets
 !/fonts
 !/fonts.css
-!/styles.css
+!/site.css
+!/site.js
 !/i18n.js
 !/currency.js
 !/cookie-consent.js
@@ -29,6 +29,5 @@
 !/favicon-32x32.png
 !/apple-touch-icon.png
 !/og-image.png
-!/team-photo.png
 !/jessica.vcf
 !/vercel.json

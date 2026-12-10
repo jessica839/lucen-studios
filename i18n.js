@@ -57,7 +57,7 @@ const translations = {
     'legal_data_p2': 'IP address, browser type and version, operating system, referrer URL, date and time of access, and pages visited. This data is processed for the purpose of operating the website securely and analysing usage. It is not used to identify individual users. Server logs are kept for a short period only. Legal basis: our legitimate interest in operating the site securely (Art. 31 nDSG).',
     'legal_tech_h3': 'Fonts, Currency &amp; Images',
     'legal_tech_fonts': '<strong>Fonts.</strong> All typefaces are self-hosted on our own server. No font files are loaded from Google Fonts or any other third-party font CDN, so no data about your visit is shared with a font provider.',
-    'legal_tech_currency': '<strong>Currency &amp; region detection.</strong> To present prices and content in a sensible currency, a script may call <a href="https://ipapi.co" target="_blank" rel="noopener">ipapi.co</a>, a geolocation service that receives your IP address to estimate your country. The IP address is used only for this lookup; we do not store it for this purpose. Legal basis: our legitimate interest in presenting the site appropriately (Art. 31 nDSG). See <a href="https://ipapi.co/privacy/" target="_blank" rel="noopener">ipapi.co\'s privacy policy</a>.',
+    'legal_tech_currency': '<strong>Currency.</strong> To show prices in a suitable currency, our website asks our own server which country your request comes from. Our hosting provider Vercel derives the country from your IP address. We do not store the IP address or the country for this purpose, and no additional service receives them. Legal basis: our legitimate interest in presenting the site appropriately (Art. 31 nDSG).',
     'legal_tech_images': '<strong>Images.</strong> Some images are served by the Unsplash image CDN (<code>images.unsplash.com</code>); loading them transmits your IP address to Unsplash as a technical necessity of displaying the image. See <a href="https://unsplash.com/privacy" target="_blank" rel="noopener">Unsplash\'s privacy policy</a>.',
     'legal_booking_h3': 'Contact & Booking',
     'legal_booking_p': 'If you book a call or make contact through our scheduling tool (powered by GoHighLevel / LeadConnector), personal data you provide — such as your name, email address, and any details you submit — will be processed for the sole purpose of scheduling and conducting that call. We will not share this information with third parties, and we will not use it for unsolicited marketing without your explicit consent.',
@@ -88,7 +88,7 @@ const translations = {
     'legal_storage_ghl': 'GoHighLevel / LeadConnector',
     'legal_storage_key': 'Key',
     'legal_storage_consent_key': 'gk_cookie_consent',
-    'legal_storage_currency_key': 'gk_currency',
+    'legal_storage_currency_key': 'gk_currency_choice',
     'legal_storage_lang_purpose': 'Stores your language choice',
     'legal_storage_consent_purpose': 'Stores your cookie-consent choice',
     'legal_storage_currency_purpose': 'Stores your currency choice',
@@ -107,7 +107,7 @@ const translations = {
     'legal_retention_h3': 'Data Retention',
     'legal_retention_p': 'We retain personal data only for as long as necessary for the purpose for which it was collected, or as required by Swiss law. Contact and booking data is retained for the duration of our business relationship and for a maximum of 10 years thereafter in accordance with Swiss commercial record-keeping obligations.',
     'legal_transfers_h3': 'International Data Transfers',
-    'legal_transfers_p': 'Some processors are based in the United States. The Federal Council determines which countries provide adequate protection under Annex 1 of the Data Protection Ordinance. Where an adequacy decision does not apply, we use appropriate safeguards, such as Standard Contractual Clauses. Our booking, CRM and newsletter platform (GoHighLevel / LeadConnector, USA) relies on such safeguards. Our fonts are self-hosted, so no font data leaves our server; ipapi.co is used only for a momentary region lookup. We transfer only what is necessary for each service to function.',
+    'legal_transfers_p': 'Some processors are based in the United States. The Federal Council determines which countries provide adequate protection under Annex 1 of the Data Protection Ordinance. Where an adequacy decision does not apply, we use appropriate safeguards, such as Standard Contractual Clauses. Our booking, CRM and newsletter platform (GoHighLevel / LeadConnector, USA) relies on such safeguards. Our fonts are self-hosted, so no font data leaves our server. We transfer only what is necessary for each service to function.',
     'legal_children_h3': 'Children',
     'legal_children_p': 'This website addresses businesses and professionals and is not directed at children. We do not knowingly collect personal data from anyone under 16. If you believe a minor has provided us with personal data, please contact us and we will delete it.',
     'legal_changes_h3': 'Changes to This Policy',
@@ -157,7 +157,7 @@ const translations = {
     'work.page.alt.4': 'Screenshot of 200bar.ai homepage with headline We worked your high season. Now we help you run it — AI automation brand built by Lucen Studios.',
     'work.p1.client': 'Prime Job Consulting',
     'work.p1.title': 'Jahresanzeigen.de - Recruiting, planbar gemacht',
-    'work.p1.desc': 'Conversion-focused B2B site for a recruiting multiposting service. Framework-free static build, AI-search-optimized, live SEO blog, German legal compliance, and a clear pattern for <a href="/businesses">owner-run business systems</a>.',
+    'work.p1.desc': 'Conversion-focused B2B site for a recruiting multiposting service. Framework-free static build, AI-search-optimized, live SEO blog, German legal compliance, and a clear pattern for <a href="/ai">owner-run business systems</a>.',
     'work.p1.tag1': 'B2B',
     'work.p1.tag2': 'Static HTML',
     'work.p1.tag3': 'SEO / GEO',
@@ -215,6 +215,7 @@ const translations = {
     'hero.h1':      'Your team is spending hours each week on work that should <em>already be automatic.</em>',
     'hero.sub':     'We review how your business runs, identify where time is going, and build the workflows to get it back. Fixed scope. Fixed price per sprint.',
     'hero.cta':     'Run the Time &amp; Cost Leak Calculator',
+    'hero.book':    'Book a 30-minute call',
     'hero.microcopy': '30 minutes. No preparation needed.',
     'hero.guarantee': '',
     'hero.ghost':   'See the 3-step process',
@@ -760,7 +761,7 @@ const translations = {
     'legal_data_p2': 'IP-Adresse, Browsertyp und -version, Betriebssystem, Referrer-URL, Datum und Uhrzeit des Zugriffs sowie besuchte Seiten. Diese Daten werden zum Zweck des sicheren Betriebs der Website und der Auswertung der Nutzung verarbeitet. Sie werden nicht zur Identifizierung einzelner Personen verwendet. Server-Logs werden nur für kurze Zeit aufbewahrt. Rechtsgrundlage: unser berechtigtes Interesse am sicheren Betrieb der Website (Art. 31 revDSG).',
     'legal_tech_h3': 'Schriften, Währung &amp; Bilder',
     'legal_tech_fonts': '<strong>Schriften.</strong> Alle Schriftarten werden auf unserem eigenen Server gehostet. Es werden keine Schriftdateien von Google Fonts oder einem anderen Drittanbieter-CDN geladen, sodass keine Daten über Ihren Besuch an einen Schriftanbieter weitergegeben werden.',
-    'legal_tech_currency': '<strong>Währungs- &amp; Regionserkennung.</strong> Um Preise und Inhalte in einer passenden Währung anzuzeigen, kann ein Skript <a href="https://ipapi.co" target="_blank" rel="noopener">ipapi.co</a> aufrufen, einen Geolokalisierungsdienst, der Ihre IP-Adresse erhält, um Ihr Land zu schätzen. Die IP-Adresse wird nur für diese Abfrage verwendet; wir speichern sie zu diesem Zweck nicht. Rechtsgrundlage: unser berechtigtes Interesse an einer angemessenen Darstellung der Website (Art. 31 revDSG). Siehe die <a href="https://ipapi.co/privacy/" target="_blank" rel="noopener">Datenschutzerklärung von ipapi.co</a>.',
+    'legal_tech_currency': '<strong>Währung.</strong> Um Preise in einer passenden Währung anzuzeigen, fragt unsere Website unseren eigenen Server, aus welchem Land Ihre Anfrage kommt. Unser Hosting-Anbieter Vercel leitet das Land aus Ihrer IP-Adresse ab. Wir speichern dafür weder die IP-Adresse noch das Land, und kein zusätzlicher Dienst erhält diese Angaben. Rechtsgrundlage: unser berechtigtes Interesse an einer angemessenen Darstellung der Website (Art. 31 revDSG).',
     'legal_tech_images': '<strong>Bilder.</strong> Einige Bilder werden über das Bild-CDN von Unsplash (<code>images.unsplash.com</code>) ausgeliefert; das Laden überträgt Ihre IP-Adresse an Unsplash, was für die Anzeige des Bildes technisch notwendig ist. Siehe die <a href="https://unsplash.com/privacy" target="_blank" rel="noopener">Datenschutzerklärung von Unsplash</a>.',
     'legal_booking_h3': 'Kontakt & Terminbuchung',
     'legal_booking_p': 'Wenn Sie über unser Buchungstool (betrieben mit GoHighLevel / LeadConnector) einen Termin buchen oder Kontakt aufnehmen, werden die von Ihnen angegebenen personenbezogenen Daten — wie Name, E-Mail-Adresse und weitere Angaben — ausschliesslich zum Zweck der Terminvereinbarung und -durchführung verarbeitet. Wir geben diese Informationen nicht an Dritte weiter und verwenden sie ohne Ihre ausdrückliche Einwilligung nicht für unaufgeforderte Werbung.',
@@ -791,7 +792,7 @@ const translations = {
     'legal_storage_ghl': 'GoHighLevel / LeadConnector',
     'legal_storage_key': 'Schlüssel',
     'legal_storage_consent_key': 'gk_cookie_consent',
-    'legal_storage_currency_key': 'gk_currency',
+    'legal_storage_currency_key': 'gk_currency_choice',
     'legal_storage_lang_purpose': 'Speichert Ihre Sprachwahl',
     'legal_storage_consent_purpose': 'Speichert Ihre Cookie-Einwilligung',
     'legal_storage_currency_purpose': 'Speichert Ihre Währungswahl',
@@ -810,7 +811,7 @@ const translations = {
     'legal_retention_h3': 'Aufbewahrung der Daten',
     'legal_retention_p': 'Wir bewahren personenbezogene Daten nur so lange auf, wie es für den Zweck, zu dem sie erhoben wurden, erforderlich ist oder wie es das Schweizer Recht verlangt. Kontakt- und Buchungsdaten werden für die Dauer unserer Geschäftsbeziehung und für höchstens 10 Jahre danach gemäss den Schweizer handelsrechtlichen Aufbewahrungspflichten aufbewahrt.',
     'legal_transfers_h3': 'Internationale Datenübermittlung',
-    'legal_transfers_p': 'Einige Auftragsverarbeiter haben ihren Sitz in den USA. Der Bundesrat entscheidet gemäss Anhang 1 der Datenschutzverordnung, welche Länder einen angemessenen Datenschutz gewährleisten. Wo kein Angemessenheitsbeschluss gilt, verwenden wir geeignete Garantien wie Standardvertragsklauseln. Unsere Buchungs-, CRM- und Newsletter-Plattform (GoHighLevel / LeadConnector, USA) stützt sich auf solche Garantien. Unsere Schriften werden selbst gehostet, sodass keine Schriftdaten unseren Server verlassen; ipapi.co wird nur für eine kurzzeitige Regionsabfrage genutzt. Wir übermitteln nur, was für die Funktion des jeweiligen Dienstes notwendig ist.',
+    'legal_transfers_p': 'Einige Auftragsverarbeiter haben ihren Sitz in den USA. Der Bundesrat entscheidet gemäss Anhang 1 der Datenschutzverordnung, welche Länder einen angemessenen Datenschutz gewährleisten. Wo kein Angemessenheitsbeschluss gilt, verwenden wir geeignete Garantien wie Standardvertragsklauseln. Unsere Buchungs-, CRM- und Newsletter-Plattform (GoHighLevel / LeadConnector, USA) stützt sich auf solche Garantien. Unsere Schriften werden selbst gehostet, sodass keine Schriftdaten unseren Server verlassen. Wir übermitteln nur, was für die Funktion des jeweiligen Dienstes notwendig ist.',
     'legal_children_h3': 'Kinder',
     'legal_children_p': 'Diese Website richtet sich an Unternehmen und Fachpersonen und nicht an Kinder. Wir erheben wissentlich keine personenbezogenen Daten von Personen unter 16 Jahren. Wenn Sie glauben, dass uns eine minderjährige Person personenbezogene Daten übermittelt hat, kontaktieren Sie uns bitte, und wir werden sie löschen.',
     'legal_changes_h3': 'Änderungen dieser Erklärung',
@@ -857,7 +858,7 @@ const translations = {
     'work.page.alt.4': 'Screenshot der 200bar.ai-Startseite mit der Headline We worked your high season. Now we help you run it — AI-Automation-Brand gebaut von Lucen Studios.',
     'work.p1.client': 'Prime Job Consulting',
     'work.p1.title': 'Jahresanzeigen.de - Recruiting, planbar gemacht',
-    'work.p1.desc': 'Conversion-fokussierte B2B-Seite für einen Recruiting-Multiposting-Service. Framework-freier statischer Build, optimiert für AI Search, mit SEO-Blog, deutscher Rechtssicherheit und klarem Bezug zu <a href="/businesses">Systemen für inhabergeführte Unternehmen</a>.',
+    'work.p1.desc': 'Conversion-fokussierte B2B-Seite für einen Recruiting-Multiposting-Service. Framework-freier statischer Build, optimiert für AI Search, mit SEO-Blog, deutscher Rechtssicherheit und klarem Bezug zu <a href="/ai">Systemen für inhabergeführte Unternehmen</a>.',
     'work.p1.tag1': 'B2B',
     'work.p1.tag2': 'Static HTML',
     'work.p1.tag3': 'SEO / GEO',
@@ -912,6 +913,7 @@ const translations = {
     'hero.h1':      'Ihr Team verbringt Stunden pro Woche mit Arbeit, die <em>längst automatisch laufen sollte.</em>',
     'hero.sub':     'Wir analysieren, wie Ihr Unternehmen arbeitet, identifizieren, wo Zeit verloren geht, und bauen die Abläufe, die sie zurückbringen. Fester Umfang. Festpreis pro Sprint.',
     'hero.cta':     'Rechner starten: Was kostet manuelle Arbeit?',
+    'hero.book':    '30-Minuten-Gespräch buchen',
     'hero.microcopy': '30 Minuten. Keine Vorbereitung nötig.',
     'hero.guarantee': '',
     'hero.ghost':   'Den 3-Schritte-Prozess ansehen',
@@ -1416,7 +1418,7 @@ const translations = {
     'legal_data_p2': 'Adresse IP, type et version du navigateur, système d\'exploitation, URL de référence, date et heure d\'accès, et pages consultées. Ces données sont traitées dans le but d\'exploiter le site de manière sécurisée et d\'analyser son utilisation. Elles ne sont pas utilisées pour identifier des personnes. Les journaux du serveur ne sont conservés que peu de temps. Base légale : notre intérêt légitime à exploiter le site de manière sécurisée (art. 31 nLPD).',
     'legal_tech_h3': 'Polices, devise &amp; images',
     'legal_tech_fonts': '<strong>Polices.</strong> Toutes les polices sont hébergées sur notre propre serveur. Aucun fichier de police n\'est chargé depuis Google Fonts ni depuis un autre CDN de polices tiers, de sorte qu\'aucune donnée relative à votre visite n\'est partagée avec un fournisseur de polices.',
-    'legal_tech_currency': '<strong>Détection de la devise &amp; de la région.</strong> Pour présenter les prix et le contenu dans une devise appropriée, un script peut appeler <a href="https://ipapi.co" target="_blank" rel="noopener">ipapi.co</a>, un service de géolocalisation qui reçoit votre adresse IP afin d\'estimer votre pays. L\'adresse IP n\'est utilisée que pour cette requête ; nous ne la conservons pas à cette fin. Base légale : notre intérêt légitime à présenter le site de manière appropriée (art. 31 nLPD). Voir la <a href="https://ipapi.co/privacy/" target="_blank" rel="noopener">politique de confidentialité d\'ipapi.co</a>.',
+    'legal_tech_currency': '<strong>Devise.</strong> Pour afficher les prix dans une devise adaptée, notre site demande à notre propre serveur de quel pays provient votre requête. Notre hébergeur Vercel déduit le pays de votre adresse IP. Nous ne conservons à cette fin ni l’adresse IP ni le pays, et aucun service supplémentaire ne les reçoit. Base légale : notre intérêt légitime à présenter le site de manière appropriée (art. 31 nLPD).',
     'legal_tech_images': '<strong>Images.</strong> Certaines images sont diffusées par le CDN d\'images Unsplash (<code>images.unsplash.com</code>) ; leur chargement transmet votre adresse IP à Unsplash, ce qui est techniquement nécessaire à l\'affichage de l\'image. Voir la <a href="https://unsplash.com/privacy" target="_blank" rel="noopener">politique de confidentialité d\'Unsplash</a>.',
     'legal_booking_h3': 'Contact & réservation',
     'legal_booking_p': 'Si vous réservez un appel ou nous contactez via notre outil de planification (propulsé par GoHighLevel / LeadConnector), les données personnelles que vous fournissez — telles que votre nom, votre adresse e-mail et tout détail que vous soumettez — seront traitées dans le seul but de planifier et de mener cet appel. Nous ne partagerons pas ces informations avec des tiers et ne les utiliserons pas à des fins de prospection non sollicitée sans votre consentement explicite.',
@@ -1447,7 +1449,7 @@ const translations = {
     'legal_storage_ghl': 'GoHighLevel / LeadConnector',
     'legal_storage_key': 'Clé',
     'legal_storage_consent_key': 'gk_cookie_consent',
-    'legal_storage_currency_key': 'gk_currency',
+    'legal_storage_currency_key': 'gk_currency_choice',
     'legal_storage_lang_purpose': 'Enregistre votre choix de langue',
     'legal_storage_consent_purpose': 'Enregistre votre choix de consentement aux cookies',
     'legal_storage_currency_purpose': 'Enregistre votre choix de devise',
@@ -1466,7 +1468,7 @@ const translations = {
     'legal_retention_h3': 'Conservation des données',
     'legal_retention_p': 'Nous ne conservons les données personnelles que le temps nécessaire à la finalité pour laquelle elles ont été collectées, ou tel que requis par le droit suisse. Les données de contact et de réservation sont conservées pendant la durée de notre relation d\'affaires et pour un maximum de 10 ans par la suite, conformément aux obligations suisses de conservation des documents commerciaux.',
     'legal_transfers_h3': 'Transferts internationaux de données',
-    'legal_transfers_p': 'Certains sous-traitants sont basés aux États-Unis. Le Conseil fédéral détermine, conformément à l’annexe 1 de l’ordonnance sur la protection des données, quels pays assurent une protection adéquate. Lorsqu’aucune décision d’adéquation ne s’applique, nous utilisons des garanties appropriées, telles que les clauses contractuelles types. Notre plateforme de réservation, de CRM et de newsletter (GoHighLevel / LeadConnector, États-Unis) s’appuie sur ces garanties. Nos polices sont auto-hébergées, de sorte qu’aucune donnée de police ne quitte notre serveur ; ipapi.co n’est utilisé que pour une brève requête de région. Nous ne transférons que ce qui est nécessaire au fonctionnement de chaque service.',
+    'legal_transfers_p': 'Certains sous-traitants sont basés aux États-Unis. Le Conseil fédéral détermine, conformément à l’annexe 1 de l’ordonnance sur la protection des données, quels pays assurent une protection adéquate. Lorsqu’aucune décision d’adéquation ne s’applique, nous utilisons des garanties appropriées, telles que les clauses contractuelles types. Notre plateforme de réservation, de CRM et de newsletter (GoHighLevel / LeadConnector, États-Unis) s’appuie sur ces garanties. Nos polices sont auto-hébergées, de sorte qu’aucune donnée de police ne quitte notre serveur. Nous ne transférons que ce qui est nécessaire au fonctionnement de chaque service.',
     'legal_children_h3': 'Enfants',
     'legal_children_p': 'Ce site web s\'adresse aux entreprises et aux professionnels et n\'est pas destiné aux enfants. Nous ne collectons pas sciemment de données personnelles de personnes de moins de 16 ans. Si vous pensez qu\'un mineur nous a fourni des données personnelles, veuillez nous contacter et nous les supprimerons.',
     'legal_changes_h3': 'Modifications de cette politique',
@@ -1513,7 +1515,7 @@ const translations = {
     'work.page.alt.4': 'Capture de la page d\'accueil 200bar.ai avec le titre We worked your high season. Now we help you run it — marque d\'automatisation IA construite par Lucen Studios.',
     'work.p1.client': 'Prime Job Consulting',
     'work.p1.title': 'Jahresanzeigen.de - Recruiting, planbar gemacht',
-    'work.p1.desc': 'Site B2B orienté conversion pour un service de multiposting recrutement. Build statique sans framework, optimisé pour la recherche IA, avec blog SEO actif, conformité juridique allemande et lien clair avec les <a href="/businesses">systèmes pour entreprises dirigées par leur propriétaire</a>.',
+    'work.p1.desc': 'Site B2B orienté conversion pour un service de multiposting recrutement. Build statique sans framework, optimisé pour la recherche IA, avec blog SEO actif, conformité juridique allemande et lien clair avec les <a href="/ai">systèmes pour entreprises dirigées par leur propriétaire</a>.',
     'work.p1.tag1': 'B2B',
     'work.p1.tag2': 'Static HTML',
     'work.p1.tag3': 'SEO / GEO',
@@ -1568,6 +1570,7 @@ const translations = {
     'hero.h1':      'Votre équipe passe des heures par semaine sur des tâches qui <em>devraient déjà être automatiques.</em>',
     'hero.sub':     'Nous analysons le fonctionnement de votre entreprise, identifions où le temps se perd, et construisons les processus pour le récupérer. Périmètre fixe. Prix fixe par sprint.',
     'hero.cta':     'Calculer le coût du travail manuel',
+    'hero.book':    'Réserver un appel de 30 minutes',
     'hero.microcopy': '30 minutes. Aucune préparation nécessaire.',
     'hero.guarantee': '',
     'hero.ghost':   'Voir le processus en 3 étapes',
@@ -2061,7 +2064,7 @@ const translations = {
     'work.page.alt.4': 'Captura de la página de inicio de 200bar.ai con el titular We worked your high season. Now we help you run it — marca de automatización IA creada por Lucen Studios.',
     'work.p1.client': 'Prime Job Consulting',
     'work.p1.title': 'Jahresanzeigen.de - Recruiting, planbar gemacht',
-    'work.p1.desc': 'Sitio B2B enfocado en conversión para un servicio de multiposting de recruiting. Build estático sin framework, optimizado para búsqueda IA, con blog SEO activo, cumplimiento legal alemán y una conexión clara con <a href="/businesses">sistemas para negocios owner-run</a>.',
+    'work.p1.desc': 'Sitio B2B enfocado en conversión para un servicio de multiposting de recruiting. Build estático sin framework, optimizado para búsqueda IA, con blog SEO activo, cumplimiento legal alemán y una conexión clara con <a href="/ai">sistemas para negocios owner-run</a>.',
     'work.p1.tag1': 'B2B',
     'work.p1.tag2': 'Static HTML',
     'work.p1.tag3': 'SEO / GEO',
@@ -2111,6 +2114,7 @@ const translations = {
     'hero.h1':      'Tu equipo dedica horas cada semana a trabajo que ya debería ser <em>automático.</em>',
     'hero.sub':     'Analizamos cómo funciona su negocio, identificamos dónde se pierde tiempo y construimos los flujos de trabajo para recuperarlo. Alcance fijo. Precio fijo.',
     'hero.cta':     'Abrir la calculadora de fugas de tiempo y coste',
+    'hero.book':    'Reservar una llamada de 30 minutos',
     'hero.microcopy': '30 minutos. No necesitas preparar nada.',
     'hero.guarantee': '',
     'hero.ghost':   'Ver el proceso en 3 pasos',
@@ -2602,7 +2606,7 @@ const translations = {
     'work.page.alt.4': 'Screenshot della homepage 200bar.ai con headline We worked your high season. Now we help you run it — brand di automazione IA realizzato da Lucen Studios.',
     'work.p1.client': 'Prime Job Consulting',
     'work.p1.title': 'Jahresanzeigen.de - Recruiting, planbar gemacht',
-    'work.p1.desc': 'Sito B2B orientato alla conversione per un servizio di recruiting multiposting. Build statico senza framework, ottimizzato per AI search, con blog SEO live, conformità legale tedesca e un collegamento chiaro ai <a href="/businesses">sistemi per aziende owner-run</a>.',
+    'work.p1.desc': 'Sito B2B orientato alla conversione per un servizio di recruiting multiposting. Build statico senza framework, ottimizzato per AI search, con blog SEO live, conformità legale tedesca e un collegamento chiaro ai <a href="/ai">sistemi per aziende owner-run</a>.',
     'work.p1.tag1': 'B2B',
     'work.p1.tag2': 'Static HTML',
     'work.p1.tag3': 'SEO / GEO',
@@ -2652,6 +2656,7 @@ const translations = {
     'hero.h1':      'Il tuo team passa ore ogni settimana su lavoro che dovrebbe già essere <em>automatico.</em>',
     'hero.sub':     'Analizziamo come funziona la vostra azienda, identifichiamo dove si perde tempo e costruiamo i flussi di lavoro per recuperarlo. Ambito fisso. Prezzo fisso.',
     'hero.cta':     'Avvia il calcolatore perdite tempo/costo',
+    'hero.book':    'Prenota una chiamata di 30 minuti',
     'hero.microcopy': '30 minuti. Nessuna preparazione necessaria.',
     'hero.guarantee': '',
     'hero.ghost':   'Guarda il processo in 3 fasi',
@@ -3364,7 +3369,7 @@ function switchLang(lang) {
 document.addEventListener('DOMContentLoaded', () => {
   const lang = currentLang;
   const page = window.location.pathname.replace(/\.html$/, '').replace(/\/$/, '');
-  if (['/start', '/resources', '/insurance'].includes(page)) {
+  if (['/resources'].includes(page)) {
     document.querySelectorAll('.lang-switcher, .gk-lang-switcher, .mobile-lang').forEach(el => {
       el.hidden = true;
       el.style.display = 'none';
@@ -3381,7 +3386,54 @@ document.addEventListener('DOMContentLoaded', () => {
   if (menu && hamburger) {
     if (!menu.id) menu.id = 'mobileMenu';
     hamburger.setAttribute('aria-controls', menu.id);
-    const syncExpanded = () => hamburger.setAttribute('aria-expanded', String(menu.classList.contains('open')));
+    let wasOpen = false;
+    let inertSiblings = [];
+    const syncExpanded = () => {
+      const open = menu.classList.contains('open');
+      hamburger.setAttribute('aria-expanded', String(open));
+      if (open && !wasOpen) {
+        inertSiblings = Array.from(document.body.children).filter(child =>
+          child !== menu && !child.contains(hamburger) && !child.hasAttribute('inert'));
+        inertSiblings.forEach(child => child.setAttribute('inert', ''));
+        const firstLink = menu.querySelector('a[href]');
+        if (firstLink) firstLink.focus();
+      } else if (!open && wasOpen) {
+        inertSiblings.forEach(child => child.removeAttribute('inert'));
+        inertSiblings = [];
+      }
+      wasOpen = open;
+    };
+    const closeMenu = () => {
+      menu.classList.remove('open');
+      hamburger.classList.remove('active');
+      syncExpanded();
+    };
+    menu.addEventListener('click', event => {
+      const link = event.target.closest('a');
+      if (link && menu.contains(link)) closeMenu();
+    });
+    document.addEventListener('keydown', event => {
+      if (!menu.classList.contains('open')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMenu();
+        hamburger.focus();
+      } else if (event.key === 'Tab') {
+        const focusable = Array.from(menu.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+          .filter(el => el.getClientRects().length && !el.closest('[hidden]'));
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!first) {
+          event.preventDefault();
+          hamburger.focus();
+        } else if (!focusable.includes(document.activeElement) ||
+          (event.shiftKey && document.activeElement === first) ||
+          (!event.shiftKey && document.activeElement === last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      }
+    });
     syncExpanded();
     new MutationObserver(syncExpanded).observe(menu, { attributes: true, attributeFilter: ['class'] });
   }

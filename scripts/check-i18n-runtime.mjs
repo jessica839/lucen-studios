@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../i18n.js', import.meta.url), 'utf8');
+const consentSource = fs.readFileSync(new URL('../cookie-consent.js', import.meta.url), 'utf8');
 
 function run({ staticLang = null, saved = null, browser = 'en-US', pathname = '/', withMenu = false } = {}) {
   const listeners = {};
@@ -15,9 +16,23 @@ function run({ staticLang = null, saved = null, browser = 'en-US', pathname = '/
   const switchers = [{ hidden: false, style: {} }];
   const observers = [];
   let menuOpen = false;
-  const menu = { id: '', classList: { contains: () => menuOpen } };
+  const menuLink = element({ href: '#section' });
+  const menu = {
+    ...element({}), id: '', listeners: {},
+    classList: { contains: () => menuOpen, add() { menuOpen = true; }, remove() { menuOpen = false; } },
+    addEventListener(name, fn) { this.listeners[name] = fn; },
+    querySelector() { return menuLink; },
+    querySelectorAll() { return [menuLink]; },
+    contains(el) { return el === menuLink; },
+  };
   const hamburger = element({});
+  const hamburgerClasses = new Set();
+  hamburger.classList = { contains: name => hamburgerClasses.has(name), add: name => hamburgerClasses.add(name), remove: name => hamburgerClasses.delete(name) };
+  const nav = { ...element({}), contains: el => el === hamburger };
+  const main = { ...element({}), contains: () => false };
   const document = {
+    body: { children: [nav, menu, main] },
+    activeElement: null,
     documentElement: { dataset: staticLang ? { staticLang } : {}, lang: staticLang || 'en' },
     addEventListener(name, fn) { listeners[name] = fn; },
     querySelector(selector) { return withMenu ? (selector === '.mobile-menu' ? menu : selector === '.nav-hamburger' ? hamburger : null) : null; },
@@ -28,6 +43,11 @@ function run({ staticLang = null, saved = null, browser = 'en-US', pathname = '/
       return buttons;
     },
   };
+  for (const el of [menuLink, hamburger]) {
+    el.focus = () => { document.activeElement = el; };
+    el.getClientRects = () => [{}];
+    el.closest = selector => selector === 'a' && el === menuLink ? menuLink : null;
+  }
   const context = vm.createContext({
     document,
     URL,
@@ -42,13 +62,31 @@ function run({ staticLang = null, saved = null, browser = 'en-US', pathname = '/
 }
 
 function element(attrs, content = 'server text') {
-  return { attrs, innerHTML: content, placeholder: 'server placeholder', getAttribute(name) { return this.attrs[name] ?? null; }, setAttribute(name, value) { this.attrs[name] = value; } };
+  return { attrs, innerHTML: content, placeholder: 'server placeholder', getAttribute(name) { return this.attrs[name] ?? null; }, setAttribute(name, value) { this.attrs[name] = value; }, hasAttribute(name) { return Object.hasOwn(this.attrs, name); }, removeAttribute(name) { delete this.attrs[name]; } };
 }
 function button(lang) {
   const result = { dataset: { lang }, active: false, listeners: {}, addEventListener(name, fn) { this.listeners[name] = fn; } };
   result.classList = { toggle(name, active) { assert.equal(name, 'active'); result.active = active; } };
   return result;
 }
+
+/* Consent is deliberately checked from the browser source as well as through
+ * the page checks: this catches a regression even when no browser is present
+ * in CI. Advertising consent must never follow the analytics choice. */
+function checkConsentSource(text) {
+  assert.match(text, /ad_storage\s*:\s*['"]denied['"]/,
+    'Consent updates must keep advertising storage denied');
+  assert.match(text, /analytics_storage\s*:\s*storage/,
+    'Analytics storage must continue to follow the explicit analytics choice');
+  assert.doesNotMatch(text, /ad_storage\s*:\s*adStorage\b/,
+    'Consent updates must not pass a caller-controlled advertising value');
+  assert.doesNotMatch(text, /updateGtag\(\s*['"]granted['"]\s*,\s*['"]granted['"]\s*\)/,
+    'Accepting cookies must not grant advertising storage');
+}
+checkConsentSource(consentSource);
+assert.throws(() => checkConsentSource(consentSource.replace(/ad_storage:\s*['"]denied['"]/, "ad_storage: 'granted'")),
+  'The checker must reject the old advertising-granted behavior');
+
 
 // Static pages select their server language synchronously, so dynamic callers can translate before DOM ready.
 {
@@ -107,11 +145,22 @@ for (const saved of [null, 'fr']) {
   assert.equal(state.elements[0].innerHTML, 'Home');
   assert.equal(state.writes.at(-1), '/de', 'English-page alternates use a path on the current origin');
 }
-for (const pathname of ['/start', '/resources', '/insurance', '/start.html']) {
+for (const pathname of ['/resources', '/resources.html']) {
   const state = run({ pathname });
   state.listeners.DOMContentLoaded();
   assert.equal(state.switchers[0].hidden, true, pathname);
   assert.equal(state.switchers[0].style.display, 'none', pathname);
+}
+for (const pathname of ['/', '/calculator', '/legal', '/operators']) {
+  const state = run({ pathname });
+  state.listeners.DOMContentLoaded();
+  assert.equal(state.switchers[0].hidden, false, `${pathname} keeps its language controls`);
+}
+for (const lang of ['en', 'de', 'fr', 'es', 'it']) {
+  const state = run({ staticLang: ['en', 'de', 'fr'].includes(lang) ? lang : 'en' });
+  const value = vm.runInContext(`translations[${JSON.stringify(lang)}]['work.p1.desc']`, state.context);
+  assert.match(value, /href="\/ai"/, `${lang}: old work link points to AI`);
+  assert.doesNotMatch(value, /\/businesses/, `${lang}: no old business link`);
 }
 for (const lang of ['es', 'it', 'xx']) {
   const state = run();
@@ -128,6 +177,212 @@ for (const lang of ['es', 'it', 'xx']) {
   assert.equal(state.hamburger.attrs['aria-expanded'], 'true');
   state.setMenuOpen(false);
   assert.equal(state.hamburger.attrs['aria-expanded'], 'false');
+  state.setMenuOpen(true);
+  state.listeners.keydown({ key: 'Escape', preventDefault() {} });
+  assert.equal(state.document.querySelector('.mobile-menu').classList.contains('open'), false, 'Escape closes an open menu');
 }
 
-console.log('i18n runtime checks passed: static content, alternate navigation, EN stability, fallback and hidden switchers');
+console.log('i18n runtime checks passed: static content, alternate navigation, EN stability, retained-page controls, AI work links, advertising consent storage');
+
+// Execute the site's interaction code with measured rectangles and changed-only
+// observer batches. No DOM library or network is needed for these regressions.
+function runSite() {
+  const listeners = {}, windowListeners = {}, observers = [], mutations = [], scrolls = [], requests = [];
+  const ids = new Map();
+  let document;
+  class Node {
+    constructor(id, top = 1000, bottom = top + 48) {
+      this.id = id; this.attrs = {}; this.listeners = {}; this.children = []; this.value = ''; this.checked = false; this.hidden = false;
+      this.rect = { top, bottom, left: 0, right: 390 };
+      const classes = new Set();
+      this.classList = { add: name => classes.add(name), contains: name => classes.has(name), toggle(name, enabled) { enabled ? classes.add(name) : classes.delete(name); } };
+      if (id) ids.set(id, this);
+    }
+    setAttribute(name, value) { this.attrs[name] = value; }
+    removeAttribute(name) { delete this.attrs[name]; }
+    getAttribute(name) { return this.attrs[name] ?? null; }
+    getBoundingClientRect() { return this.rect; }
+    getClientRects() { return [this.rect]; }
+    addEventListener(name, fn) { this.listeners[name] = fn; }
+    contains(node) { return node === this || this.children.some(child => child.contains(node)); }
+    focus() { document.activeElement = this; }
+    closest(selector) { return selector === 'fieldset' ? this.fieldset : selector === 'a[href]' ? this.link : null; }
+    querySelector(selector) { return selector === 'legend' ? this.legend : null; }
+  }
+  const hero = new Node('hero-button', -100, -52), first = new Node('first-booking'), second = new Node('second-booking'), closeButton = new Node('close-booking', 2100);
+  const close = new Node('close', 2000, 2500), bar = new Node('bar', 700, 800), main = new Node('main');
+  const booking = [hero, first, second, closeButton];
+  main.querySelectorAll = () => booking;
+  const details = new Node('payment'); details.tagName = 'DETAILS';
+  const form = new Node('case-study-form'), submit = new Node('submit'), fieldset = new Node('fieldset');
+  const cases = [1, 2, 3].map(i => { const input = new Node(`cs${i}`); input.value = `cs${i}`; input.fieldset = fieldset; return input; });
+  const firstName = new Node('caseform-first'), email = new Node('caseform-email'), company = new Node('company'), website = new Node('website');
+  for (const id of ['caseform-cases-error','caseform-first-error','caseform-email-error','caseform-server-error','caseform-sending','caseform-done']) new Node(id);
+  ids.get('caseform-cases-error').parentElement = fieldset;
+  form.elements = { firstName, email, company, website };
+  form.querySelector = () => submit;
+  form.querySelectorAll = () => cases;
+  form.replaceWith = replacement => { form.replacement = replacement; };
+  document = {
+    activeElement: submit,
+    body: { classList: { add() {} }, children: [], style: {} },
+    querySelector: selector => ({ '.site-bar': bar, '.site-hero .site-button': hero, '.site-close': close, main }[selector] ?? null),
+    getElementById: id => ids.get(id) ?? null,
+    addEventListener: (name, fn) => { listeners[name] = fn; }
+  };
+  class IntersectionObserver { constructor(fn) { observers.push(fn); } observe() {} }
+  const window = {
+    innerWidth: 390, innerHeight: 800, location: new URL('https://www.gamperklimmek.com/websites#payment'), IntersectionObserver,
+    matchMedia: query => ({ matches: query.includes('max-width'), addEventListener() {} }),
+    addEventListener: (name, fn) => { windowListeners[name] = fn; },
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }),
+    scrollBy: (...args) => scrolls.push(args)
+  };
+  vm.runInNewContext(fs.readFileSync(new URL('../site.js', import.meta.url), 'utf8'), {
+    document, window, URL, Element: Node, IntersectionObserver,
+    MutationObserver: class { constructor(fn) { mutations.push(fn); } observe() {} },
+    requestAnimationFrame: fn => fn(),
+    fetch: (url, options) => new Promise(resolve => requests.push({ url, options, resolve }))
+  });
+  return { document, window, listeners, windowListeners, observers, mutations, scrolls, requests, ids, Node, hero, first, second, closeButton, close, bar, details, form, submit, fieldset, cases, firstName, email };
+}
+{
+  const state = runSite();
+  const { details, listeners, windowListeners, window, bar, first, second, observers, close } = state;
+  assert.equal(details.open, true, 'Fragment opens its details on load');
+  details.open = false; windowListeners.hashchange(); assert.equal(details.open, true, 'Hash change reopens details');
+  const link = new state.Node(); link.href = window.location.href; link.link = link;
+  for (let i = 0; i < 2; i++) { details.open = false; listeners.click({ target: link }); assert.equal(details.open, true, 'Repeated same-hash click reopens details'); }
+  assert.equal(bar.inert, false, 'Fragment entry after hero can show phone bar immediately');
+  observers[0]([{ target: first, isIntersecting: true }]); assert.equal(bar.inert, true, 'Visible package booking hides bar');
+  observers[0]([{ target: second, isIntersecting: true }]);
+  observers[0]([{ target: first, isIntersecting: false }]); assert.equal(bar.inert, true, 'Changed-only observer batch preserves other visible booking');
+  observers[0]([{ target: second, isIntersecting: false }]); assert.equal(bar.inert, false, 'Bar returns after all booking buttons leave');
+  close.rect = { ...close.rect, top: -500, bottom: 500 }; windowListeners.scroll(); assert.equal(bar.inert, true, 'Bar cannot cover footer');
+  close.rect = { ...close.rect, top: 2000, bottom: 2500 }; windowListeners.scroll(); assert.equal(bar.inert, false, 'Scrolling back above close restores eligible bar');
+  state.hero.rect = { ...state.hero.rect, top: 100, bottom: 148 }; windowListeners.scroll(); assert.equal(bar.inert, true, 'Returning above hero hides bar');
+  state.hero.rect = { ...state.hero.rect, top: -100, bottom: -52 }; windowListeners.scroll();
+  const banner = new state.Node('gk-cb', 600, 800); banner.classList.add('gk-cb--visible'); state.mutations[0](); assert.equal(bar.inert, true, 'Cookie banner hides phone bar');
+  const target = new state.Node('target', 590, 670); listeners.focusin({ target });
+  assert.equal(state.scrolls.at(-1)[0].top, 86, 'Focus scroll uses actual overlap plus 16px');
+  assert.equal(state.scrolls.at(-1)[0].behavior, 'instant', 'Focus correction never animates');
+  banner.children.push(target); const before = state.scrolls.length; listeners.focusin({ target }); assert.equal(state.scrolls.length, before, 'Focus inside overlay does not scroll');
+  target.rect = { ...target.rect, top: 730, bottom: 770 }; bar.classList.toggle('site-bar-visible', true);
+  listeners.focusin({ target }); assert.equal(state.scrolls.length, before, 'Banner focus never scrolls against a phone bar awaiting its mutation callback');
+  state.ids.delete('gk-cb'); state.mutations[0]();
+  target.rect = { ...target.rect, top: 690, bottom: 760 }; listeners.focusin({ target }); assert.equal(state.scrolls.at(-1)[0].top, 76, 'Phone bar focus overlap is measured independently');
+}
+{
+  const state = runSite(), event = { preventDefault() {} };
+  const { form, cases, fieldset, firstName, email, submit, ids, requests } = state;
+  await form.listeners.submit(event);
+  for (const input of [fieldset, ...cases]) {
+    assert.equal(input.attrs['aria-invalid'], 'true', 'Checkbox group and every checkbox report invalid');
+    assert.equal(input.attrs['aria-describedby'], 'caseform-cases-error', 'Checkbox group and every checkbox describe the visible error');
+  }
+  cases[1].checked = true; cases[1].listeners.change();
+  firstName.value = 'Ada'; firstName.listeners.input();
+  email.value = 'ada@example.com'; email.listeners.input();
+  for (const input of [fieldset, ...cases, firstName, email]) for (const attribute of ['aria-invalid', 'aria-describedby']) assert.equal(input.attrs[attribute], undefined, 'Valid fields remove error attributes immediately');
+  assert.equal(ids.get('caseform-cases-error').hidden, true, 'Selection error clears immediately');
+  submit.focus(); const pending = form.listeners.submit(event);
+  assert.equal(submit.attrs['aria-disabled'], 'true', 'Pending submit uses aria-disabled');
+  assert.equal(submit.attrs.disabled, undefined, 'Pending submit remains focusable');
+  assert.equal(ids.get('caseform-sending').hidden, false, 'Sending status is shown');
+  await form.listeners.submit(event); assert.equal(requests.length, 1, 'Double submit guard prevents duplicate requests');
+  requests[0].resolve({ ok: false }); await pending;
+  assert.equal(state.document.activeElement, submit, 'Server failure retains button focus');
+  assert.equal(ids.get('caseform-server-error').hidden, false, 'Server failure exposes alert');
+  assert.equal(submit.attrs['aria-disabled'], undefined, 'Server failure allows retry');
+  const retry = form.listeners.submit(event); requests[1].resolve({ ok: true }); await retry;
+  assert.equal(state.document.activeElement, ids.get('caseform-done'), 'Success focuses confirmation');
+}
+console.log('Site interaction runtime checks passed: fragments, phone bar, focus overlap and form validation/submission');
+
+function runConsent(saved = null) {
+  const timers = new Map(), events = [], storage = new Map(saved ? [['gk_cookie_consent', saved]] : []);
+  let timerId = 0, document;
+  class Node {
+    constructor(tag = 'div') { this.tagName = tag.toUpperCase(); this.children = []; this.attrs = {}; this.style = {}; this.listeners = {}; this.classList = { add() {} }; }
+    get isConnected() { return this === document.body || this === document.head || Boolean(this.parentNode?.isConnected); }
+    appendChild(node) { this.children.push(node); node.parentNode = this; return node; }
+    removeChild(node) { this.children = this.children.filter(child => child !== node); node.parentNode = null; }
+    setAttribute(key, value) { this.attrs[key] = value; }
+    getAttribute(key) { return this.attrs[key] ?? null; }
+    addEventListener(type, fn) { this.listeners[type] = fn; }
+    focus() { document.activeElement = this; }
+    closest(selector) { return selector === '.gk-consent-gate' ? (this === gate ? this : this.parentNode?.closest(selector)) : null; }
+    querySelector(selector) { return this.children.find(child => selector === 'iframe' ? child.tagName === 'IFRAME' : selector === '.gk-cp' ? child.placeholder : false) ?? null; }
+    set innerHTML(value) {
+      this.children.forEach(child => { child.parentNode = null; }); this.children = [];
+      if (value.includes('id="gk-cb-accept"')) for (const id of ['gk-cb-accept','gk-cb-decline']) { const button = new Node('button'); button.id = id; this.appendChild(button); }
+      if (value.includes('class="gk-cp"')) { const placeholder = new Node(); placeholder.placeholder = true; const button = new Node('button'); placeholder.appendChild(button); this.appendChild(placeholder); }
+    }
+  }
+  const head = new Node('head'), body = new Node('body'), main = new Node('main'), gate = new Node(), footerButton = new Node('button');
+  body.appendChild(main); main.appendChild(gate); body.appendChild(footerButton);
+  gate.attrs = { 'data-consent-src': 'https://example.test/form', 'data-consent-title': 'Newsletter' };
+  const descendants = node => [node, ...node.children.flatMap(descendants)];
+  document = {
+    head, body, activeElement: footerButton, documentElement: { lang: 'en' }, readyState: 'complete',
+    createElement: tag => new Node(tag),
+    getElementById: id => [...descendants(head), ...descendants(body)].find(node => node.id === id) ?? null,
+    querySelector: selector => selector === 'main' ? main : null,
+    querySelectorAll: selector => selector === '.gk-consent-gate' ? [gate] : []
+  };
+  const window = { gtag: (...args) => events.push(args) };
+  vm.runInNewContext(consentSource, {
+    document, window, Date, requestAnimationFrame: fn => fn(),
+    setTimeout: fn => { timers.set(++timerId, fn); return timerId; }, clearTimeout: id => timers.delete(id),
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }
+  });
+  return { document, window, events, main, gate, footerButton, timers,
+    choose: choice => document.getElementById(`gk-cb-${choice}`).listeners.click(),
+    flush: () => { for (const [id, fn] of [...timers]) { timers.delete(id); fn(); } }
+  };
+}
+{
+  const state = runConsent();
+  assert.equal(state.document.activeElement, state.footerButton, 'Page-load cookie banner does not steal focus');
+  state.choose('decline'); state.flush();
+  assert.equal(state.document.activeElement, state.footerButton, 'Page-load cookie choice does not move focus');
+  const opener = state.gate.children[0].children[0];
+  state.window.GK_openCookieSettings(opener);
+  assert.equal(state.document.activeElement.id, 'gk-cb-accept', 'Gate button focuses first banner button');
+  state.choose('accept'); state.flush();
+  assert.equal(state.document.activeElement, state.gate, 'Accepted form replaces opener and focuses its container');
+  assert.equal(state.gate.attrs.tabindex, '-1', 'Replaced gate container is programmatically focusable');
+  const consentEvents = state.events.filter(event => event[0] === 'consent');
+  assert.deepEqual(consentEvents.map(event => event[2].analytics_storage), ['denied', 'granted'], 'Analytics choice is preserved');
+  assert.ok(consentEvents.every(event => event[2].ad_storage === 'denied'), 'Advertising is denied after decline and acceptance');
+}
+{
+  const state = runConsent();
+  const opener = state.gate.children[0].children[0];
+  state.window.GK_openCookieSettings(opener);
+  assert.equal(state.document.activeElement.id, 'gk-cb-accept', 'Already-open banner still takes requested focus');
+  state.choose('decline');
+  state.window.GK_openCookieSettings(state.footerButton);
+  state.flush();
+  assert.ok(state.document.getElementById('gk-cb'), 'Reopening cancels pending banner removal');
+  assert.equal(state.document.activeElement.id, 'gk-cb-accept', 'Reopening keeps focus inside the banner');
+  state.choose('decline'); state.flush();
+  assert.equal(state.document.activeElement, state.footerButton, 'Choice restores the latest footer settings opener');
+}
+{
+  const state = runConsent('denied');
+  assert.equal(state.document.getElementById('gk-cb'), null, 'Saved denial does not show banner');
+  assert.ok(state.document.getElementById('gk-cb-css'), 'Gate focus styles exist when banner was never shown');
+  state.window.GK_openCookieSettings(state.footerButton);
+  state.document.body.removeChild(state.footerButton);
+  state.choose('decline'); state.flush();
+  assert.equal(state.document.activeElement, state.main, 'Missing opener falls back to main');
+  assert.equal(state.main.attrs.tabindex, '-1', 'Main fallback is programmatically focusable');
+}
+{
+  const state = runConsent('granted');
+  const update = state.events.find(event => event[0] === 'consent');
+  assert.equal(update[2].analytics_storage, 'granted', 'Saved analytics acceptance is retained');
+  assert.equal(update[2].ad_storage, 'denied', 'Saved acceptance never grants advertising');
+}
+console.log('Cookie runtime checks passed: analytics-only consent, opener restoration, replaced gates and removal/reopen race');

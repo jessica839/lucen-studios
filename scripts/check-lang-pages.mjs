@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const originDefault = 'https://www.gamperklimmek.com';
-const pages = ['index', 'businesses', 'calculator', 'story', 'work', 'operators', 'legal'];
+let pages = [];
 const languages = ['en', 'de', 'fr'];
 const localized = ['de', 'fr'];
 const voidElements = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
@@ -281,12 +281,31 @@ function checkScriptsPreserved(source, localizedHtml, label) {
     if (supplied !== actual) fail(`${label}: script hash is stale for ${url.pathname}`);
   }
 }
+function checkVersionedAssets(html, label) {
+  for (const tag of startTags(html)) {
+    const isScript = tag.name === 'script' && tag.attrs.has('src');
+    const isSiteCss = tag.name === 'link' && tag.attrs.has('href') && new URL(tag.attrs.get('href'), originDefault).pathname === '/site.css';
+    if (!isScript && !isSiteCss) continue;
+    const raw = tag.attrs.get(isScript ? 'src' : 'href');
+    if (!raw.startsWith('/')) continue;
+    const url = new URL(raw, originDefault);
+    const supplied = url.searchParams.get('v');
+    const disk = path.resolve(root, `.${decodeURIComponent(url.pathname)}`);
+    if (!disk.startsWith(root) || !existsSync(disk)) { fail(`${label}: local asset target is missing: ${url.pathname}`); continue; }
+    const actual = createHash('sha256').update(readFileSyncCompat(disk)).digest('hex').slice(0, 10);
+    if (supplied !== actual) fail(`${label}: local ${isScript ? 'script' : 'stylesheet'} hash is stale for ${url.pathname}`);
+  }
+}
 async function main() {
   const metaPath = path.join(root, 'scripts/lang-meta.json');
   if (!existsSync(metaPath)) { console.error('Missing scripts/lang-meta.json. Run the language build first.'); process.exitCode = 1; return; }
   const meta = JSON.parse(await readFile(metaPath, 'utf8'));
+  pages = Object.keys(meta.pages ?? {});
+  if (!pages.length) fail('lang-meta.json must list at least one page');
   const origin = meta.origin || originDefault;
   const sourceTranslations = extractTranslations(await readFile(path.join(root, 'i18n.js'), 'utf8'));
+  const { copy: siteCopy } = JSON.parse(await readFile(path.join(root, 'scripts/site-copy.json'), 'utf8'));
+  for (const [key, values] of Object.entries(siteCopy ?? {})) for (const lang of languages) sourceTranslations[lang][key] = values[lang];
   // Optional change-review guard. Normal maintenance must also work after
   // intentional template edits, and in an exported site without Git/HEAD.
   if (process.argv.includes('--check-en-baseline')) checkEnglishSourcesOnlyChangedForAlternates();
@@ -306,6 +325,7 @@ async function main() {
     const htmlTag = startTags(html).find(token => token.name === 'html');
     if (!htmlTag || htmlTag.attrs.get('lang') !== lang) fail(`${label}: <html lang> must be ${lang}`);
     if (lang === 'en' ? htmlTag?.attrs.has('data-static-lang') : htmlTag?.attrs.get('data-static-lang') !== lang) fail(`${label}: invalid data-static-lang marker`);
+    checkVersionedAssets(html, label);
 
     const expectedUrl = urlFor(origin, lang, page);
     const canonicals = getLinkRelations(html, 'canonical').map(attrs => attrs.get('href'));
@@ -345,7 +365,7 @@ async function main() {
         }
       }
       checkScriptsPreserved(htmlByFile.get(`en:${page}`) ?? '', html, label);
-      const internal = tagsWith(html, attrs => attrs.has('href')).map(tag => tag.attrs.get('href'));
+      const internal = tagsWith(html, attrs => attrs.has('href') && !attrs.has('hreflang')).map(tag => tag.attrs.get('href'));
       for (const target of pages) {
         const expectedPath = new URL(urlFor(origin, lang, target)).pathname;
         const englishPath = new URL(urlFor(origin, 'en', target)).pathname;

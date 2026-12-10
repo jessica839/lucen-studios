@@ -34,7 +34,7 @@
       "url": "https://www.gamperklimmek.com/",
       "image": "https://www.gamperklimmek.com/og-image.png",
       "logo": "https://www.gamperklimmek.com/apple-touch-icon.png",
-      "description": "AI and automation consulting for owner-operated businesses, SMBs, and operators.",
+      "description": "Websites and landing pages for owner-run businesses, plus AI integration and training.",
       "email": "hello@gamperklimmek.com"
     },
     {
@@ -85,82 +85,6 @@
   html { scroll-behavior: smooth; }
   body { font-family: 'DM Sans', sans-serif; background: var(--ink); color: var(--white); }
 
-  /* NAV */
-  nav {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 1.5rem 4rem;
-    background: linear-gradient(180deg, rgba(10,10,15,0.95) 0%, transparent 100%);
-    backdrop-filter: blur(4px);
-  }
-  .nav-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--white); text-decoration: none; }
-  .nav-logo span { color: var(--gold); }
-  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
-  .nav-links a { font-family: 'Syne', sans-serif; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.65); text-decoration: none; transition: color 0.3s; }
-  .nav-links a:hover { color: var(--gold); }
-  .nav-back { font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.5); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; transition: color 0.3s; }
-  .nav-back:hover { color: var(--gold); }
-  .nav-back::before { content: '←'; }
-  .gk-lang-switcher { display: inline-flex; gap: 0.25rem; margin-left: 1rem; }
-  .gk-lang-btn {
-    font-family: 'Syne', sans-serif;
-    font-size: 0.62rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: transparent;
-    color: rgba(255,255,255,0.6);
-    padding: 0.28rem 0.4rem;
-    cursor: pointer;
-  }
-  .gk-lang-btn.active { color: var(--gold); border-color: var(--gold); }
-
-  /* MOBILE MENU */
-  .nav-hamburger {
-    display: none;
-    background: none; border: none; cursor: pointer;
-    width: 32px; height: 24px;
-    position: relative; z-index: 110;
-  }
-  .nav-hamburger span {
-    display: block; width: 100%; height: 2px;
-    background: var(--white);
-    position: absolute; left: 0;
-    transition: all 0.3s;
-  }
-  .nav-hamburger span:nth-child(1) { top: 0; }
-  .nav-hamburger span:nth-child(2) { top: 50%; transform: translateY(-50%); }
-  .nav-hamburger span:nth-child(3) { bottom: 0; }
-  .nav-hamburger.active span:nth-child(1) { top: 50%; transform: translateY(-50%) rotate(45deg); }
-  .nav-hamburger.active span:nth-child(2) { opacity: 0; }
-  .nav-hamburger.active span:nth-child(3) { bottom: 50%; transform: translateY(50%) rotate(-45deg); }
-
-  .mobile-menu {
-    display: none;
-    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    z-index: 99;
-    background: rgba(10,10,15,0.97);
-    backdrop-filter: blur(12px);
-    flex-direction: column;
-    align-items: center; justify-content: center;
-    gap: 2rem;
-  }
-  .mobile-menu.open { display: flex; }
-  .mobile-menu a {
-    font-family: 'Syne', sans-serif;
-    font-size: 1.2rem; font-weight: 700;
-    letter-spacing: 0.15em; text-transform: uppercase;
-    color: rgba(255,255,255,0.7); text-decoration: none;
-    transition: color 0.3s;
-  }
-  .mobile-menu a:hover { color: var(--gold); }
-  .mobile-menu .mobile-cta {
-    margin-top: 1rem;
-    background: var(--gold); color: var(--ink);
-    padding: 0.9rem 2rem;
-    font-size: 0.9rem;
-  }
-
   /* HERO */
   .page-hero {
     min-height: 90vh; position: relative; overflow: hidden;
@@ -187,6 +111,7 @@
   .page-hero-sub { font-size: 1.15rem; line-height: 1.75; color: rgba(255,255,255,0.6); max-width: 580px; margin-bottom: 3rem; }
   .btn-primary { font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); text-decoration: none; background: var(--gold); padding: 1rem 2.5rem; display: inline-block; transition: all 0.3s; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
   .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 12px 40px rgba(201,168,76,0.3); }
+  .btn-primary:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--gold-light); }
 
   /* SHARED */
   .section-label { font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
@@ -206,10 +131,10 @@
   .pain-inner { max-width: 1100px; margin: 0 auto; }
   .pain .section-label { color: var(--teal); }
   .pain .section-label::before { background: var(--teal); }
-  .pain-header { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: end; margin-bottom: 5rem; }
+  .pain-header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4rem; align-items: end; margin-bottom: 5rem; }
   .pain-intro { font-size: 1.05rem; line-height: 1.8; color: rgba(10,10,15,0.6); padding-top: 0.5rem; }
-  .pain-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
-  .pain-card { padding: 2.5rem; border: 1px solid rgba(10,10,15,0.1); transition: all 0.3s; }
+  .pain-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+  .pain-card { min-width: 0; overflow-wrap: anywhere; padding: 2.5rem; border: 1px solid rgba(10,10,15,0.1); transition: all 0.3s; }
   .pain-card:hover { border-color: var(--teal); transform: translateY(-4px); box-shadow: 0 20px 60px rgba(26,107,122,0.08); }
   .pain-icon { font-size: 2rem; margin-bottom: 1.25rem; }
   .pain-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem; }
@@ -218,7 +143,7 @@
   /* WHY US */
   .why { background: var(--ink); padding: 7rem 4rem; }
   .why-inner { max-width: 1100px; margin: 0 auto; }
-  .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center; margin-top: 4rem; }
+  .why-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6rem; align-items: center; margin-top: 4rem; }
   .why-text p { font-size: 1rem; line-height: 1.85; color: rgba(255,255,255,0.55); margin-bottom: 1.25rem; }
   .why-text p strong { color: var(--white); font-weight: 600; }
   .why-visual { position: relative; }
@@ -233,10 +158,10 @@
   .how-inner { max-width: 1100px; margin: 0 auto; }
   .how .section-label { color: var(--teal); }
   .how .section-label::before { background: var(--teal); }
-  .how-header { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: end; margin-bottom: 5rem; }
+  .how-header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4rem; align-items: end; margin-bottom: 5rem; }
   .how-intro { font-size: 1.05rem; line-height: 1.8; color: rgba(10,10,15,0.6); padding-top: 0.5rem; }
-  .how-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid rgba(10,10,15,0.1); }
-  .how-step { padding: 3rem 2.5rem 3rem 0; border-right: 1px solid rgba(10,10,15,0.1); }
+  .how-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid rgba(10,10,15,0.1); }
+  .how-step { min-width: 0; overflow-wrap: anywhere; padding: 3rem 2.5rem 3rem 0; border-right: 1px solid rgba(10,10,15,0.1); }
   .how-step:first-child { padding-left: 0; }
   .how-step:nth-child(2) { padding-left: 2.5rem; }
   .how-step:last-child { border-right: none; padding-right: 0; padding-left: 2.5rem; }
@@ -248,8 +173,8 @@
   /* OUTCOMES */
   .outcomes { background: var(--ink); padding: 7rem 4rem; }
   .outcomes-inner { max-width: 1100px; margin: 0 auto; }
-  .outcomes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; margin-top: 4rem; }
-  .outcome-item { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); padding: 2.5rem; transition: border-color 0.3s; }
+  .outcomes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; margin-top: 4rem; }
+  .outcome-item { min-width: 0; overflow-wrap: anywhere; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); padding: 2.5rem; transition: border-color 0.3s; }
   .outcome-item:hover { border-color: rgba(201,168,76,0.25); }
   .outcome-num { font-family: 'Playfair Display', serif; font-size: 0.85rem; font-weight: 700; color: var(--gold); letter-spacing: 0.15em; margin-bottom: 1rem; }
   .outcome-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem; }
@@ -270,40 +195,30 @@
   .page-cta p { font-size: 1.1rem; color: rgba(10,10,15,0.55); max-width: 500px; margin: 0 auto 3rem; line-height: 1.7; }
   .cta-btn-dark { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--white); text-decoration: none; background: var(--ink); padding: 1.2rem 3.5rem; display: inline-block; transition: all 0.3s; }
   .cta-btn-dark:hover { background: var(--teal); box-shadow: 0 20px 60px rgba(26,107,122,0.25); transform: translateY(-3px); }
-
-  /* FOOTER */
-  footer { background: var(--ink); border-top: 1px solid rgba(255,255,255,0.06); padding: 2.5rem 4rem; display: flex; align-items: center; justify-content: space-between; }
-  .footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--white); text-decoration: none; }
-  .footer-logo span { color: var(--gold); }
-  .footer-links { display: flex; gap: 2rem; list-style: none; }
-  .footer-links a { font-family: 'Syne', sans-serif; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.35); text-decoration: none; transition: color 0.3s; }
-  .footer-links a:hover { color: var(--gold); }
-  .footer-copy { font-size: 0.8rem; color: rgba(255,255,255,0.2); }
+  .cta-btn-dark:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--gold-light); }
 
   /* REVEAL */
-  .reveal { opacity: 0; transform: translateY(25px); transition: opacity 0.7s ease, transform 0.7s ease; }
-  .reveal.visible { opacity: 1; transform: translateY(0); }
-  .reveal-d1 { transition-delay: 0.1s; }
-  .reveal-d2 { transition-delay: 0.2s; }
-  .reveal-d3 { transition-delay: 0.3s; }
+  .js .reveal { opacity: 0; transform: translateY(25px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .js .reveal.visible { opacity: 1; transform: translateY(0); }
+  .js .reveal-d1 { transition-delay: 0.1s; }
+  .js .reveal-d2 { transition-delay: 0.2s; }
+  .js .reveal-d3 { transition-delay: 0.3s; }
 
   /* Reduced motion */
   @media (prefers-reduced-motion: reduce) {
-    .reveal { opacity: 1; transform: none; transition: none; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
+    .js .reveal, .js .reveal.visible { opacity: 1 !important; transform: none !important; transition: none !important; }
     html { scroll-behavior: auto; }
   }
 
-  /* RESPONSIVE */
-  .nav-ai-check { display: none; white-space: nowrap; }
-  @media (min-width: 1500px) {
-    .nav-ai-check { display: list-item; }
-  }
+  /* Long translated text must wrap within its grid track. */
+  .pain-header > *, .how-header > *, .why-grid > * { min-width: 0; overflow-wrap: anywhere; }
 
+  /* RESPONSIVE */
+  @media (768px < width < 1280px) {
+    .pain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @media (max-width: 768px) {
-    nav { padding: 1rem 1.5rem; }
-    .nav-links { display: none; }
-    .nav-back { display: none; }
-    .nav-hamburger { display: block; margin-left: auto; }
     .page-hero { padding: 8rem 1.5rem 4rem; }
     .cred-band { padding: 2rem 1.5rem; }
     .cred-inner { gap: 1.5rem; }
@@ -315,10 +230,9 @@
     .how-steps { grid-template-columns: 1fr; border-top: none; }
     .how-step { border-right: none; border-top: 1px solid rgba(10,10,15,0.1); padding: 2rem 0 !important; }
     .outcomes-grid { grid-template-columns: 1fr; }
-    footer { flex-direction: column; gap: 1.5rem; text-align: center; padding: 2rem 1.5rem; }
-    .footer-links { justify-content: center; flex-wrap: wrap; }
   }
 </style>
+<link rel="stylesheet" href="/site.css?v=3d39c8db6a">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -342,40 +256,32 @@
   <!-- static-language-alternates:end -->
 </head>
 <body data-i18n-page="operators">
-
-<nav>
-  <a href="index.html" class="nav-logo">Gamper Klimmek<span>.</span></a>
-  <ul class="nav-links">
-    <li><a href="#problems" data-i18n="nav.problems">The Problems</a></li>
-    <li><a href="#how-it-works" data-i18n="nav.how_it_works">How It Works</a></li>
-    <li><a href="#what-changes" data-i18n="nav.what_changes">What Changes</a></li>
-    <li><a href="resources.html" data-i18n="nav.cases">Case Studies</a></li>
-    <li class="nav-ai-check"><a href="https://audit.gamperklimmek.com/?utm_source=gamperklimmek.com&amp;utm_medium=nav&amp;utm_campaign=site" data-i18n="nav.ai_check" onclick="if(typeof GK_event==='function')GK_event('ai_check_clicked',{location:'nav'})">Free AI check</a></li>
-  </ul>
-  <a href="index.html" class="nav-back" data-i18n="nav.back_home">Back to home</a>
-  <div class="gk-lang-switcher" aria-label="Language switcher">
-    <button class="gk-lang-btn lang-btn" data-lang="en" type="button">EN</button>
-    <button class="gk-lang-btn lang-btn" data-lang="de" type="button">DE</button>
-    <button class="gk-lang-btn lang-btn" data-lang="fr" type="button">FR</button>
+<!-- site-header:start -->
+<header class="site-header">
+  <a data-i18n="site.skip" class="site-skip" href="#main">Skip to content</a>
+  <div class="site-wrap site-header-row">
+    <a class="site-logo" href="/"><img src="/assets/img/site/logo.png" width="640" height="61" alt="Gamper Klimmek"></a>
+    <nav class="site-nav" data-i18n="site.nav.label" data-i18n-attr="aria-label" aria-label="Main menu"><a data-i18n="site.nav.websites" href="/websites">Websites</a>
+<a data-i18n="site.nav.work" href="/work">Work</a>
+<a data-i18n="site.nav.about" href="/story">About</a>
+<a data-i18n="site.nav.ai" href="/ai">AI</a></nav>
+    <div class="site-languages" role="group" data-i18n="site.nav.lang" data-i18n-attr="aria-label" aria-label="Language"><a hreflang="en" lang="en" href="/operators" aria-current="true">EN</a><a hreflang="de" lang="de" href="/de/operators">DE</a><a hreflang="fr" lang="fr" href="/fr/operators">FR</a></div>
+    <a class="site-button" href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-nav" ><span data-i18n="site.nav.book">Book a call</span></a>
+    <button class="site-menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu"><span class="site-menu-label" data-i18n="site.nav.menu">Menu</span><span class="site-menu-close-label" data-i18n="site.nav.close">Close</span></button>
   </div>
-  <button class="nav-hamburger" aria-label="Open menu" data-i18n="aria.open_menu" data-i18n-attr="aria-label" onclick="document.querySelector('.mobile-menu').classList.toggle('open'); this.classList.toggle('active');">
-    <span></span><span></span><span></span>
-  </button>
-</nav>
+  <nav class="site-menu" id="site-menu" data-i18n="site.nav.label" data-i18n-attr="aria-label" aria-label="Main menu">
+    <a data-i18n="site.nav.websites" href="/websites">Websites</a>
+<a data-i18n="site.nav.work" href="/work">Work</a>
+<a data-i18n="site.nav.about" href="/story">About</a>
+<a data-i18n="site.nav.ai" href="/ai">AI</a>
+    <div class="site-languages" role="group" data-i18n="site.nav.lang" data-i18n-attr="aria-label" aria-label="Language"><a hreflang="en" lang="en" href="/operators" aria-current="true">EN</a><a hreflang="de" lang="de" href="/de/operators">DE</a><a hreflang="fr" lang="fr" href="/fr/operators">FR</a></div>
+    <a class="site-button" href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-menu" ><span data-i18n="site.nav.book">Book a call</span></a>
+    <div><a class="site-check-link" href="https://audit.gamperklimmek.com/?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-menu" ><span data-i18n="site.cta.check">Check your website for free</span></a><span data-i18n="site.cta.check_note" class="site-check-note"></span></div>
+  </nav>
+</header>
 
-<div class="mobile-menu">
-  <a href="#problems" data-i18n="nav.problems">The Problems</a>
-  <a href="#how-it-works" data-i18n="nav.how_it_works">How It Works</a>
-  <a href="#what-changes" data-i18n="nav.what_changes">What Changes</a>
-  <a href="resources.html" data-i18n="nav.cases">Case Studies</a>
-  <a href="index.html" data-i18n="nav.back_home">Back to home</a>
-  <a href="https://audit.gamperklimmek.com/?utm_source=gamperklimmek.com&amp;utm_medium=nav&amp;utm_campaign=site" data-i18n="nav.ai_check" onclick="if(typeof GK_event==='function')GK_event('ai_check_clicked',{location:'nav'})">Free AI check</a>
-  <div class="gk-lang-switcher mobile-lang" aria-label="Language switcher">
-    <button class="gk-lang-btn lang-btn" data-lang="en" type="button">EN</button>
-    <button class="gk-lang-btn lang-btn" data-lang="de" type="button">DE</button>
-    <button class="gk-lang-btn lang-btn" data-lang="fr" type="button">FR</button>
-  </div>
-</div>
+<!-- site-header:end -->
+<main id="main" class="operators-content">
 
 <!-- HERO -->
 <section class="page-hero">
@@ -387,7 +293,7 @@
     <p class="page-hero-sub" data-i18n="operators_hero_sub">
       Inquiry overload. Guest communication that falls through the cracks. SOPs that live in one person's head. Staff time lost to questions that should answer themselves. This work is built from years inside demanding service operations — and designed to fix exactly those problems.
     </p>
-    <a href="https://link.gamperklimmek.com/widget/bookings/30min_conversation" target="_blank" class="btn-primary" data-i18n="operators_cta_btn" onclick="if(typeof GK_event==='function')GK_event('booking_cta_clicked',{location:'operators_hero'})">Book a 30-minute consultation</a>
+    <a href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-hero" target="_blank" class="btn-primary" data-i18n="operators_cta_btn">Book a 30-minute consultation</a>
     <p style="margin-top:0.75rem;font-size:0.78rem;color:rgba(244,241,236,0.35);letter-spacing:0.04em;">Consultation → Business Systems Review → Implementation Sprint</p>
   </div>
 </section>
@@ -554,42 +460,31 @@
 <section class="page-cta">
   <h2 class="reveal" data-i18n="operators_cta_title">Talk to someone who's<br><em>worked your season.</em></h2>
   <p class="reveal reveal-d1" data-i18n="operators_cta_body">We map your busiest workflows, identify what to automate first, and show exactly what one well-built system would change — a direct, practical conversation.</p>
-  <a href="https://link.gamperklimmek.com/widget/bookings/30min_conversation" target="_blank" class="cta-btn-dark reveal reveal-d2" data-i18n="operators_cta_btn" onclick="if(typeof GK_event==='function')GK_event('booking_cta_clicked',{location:'operators_bottom_cta'})">Book a 30-minute consultation</a>
+  <a href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-close" target="_blank" class="cta-btn-dark" data-i18n="operators_cta_btn">Book a 30-minute consultation</a>
 </section>
-
-<style>
-  .footer-nl{background:#0a0a0f;border-top:1px solid rgba(255,255,255,0.04);padding:1.5rem 4rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;}
-  .footer-nl-label{font-family:'Syne',sans-serif;font-size:0.7rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.25);}
-  .footer-nl-link{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:600;letter-spacing:0.04em;color:#c9a84c;text-decoration:none;transition:color 0.2s,letter-spacing 0.2s;}
-  .footer-nl-link:hover{color:#e8c97a;letter-spacing:0.06em;}
-  @media(max-width:768px){.footer-nl{padding:1.25rem 2rem;}}
-</style>
-<div class="footer-nl">
-  <span class="footer-nl-label" data-i18n="footer.newsletter">Newsletter</span>
-  <a href="index.html#newsletter" class="footer-nl-link" data-i18n="footer.newsletter_cta">Get practical AI insights — subscribe →</a>
-</div>
-
-<footer>
-  <a href="index.html" class="footer-logo">Gamper Klimmek<span>.</span></a>
-  <ul class="footer-links">
-    <li><a href="index.html#who" data-i18n="nav.who">Who It's For</a></li>
-    <li><a href="index.html#story" data-i18n="nav.story">Our Story</a></li>
-    <li><a href="businesses.html" data-i18n="nav.businesses">For Businesses</a></li>
-    <li><a href="resources.html" data-i18n="nav.cases">Case Studies</a></li>
-    <li><a href="index.html#contact" data-i18n="nav.contact">Contact</a></li>
-  </ul>
-  <a href="legal.html" style="font-size:0.8rem;color:rgba(255,255,255,0.2);text-decoration:none;transition:color 0.3s;" onmouseover="this.style.color='#c9a84c'" onmouseout="this.style.color='rgba(255,255,255,0.2)'" data-i18n="footer.legal">Impressum &amp; Privacy Policy</a><button onclick="window.GK_openCookieSettings()" style="background:none;border:none;cursor:pointer;font-size:0.8rem;color:rgba(255,255,255,0.2);font-family:inherit;padding:0;margin-left:1rem;transition:color 0.3s;" onmouseover="this.style.color='#c9a84c'" onmouseout="this.style.color='rgba(255,255,255,0.2)'" data-i18n="footer.cookie_settings">Cookie Settings</button><span class="footer-copy" data-i18n="footer.copyright">© 2026 Gamper Klimmek Consulting · Seeburgstrasse 22, 6006 Luzern, Switzerland · CHE-235.928.528</span>
+</main>
+<!-- site-footer:start -->
+<footer class="site-footer">
+  <div class="site-wrap">
+    <div class="site-footer-grid">
+      <p data-i18n="site.footer.tagline">Websites and landing pages for owner-run businesses. AI integration and training.</p>
+      <div class="site-footer-links"><a data-i18n="site.nav.websites" href="/websites">Websites</a>
+<a data-i18n="site.nav.work" href="/work">Work</a>
+<a data-i18n="site.nav.about" href="/story">About</a>
+<a data-i18n="site.nav.ai" href="/ai">AI</a><a data-i18n="site.footer.calculator" href="/calculator">What manual work costs you</a><a href="mailto:hello@gamperklimmek.com">hello@gamperklimmek.com</a></div>
+      <div>
+        <div class="site-footer-links"><a data-i18n="site.footer.legal" href="/legal">Legal notice</a><a data-i18n="site.footer.privacy" href="/legal#privacy">Privacy policy</a><button data-i18n="site.footer.cookies" type="button" data-site-cookie-settings>Cookie settings</button></div>
+        <div data-currency-slot><span data-i18n="site.footer.currency" id="site-currency-label">Currency</span></div>
+      </div>
+    </div>
+    <p data-i18n="site.footer.address" class="site-address">© 2026 Gamper Klimmek Consulting · Seeburgstrasse 22, 6006 Luzern, Switzerland · CHE-235.928.528</p>
+  </div>
 </footer>
 
-<script>
-  const reveals = document.querySelectorAll('.reveal');
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
-  }, { threshold: 0.1 });
-  reveals.forEach(el => observer.observe(el));
-</script>
-<script src="/i18n.js?v=20260504"></script>
-<script src="/currency.js?v=20260319"></script>
-<script src="/cookie-consent.js?v=20260319"></script>
+<!-- site-footer:end -->
+<script src="/i18n.js?v=712a2eab8a"></script>
+<script src="/currency.js?v=3360bed52c"></script>
+<script defer src="/site.js?v=a8318d4df8"></script>
+<script src="/cookie-consent.js?v=d730c78a5e"></script>
 </body>
 </html>
