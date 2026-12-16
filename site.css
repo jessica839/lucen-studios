@@ -187,7 +187,9 @@ body.site .site-ai-offer h3, body.site .site-ai-offer > p { grid-column: 2; }
 body.site .site-ai-offer p { margin-top: 12px; }
 body.site .site-ai-offer .site-ai-price { grid-column: 3; grid-row: 1 / span 2; margin: 0; text-align: right; font-size: 16px; line-height: 1.5; color: var(--site-secondary); }
 body.site .site-ai-price > small { display: block; font-size: 16px; }
-body.site .site-ai-training { border-top: 0; padding-top: 0; margin-top: 72px; }
+body.site .site-ai-coaching { display: grid; grid-template-columns: minmax(0,1fr) 260px; gap: 32px; margin-top: 40px; padding: 28px 0; border-block: 1px solid var(--site-hair); }
+body.site .site-ai-coaching > div > p:first-child { margin-top: 0; }
+body.site .site-ai-coaching .site-ai-price { margin: 0; text-align: right; font-size: 16px; line-height: 1.5; color: var(--site-secondary); }
 body.site .site-case-form { margin-top: 40px; max-width: 760px; }
 body.site .site-case-form fieldset { min-width: 0; margin: 0 0 28px; padding: 0; border: 0; }
 body.site .site-case-form legend { padding: 0; font-weight: 600; margin-bottom: 20px; }
@@ -261,6 +263,8 @@ body.site .site-not-found-links a { display: inline-flex; align-items: center; m
   body.site .site-split { gap: 24px; }
   body.site .site-ai-offer { grid-template-columns: 44px minmax(0,1fr); }
   body.site .site-ai-offer .site-ai-price { grid-column: 2; grid-row: auto; text-align: left; margin-top: 12px; }
+  body.site .site-ai-coaching { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  body.site .site-ai-coaching .site-ai-price { text-align: left; }
   .site-bar.site-bar-visible { display: block; }
 }
 @media (max-width: 479px) {

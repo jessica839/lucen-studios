@@ -71,9 +71,9 @@
    "fr": "par mois"
   },
   "site.footer.tagline": {
-   "en": "Websites and landing pages for owner-run businesses. AI integration and training.",
-   "de": "Websites und Landingpages für inhabergeführte Unternehmen. KI-⁠Integration und Schulung.",
-   "fr": "Sites web et landing pages pour les entreprises dirigées par leur propriétaire. Intégration de l’IA et formation."
+   "en": "Website redesign, new websites and landing pages for owner-run businesses. AI coaching and implementation.",
+   "de": "Website-Redesign, neue Websites und Landingpages für inhabergeführte Unternehmen. KI-⁠Coaching und Umsetzung.",
+   "fr": "Refonte et création de sites web et de landing pages pour les entreprises dirigées par leur propriétaire. Coaching et mise en place de l’IA."
   },
   "site.footer.calculator": {
    "en": "What manual work costs you",
@@ -136,9 +136,9 @@
    "fr": "Devis après l’appel"
   },
   "home.eyebrow": {
-   "en": "Websites and landing pages for owner-run businesses",
-   "de": "Websites und Landingpages für inhabergeführte Unternehmen",
-   "fr": "Sites web et landing pages pour les entreprises dirigées par leur propriétaire"
+   "en": "Website redesign, new websites and landing pages for owner-run businesses",
+   "de": "Website-Redesign, neue Websites und Landingpages für inhabergeführte Unternehmen",
+   "fr": "Refonte et création de sites web et de landing pages pour les entreprises dirigées par leur propriétaire"
   },
   "home.h1": {
    "en": "Your business is better than <em>its website.</em>",
@@ -161,9 +161,9 @@
    "fr": "Une page pour une offre, conçue pour qu’un clic devienne une demande de contact."
   },
   "home.offers.wr": {
-   "en": "Five pages that show the quality of your work, copy included.",
-   "de": "Fünf Seiten, die die Qualität Ihrer Arbeit zeigen, Texte inklusive.",
-   "fr": "Cinq pages qui montrent la qualité de votre travail, textes compris."
+   "en": "Your website redesigned: five pages that show the quality of your work, copy included.",
+   "de": "Ihre Website neu gestaltet: fünf Seiten, die die Qualität Ihrer Arbeit zeigen, Texte inklusive.",
+   "fr": "Votre site repensé : cinq pages qui montrent la qualité de votre travail, textes compris."
   },
   "home.offers.xl": {
    "en": "More pages, more languages or online sales, quoted after one call.",
@@ -251,14 +251,14 @@
    "fr": "Et qui répond aux demandes ?"
   },
   "home.ai.text": {
-   "en": "We also build the follow-up, chat and admin workflows behind the website, and train your team to use AI in their daily work.",
-   "de": "Wir bauen auch die Abläufe hinter der Website: Nachfassen, Chat und Administration. Und wir schulen Ihr Team darin, KI im Arbeitsalltag zu nutzen.",
-   "fr": "Nous mettons aussi en place les processus derrière le site : suivi des demandes, chat et tâches administratives. Et nous formons votre équipe à utiliser l’IA au quotidien."
+   "en": "We also build the follow-up, chat and admin workflows behind the website. And if you’d rather learn to use AI yourself, we coach you on your own tasks.",
+   "de": "Wir bauen auch die Abläufe hinter der Website: Nachfassen, Chat und Administration. Und wenn Sie KI lieber selbst nutzen lernen, coachen wir Sie an Ihren eigenen Aufgaben.",
+   "fr": "Nous mettons aussi en place les processus derrière le site : suivi des demandes, chat et tâches administratives. Et si vous préférez apprendre à utiliser l’IA vous-même, nous vous coachons sur vos propres tâches."
   },
   "home.ai.link": {
-   "en": "AI integration and training",
-   "de": "KI-⁠Integration und Schulung",
-   "fr": "Intégration de l’IA et formation"
+   "en": "AI coaching and implementation",
+   "de": "KI-⁠Coaching und Umsetzung",
+   "fr": "Coaching et mise en place de l’IA"
   },
   "home.jess.h2": {
    "en": "Hi, I’m Jess.",
@@ -876,19 +876,19 @@
    "fr": "Une entreprise bien gérée. <em>Mais pas à la main.</em>"
   },
   "ai.eyebrow": {
-   "en": "AI integration and training for owner-run businesses",
-   "de": "KI-⁠Integration und Schulung für inhabergeführte Unternehmen",
-   "fr": "Intégration de l’IA et formation pour les entreprises dirigées par leur propriétaire"
+   "en": "AI coaching and implementation for owner-run businesses",
+   "de": "KI-⁠Coaching und Umsetzung für inhabergeführte Unternehmen",
+   "fr": "Coaching et mise en place de l’IA pour les entreprises dirigées par leur propriétaire"
   },
   "ai.lead": {
-   "en": "We connect the tools you already have, automate the repeat work and show your team how to use AI in their daily jobs.",
-   "de": "Wir verbinden die Tools, die Sie schon haben, automatisieren wiederkehrende Arbeit und zeigen Ihrem Team, wie es KI im Arbeitsalltag nutzt.",
-   "fr": "Nous connectons les outils que vous avez déjà, automatisons le travail répétitif et montrons à votre équipe comment utiliser l’IA au quotidien."
+   "en": "Learn to use AI on your own tasks, or have us build it into the way you work. Either way, we start with the job that costs you the most time.",
+   "de": "Lernen Sie, KI für Ihre eigenen Aufgaben zu nutzen, oder lassen Sie uns die Abläufe für Sie bauen. In beiden Fällen beginnen wir mit der Arbeit, die Sie am meisten Zeit kostet.",
+   "fr": "Apprenez à utiliser l’IA pour vos propres tâches, ou confiez-nous la mise en place. Dans les deux cas, nous commençons par le travail qui vous prend le plus de temps."
   },
   "ai.int.h2": {
-   "en": "Integration",
-   "de": "Integration",
-   "fr": "Intégration"
+   "en": "AI implementation",
+   "de": "KI-⁠Umsetzung",
+   "fr": "Mise en place de l’IA"
   },
   "ai.int.text": {
    "en": "Three steps, each with its own price. You decide after each one whether to go on.",
@@ -914,21 +914,6 @@
    "en": "Optional: we host what we built, look after it and keep improving it. Cancel anytime.",
    "de": "Optional: Wir hosten, was wir gebaut haben, betreuen es und verbessern es laufend. Jederzeit kündbar.",
    "fr": "En option : nous hébergeons ce que nous avons réalisé, en assurons la maintenance et l’améliorons en continu. Résiliable à tout moment."
-  },
-  "ai.train.h2": {
-   "en": "Training",
-   "de": "Schulung",
-   "fr": "Formation"
-  },
-  "ai.train.text": {
-   "en": "A session for your team, using tasks from your own business.",
-   "de": "Eine Schulung für Ihr Team, mit Aufgaben aus Ihrem eigenen Betrieb.",
-   "fr": "Une séance pour votre équipe, à partir de tâches de votre propre entreprise."
-  },
-  "ai.train.price": {
-   "en": "Price on request",
-   "de": "Preis auf Anfrage",
-   "fr": "Prix sur demande"
   },
   "ai.who.h2": {
    "en": "Who it’s for",
@@ -981,14 +966,14 @@
    "fr": "Un outil réutilisable qui a réuni plus de 500 contacts dans le secteur de la plongée."
   },
   "ai.cs3.name": {
-   "en": "A customer assistant built in 3 hours",
-   "de": "Ein Kundenassistent, in 3 Stunden gebaut",
-   "fr": "Un assistant client créé en 3 heures"
+   "en": "A customer assistant demo built in 3 hours",
+   "de": "Demo eines Kundenassistenten, in 3 Stunden gebaut",
+   "fr": "Démo d’un assistant client, créée en 3 heures"
   },
   "ai.cs3.text": {
-   "en": "A multilingual chatbot that answers recurring customer questions around the clock.",
-   "de": "Ein mehrsprachiger Chatbot, der wiederkehrende Kundenfragen rund um die Uhr beantwortet.",
-   "fr": "Un chatbot multilingue qui répond jour et nuit aux questions récurrentes des clients."
+   "en": "A working demo for a dive shop: a multilingual chatbot that answers recurring customer questions.",
+   "de": "Eine funktionierende Demo für eine Tauchbasis: ein mehrsprachiger Chatbot, der wiederkehrende Kundenfragen beantwortet.",
+   "fr": "Une démo fonctionnelle pour un centre de plongée : un chatbot multilingue qui répond aux questions récurrentes des clients."
   },
   "caseform.first": {
    "en": "First name",
@@ -1056,9 +1041,9 @@
    "fr": "Par où commencer ?"
   },
   "ai.faq2.a": {
-   "en": "With a free 30-minute call. If there is a clear opportunity, the Business Systems Review is the next step. If there isn’t, we’ll say so.",
-   "de": "Mit einem kostenlosen Erstgespräch von 30 Minuten. Gibt es klares Potenzial, ist der Business Systems Review der nächste Schritt. Gibt es keines, sagen wir das.",
-   "fr": "Par un appel gratuit de 30 minutes. S’il y a un potentiel clair, le Business Systems Review est l’étape suivante. Sinon, nous vous le disons."
+   "en": "With a free 30-minute call. If you want to use AI yourself, coaching comes next. If the work should run without you, the Business Systems Review does. If neither makes sense for you, we’ll say so.",
+   "de": "Mit einem kostenlosen Erstgespräch von 30 Minuten. Möchten Sie KI selbst nutzen, ist das Coaching der nächste Schritt. Soll die Arbeit ohne Sie laufen, ist es der Business Systems Review. Bringt Ihnen beides nichts, sagen wir das.",
+   "fr": "Par un appel gratuit de 30 minutes. Si vous voulez utiliser l’IA vous-même, le coaching est l’étape suivante. Si le travail doit se faire sans vous, c’est le Business Systems Review. Si aucun des deux ne vous est utile, nous vous le disons."
   },
   "ai.faq3.q": {
    "en": "Who runs it once it’s built?",
@@ -1071,14 +1056,14 @@
    "fr": "Votre équipe, dans vos propres comptes, avec une documentation et une présentation pratique. Si vous préférez ne pas le gérer vous-mêmes, le Care Plan couvre l’hébergement et la maintenance."
   },
   "ai.faq4.q": {
-   "en": "Does our team need technical knowledge for the training?",
-   "de": "Braucht unser Team technisches Vorwissen für die Schulung?",
-   "fr": "Faut-il des connaissances techniques pour la formation ?"
+   "en": "Do I need technical knowledge for the coaching?",
+   "de": "Brauche ich technisches Vorwissen für das Coaching?",
+   "fr": "Faut-il des connaissances techniques pour le coaching ?"
   },
   "ai.faq4.a": {
-   "en": "No. We work on tasks your team does anyway, such as emails, quotes or summaries.",
-   "de": "Nein. Wir arbeiten an Aufgaben, die Ihr Team ohnehin erledigt, zum Beispiel E-Mails, Offerten oder Zusammenfassungen.",
-   "fr": "Non. Nous travaillons sur des tâches que votre équipe fait de toute façon : e-mails, devis ou résumés, par exemple."
+   "en": "No. We work on tasks you do anyway, such as emails, quotes or summaries.",
+   "de": "Nein. Wir arbeiten an Aufgaben, die Sie ohnehin erledigen, zum Beispiel E-Mails, Offerten oder Zusammenfassungen.",
+   "fr": "Non. Nous travaillons sur des tâches que vous faites de toute façon : e-mails, devis ou résumés, par exemple."
   },
   "ai.close.h2": {
    "en": "Tell us what eats up your team’s time.",
@@ -1119,6 +1104,51 @@
    "en": "We use your email address to send you the case studies.",
    "de": "Wir verwenden Ihre E-Mail-Adresse, um Ihnen die Fallstudien zu senden.",
    "fr": "Nous utilisons votre adresse e-mail pour vous envoyer les études de cas."
+  },
+  "ai.coach.h2": {
+   "en": "AI coaching",
+   "de": "KI-⁠Coaching",
+   "fr": "Coaching IA"
+  },
+  "ai.coach.text": {
+   "en": "Three one-hour sessions for you or one person on your team, online or in Lucerne. You bring real work, such as quotes, emails or reports, and we work out together which parts AI can take over.",
+   "de": "Drei Termine zu je einer Stunde, für Sie oder eine Person aus Ihrem Team, online oder in Luzern. Sie bringen echte Arbeit mit, zum Beispiel Offerten, E-Mails oder Berichte, und wir finden gemeinsam heraus, welche Teile KI übernehmen kann.",
+   "fr": "Trois séances d’une heure, pour vous ou une personne de votre équipe, en ligne ou à Lucerne. Vous apportez du vrai travail, par exemple des devis, des e-mails ou des rapports, et nous voyons ensemble quelles parties l’IA peut prendre en charge."
+  },
+  "ai.coach.keep": {
+   "en": "You keep the prompts and instructions we write in the sessions.",
+   "de": "Die Prompts und Anleitungen, die wir in den Terminen schreiben, behalten Sie.",
+   "fr": "Vous gardez les prompts et les instructions que nous rédigeons pendant les séances."
+  },
+  "ai.coach.note": {
+   "en": "fixed price",
+   "de": "Fixpreis",
+   "fr": "prix fixe"
+  },
+  "ai.coach.team": {
+   "en": "For a whole team, we plan a session around your tasks and quote it after the call.",
+   "de": "Für ein ganzes Team planen wir eine Schulung rund um Ihre Aufgaben, mit Offerte nach dem Gespräch.",
+   "fr": "Pour toute une équipe, nous préparons une séance autour de vos tâches, avec un devis après l’appel."
+  },
+  "faq.move.q": {
+   "en": "What happens to our current website?",
+   "de": "Was passiert mit unserer bisherigen Website?",
+   "fr": "Que devient notre site actuel ?"
+  },
+  "faq.move.a": {
+   "en": "It stays online until you approve the new one. We forward the addresses of your old pages to the new ones, so existing links keep working. Your email stays as it is. If there are forms, bookings or other tools you want to keep, we agree on them before we start.",
+   "de": "Sie bleibt online, bis Sie die neue freigeben. Die Adressen Ihrer alten Seiten leiten wir auf die neuen weiter, damit bestehende Links funktionieren. Ihre E-Mail bleibt, wie sie ist. Möchten Sie Formulare, Buchungen oder andere Tools behalten, legen wir das vor dem Start gemeinsam fest.",
+   "fr": "Il reste en ligne jusqu’à ce que vous validiez le nouveau. Nous redirigeons les adresses de vos anciennes pages vers les nouvelles pour que les liens existants continuent de fonctionner. Votre messagerie ne change pas. Si vous souhaitez garder des formulaires, des réservations ou d’autres outils, nous le définissons ensemble avant de commencer."
+  },
+  "ai.faq5.q": {
+   "en": "Which AI tools do we use, and what about confidential data?",
+   "de": "Mit welchen KI-⁠Tools arbeiten wir, und was ist mit vertraulichen Daten?",
+   "fr": "Quels outils d’IA utilisons-nous, et qu’en est-il des données confidentielles ?"
+  },
+  "ai.faq5.a": {
+   "en": "We start with the tools you already have. If you have none, we choose one together, and you pay any subscription directly to the provider. Before the first session we agree which information stays out of it, such as customer names or contract details.",
+   "de": "Wir beginnen mit den Tools, die Sie schon haben. Haben Sie noch keines, wählen wir gemeinsam eines aus; ein Abo bezahlen Sie direkt beim Anbieter. Vor dem ersten Termin legen wir fest, welche Informationen nicht hineingehören, zum Beispiel Kundennamen oder Vertragsdetails.",
+   "fr": "Nous partons des outils que vous avez déjà. Si vous n’en avez pas, nous en choisissons un ensemble, et vous payez l’abonnement éventuel directement au fournisseur. Avant la première séance, nous définissons quelles informations n’y ont pas leur place, par exemple les noms de clients ou les détails de contrats."
   }
  }
 }

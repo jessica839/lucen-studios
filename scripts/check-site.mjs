@@ -26,7 +26,7 @@ const contracts = {
   websites: { sections: [['hero','web.h1'],['offers','web.offers.h2'],['proof','web.proof.h2'],['fit','web.fit.h2'],['process','web.process.h2'],['care','web.care.h2'],['count','web.count.h2'],['questions','site.faq.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','offers-landing','offers-refresh','offers-larger','bar','close'], check: ['menu','hero','close'] }, prices: [['2900','2900','3400'],['4900','4900','5700'],['195','195','230']] },
   work: { sections: [['hero','work.h1'],['jahresanzeigen','work.ja.text'],['xolo','work.xolo.text'],['planet-scuba-travel','work.pst.text'],['planet-scuba-mexico','work.psm.text'],['200bar','work.200.text'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','close'] }, prices: [] },
   story: { sections: [['hero','story.h1'],['why','story.why.h2'],['timeline','story.time.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','close'] }, prices: [] },
-  ai: { sections: [['hero','ai.h1'],['integration','ai.int.h2'],['who','ai.who.h2'],['cases','ai.cases.h2'],['questions','site.faq.h2'],['newsletter','ai.nl.h2'],['close','ai.close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu'] }, prices: [['950','950','990'],['2900','2900','3000'],['390','390','390']] }
+  ai: { sections: [['hero','ai.h1'],['coaching','ai.coach.h2'],['integration','ai.int.h2'],['cases','ai.cases.h2'],['who','ai.who.h2'],['questions','site.faq.h2'],['newsletter','ai.nl.h2'],['close','ai.close.h2']], actions: { book: ['nav','menu','hero','coaching','implementation','bar','close'], check: ['menu'] }, prices: [['900','900','940'],['950','950','990'],['2900','2900','3000'],['390','390','390']] }
 };
 const docs = new Map(); for (const page of pages) for (const lang of langs) docs.set(route(page, lang), await read(file(page, lang)));
 function action(kind, page, position, lang) {
@@ -55,20 +55,65 @@ function checkActions(nodes, page, lang, note) {
     for (const link of links.filter(n => new URL(n.attrs.href,origin).hostname === host)) { assert.equal(cls(link,'site-button'),kind === 'book',`${note}: ${kind} presentation`); assert.ok(!link.attrs.target,`${note}: same tab action`); }
   }
 }
-function checkStructuredData(nodes, page, note) {
-  const objects = nodes.filter(n => n.tag === 'script' && n.attrs.type === 'application/ld+json').flatMap(n => {
+function jsonLdObjects(nodes, note) {
+  return nodes.filter(n => n.tag === 'script' && n.attrs.type === 'application/ld+json').flatMap(n => {
     try { const value = JSON.parse(n.children.map(child => child.value ?? serialize(child)).join('')); return Array.isArray(value) ? value : value['@graph'] ?? [value]; }
     catch { assert.fail(`${note}: valid JSON-LD`); }
   });
+}
+function checkStructuredData(nodes, page, note) {
+  const objects = jsonLdObjects(nodes, note);
   const types = objects.flatMap(object => Array.isArray(object['@type']) ? object['@type'] : [object['@type']]);
   const organization = one(objects, object => { const type = Array.isArray(object['@type']) ? object['@type'] : [object['@type']]; return type.includes('Organization') || type.includes('ProfessionalService'); }, `${note}: organization JSON-LD`);
-  assert.equal(organization.description, 'Websites and landing pages for owner-run businesses, plus AI integration and training.', `${note}: organization description`);
+  assert.equal(organization.description, 'Website redesign, new websites and landing pages for owner-run businesses, plus AI coaching and implementation.', `${note}: organization description`);
   assert.ok(types.includes('WebPage'), `${note}: WebPage JSON-LD`);
   assert.ok(!types.includes('FAQPage') && !types.includes('Review') && !types.includes('AggregateRating'), `${note}: no unsupported schema`);
   if (page === 'websites' || page === 'ai') {
     const services = objects.filter(object => (Array.isArray(object['@type']) ? object['@type'].includes('Service') : object['@type'] === 'Service'));
     assert.ok(services.length >= 4, `${note}: services for offers`);
     for (const service of services) for (const offer of (Array.isArray(service.offers) ? service.offers : service.offers ? [service.offers] : [])) assert.equal(offer.priceCurrency, 'CHF', `${note}: fixed offer currency`);
+    if (page === 'ai') {
+      const coaching = one(services, service => service.name === 'AI coaching', `${note}: AI coaching service`);
+      one(Array.isArray(coaching.offers) ? coaching.offers : [coaching.offers], entry => entry?.['@type'] === 'Offer', `${note}: AI coaching offer`);
+    }
+  }
+  return objects;
+}
+const redesignWord = { en: /redesign/i, de: /redesign/i, fr: /refonte/i };
+const moveQuestion = {
+  en: 'What happens to our current website?',
+  de: 'Was passiert mit unserer bisherigen Website?',
+  fr: 'Que devient notre site actuel ?'
+};
+const coachingQuestion = {
+  en: 'Which AI tools do we use, and what about confidential data?',
+  de: 'Mit welchen KI-⁠Tools arbeiten wir, und was ist mit vertraulichen Daten?',
+  fr: 'Quels outils d’IA utilisons-nous, et qu’en est-il des données confidentielles ?'
+};
+function checkRevTwoPageText(nodes, sections, page, lang, note) {
+  const title = one(nodes, node => node.tag === 'title', `${note}: title`);
+  if (page === 'index' || page === 'websites') assert.match(text(title), redesignWord[lang], `${note}: title names redesign`);
+  if (page === 'index') {
+    const eyebrow = one(elements(sections.find(section => section.attrs.id === 'hero')), node => node.attrs['data-i18n'] === 'home.eyebrow', `${note}: home eyebrow`);
+    assert.match(text(eyebrow), redesignWord[lang], `${note}: first screen names redesign`);
+  }
+  if (page === 'websites') {
+    const questions = sections.find(section => section.attrs.id === 'questions');
+    const first = one(elements(questions), node => node.tag === 'summary' && node.attrs['data-i18n'] === 'faq.move.q', `${note}: move question`);
+    assert.equal(elements(questions).filter(node => node.tag === 'summary')[0], first, `${note}: move question first`);
+    assert.equal(text(first), moveQuestion[lang], `${note}: move question text`);
+  }
+  if (page === 'ai') {
+    const cases = sections.find(section => section.attrs.id === 'cases');
+    for (const key of ['ai.cs3.name', 'ai.cs3.text']) {
+      const value = one(elements(cases), node => node.attrs['data-i18n'] === key, `${note}: ${key}`);
+      assert.match(text(value), lang === 'fr' ? /démo/i : /demo/i, `${note}: ${key} says demo`);
+    }
+    const questions = sections.find(section => section.attrs.id === 'questions');
+    const last = one(elements(questions), node => node.tag === 'summary' && node.attrs['data-i18n'] === 'ai.faq5.q', `${note}: AI confidential-data question`);
+    const allQuestions = elements(questions).filter(node => node.tag === 'summary');
+    assert.equal(allQuestions.at(-1), last, `${note}: AI confidential-data question last`);
+    assert.equal(text(last), coachingQuestion[lang], `${note}: AI confidential-data question text`);
   }
 }
 export function checkPage(html, lang, page, expectedCopy = copy) {
@@ -78,9 +123,12 @@ export function checkPage(html, lang, page, expectedCopy = copy) {
   assert.ok(!nodes.some(n => n.tag === 'script' && /(?:^|\/)i18n\.js(?:\?|$)/.test(n.attrs.src ?? '')),`${note}: no i18n`);
   for (const name of ['site.js','currency.js','cookie-consent.js']) { const script = one(nodes,n => n.tag === 'script' && (n.attrs.src ?? '').startsWith(`/${name}?v=`),`${note}: ${name}`); assert.ok(Object.hasOwn(script.attrs,'defer'),`${note}: deferred ${name}`); assert.equal(script.attrs.src,`/${name}?v=${hashes[name]}`,`${note}: current ${name}`); }
   one(nodes,n => n.tag === 'link' && n.attrs.rel === 'stylesheet' && n.attrs.href === `/site.css?v=${hashes['site.css']}`,`${note}: stylesheet`);
-  assert.ok(!nodes.some(n => Object.hasOwn(n.attrs,'onclick')),`${note}: no inline handlers`); checkHeader(nodes,page,lang,note); checkActions(nodes,page,lang,note); checkStructuredData(nodes,page,note); checkRoundTwo(nodes,page,lang,note);
+  assert.ok(!nodes.some(n => Object.hasOwn(n.attrs,'onclick')),`${note}: no inline handlers`); checkHeader(nodes,page,lang,note); checkStructuredData(nodes,page,note);
   const sections = elements(main).filter(n => n.tag === 'section'); assert.deepEqual(sections.map(n => n.attrs.id),contracts[page].sections.map(([id]) => id),`${note}: section order`);
+  checkActions(nodes,page,lang,note);
+  checkRoundTwo(nodes,page,lang,note);
   for (const [id,key] of contracts[page].sections) assert.ok(elements(sections.find(n => n.attrs.id === id)).some(n => n.attrs['data-i18n'] === key),`${note}: ${id} key`);
+  checkRevTwoPageText(nodes, sections, page, lang, note);
   for (const node of nodes.filter(n => Object.hasOwn(expectedCopy,n.attrs['data-i18n']))) { const key = node.attrs['data-i18n'], actual = node.attrs['data-i18n-attr'] ? node.attrs[node.attrs['data-i18n-attr']] : node.children.map(serialize).join(''); assert.equal(norm(actual),norm(expectedCopy[key][lang]),`${note}: exact ${key}`); }
   if (lang === 'en') assertEnglishCopyDrift(html,page,expectedCopy);
   const prices = nodes.filter(n => Object.hasOwn(n.attrs,'data-price-chf')); assert.deepEqual(prices.map(n => ['chf','eur','usd'].map(c => n.attrs[`data-price-${c}`])).sort(),contracts[page].prices.slice().sort(),`${note}: prices`);
@@ -154,14 +202,42 @@ function checkRoundTwo(nodes, page, lang, note) {
     assert.equal(image.attrs.fetchpriority, 'high', `${note}: first screenshot priority`);
   }
   if (page === 'ai') {
-    const offers = nodes.filter(n => cls(n, 'site-ai-offer'));
+    const coaching = one(nodes, node => node.attrs.id === 'coaching', `${note}: coaching section`);
+    const coachingRow = one(elements(coaching), node => cls(node, 'site-ai-coaching'), `${note}: coaching row`);
+    assert.ok(!cls(coachingRow, 'site-ai-offer'), `${note}: coaching is not a numbered step`);
+    const coachingPrice = one(elements(coachingRow), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: coaching price`);
+    assert.deepEqual(['chf','eur','usd'].map(currency => coachingPrice.attrs[`data-price-${currency}`]), contracts.ai.prices[0], `${note}: coaching price table`);
+    assert.equal(text(coachingPrice), 'CHF\u00a0900', `${note}: coaching static CHF`);
+    const integration = one(nodes, node => node.attrs.id === 'integration', `${note}: integration section`);
+    const offers = elements(integration).filter(node => cls(node, 'site-ai-offer'));
     assert.equal(offers.length, 3, `${note}: AI steps`);
+    assert.deepEqual(nodes.filter(node => cls(node, 'site-ai-offer')), offers, `${note}: AI steps stay in integration`);
     for (const offer of offers) {
       const parts = children(offer);
       assert.deepEqual(parts.map(n => n.tag), ['h3', 'p', 'p'], `${note}: AI step order`);
       assert.ok(cls(parts[2], 'site-ai-price') && elements(parts[2]).some(n => n.attrs['data-price-chf']), `${note}: AI step price`);
     }
+    for (const [offer, expectedPrice] of offers.map((offer, index) => [offer, contracts.ai.prices[index + 1]])) {
+      const price = one(elements(offer), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: AI step price occurrence`);
+      assert.deepEqual(['chf','eur','usd'].map(currency => price.attrs[`data-price-${currency}`]), expectedPrice, `${note}: AI step price table`);
+    }
     one(elements(children(offers[0])[2]), n => n.tag === 'small' && n.attrs['data-i18n'] === 'ai.bsr.note', `${note}: credit note in price`);
+    const descriptions = nodes.filter(node => node.tag === 'meta' && node.attrs.name === 'description');
+    const description = one(descriptions, () => true, `${note}: description`).attrs.content;
+    const descriptionPrice = description.match(/\bCHF\s+([\d’]+)/)?.[1];
+    assert.ok(descriptionPrice, `${note}: description coaching CHF`);
+    assert.equal(Number(descriptionPrice.replaceAll('’', '')), Number(coachingPrice.attrs['data-price-chf']), `${note}: description coaching CHF agrees`);
+    const services = jsonLdObjects(nodes, note).filter(object => (Array.isArray(object['@type']) ? object['@type'].includes('Service') : object['@type'] === 'Service'));
+    const coachingService = one(services, service => service.name === 'AI coaching', `${note}: AI coaching service`);
+    const coachingOffer = one(Array.isArray(coachingService.offers) ? coachingService.offers : [coachingService.offers], offer => offer?.['@type'] === 'Offer', `${note}: AI coaching offer`);
+    assert.equal(coachingOffer.price, coachingPrice.attrs['data-price-chf'], `${note}: coaching page and JSON-LD CHF agree`);
+    for (const [section, position] of [[coaching, 'coaching'], [integration, 'implementation']]) {
+      const href = action('book', 'ai', position, lang);
+      const booking = one(elements(section), node => node.tag === 'a' && node.attrs.href === href, `${note}: ${position} booking`);
+      one(elements(booking), node => node.attrs['data-i18n'] === 'site.cta.book', `${note}: ${position} booking label`);
+    }
+    const aiSections = elements(one(nodes, node => node.tag === 'main' && node.attrs.id === 'main', `${note}: main`)).filter(node => node.tag === 'section');
+    for (let index = 0; index < aiSections.length - 1; index++) if (cls(aiSections[index], 'site-sand')) assert.ok(!cls(aiSections[index + 1], 'site-sand'), `${note}: no neighboring sand sections`);
   }
 }
 function checkForm(html, lang) {
@@ -195,8 +271,12 @@ function checkForm(html, lang) {
   const privacyLink = one(children(privacy), n => n.tag === 'a' && n.attrs['data-i18n'] === 'site.footer.privacy', `${lang}/ai: privacy link`);
   assert.equal(privacyLink.attrs.href, `${lang === 'en' ? '' : `/${lang}`}/legal#privacy`, `${lang}/ai: localized form privacy`);
 }
+function checkResources(html) {
+  assert.doesNotMatch(html, /recovered|Always-on|Full-Time/, 'resources: no running-assistant claim');
+}
 for (const page of pages) for (const lang of langs) checkPage(docs.get(route(page,lang)),lang,page);
 for (const lang of langs) checkForm(docs.get(route('ai',lang)),lang);
+const resourcesHtml = await read('resources.html'); checkResources(resourcesHtml);
 const partials = [await read('scripts/partials/header.html'),await read('scripts/partials/footer.html')].join('\n');
 const used = new Set([...pages.map(page => docs.get(route(page,'en'))),partials].flatMap(source => elements(parseHTML(source)).flatMap(n => [n.attrs['data-i18n'],n.attrs['data-i18n-ph']]).filter(Boolean)));
 for (const key of Object.keys(copy)) assert.ok(used.has(key),`copy key used: ${key}`);
@@ -204,12 +284,13 @@ let mutations = 0;
 for (const page of ['calculator','legal','operators','resources']) for (const lang of page === 'resources' ? ['en'] : langs) {
   const source = await read(file(page,lang));
   checkStructuredData(elements(parseHTML(source)),page,`${lang}/${page}`);
-  assert.throws(() => checkStructuredData(elements(parseHTML(source.replace('Websites and landing pages for owner-run businesses, plus AI integration and training.','Old description'))),page,`${lang}/${page}`),/organization description/);
+  assert.throws(() => checkStructuredData(elements(parseHTML(source.replace('Website redesign, new websites and landing pages for owner-run businesses, plus AI coaching and implementation.','Old description'))),page,`${lang}/${page}`),/organization description/);
   mutations++;
 }
+assert.throws(() => checkResources(resourcesHtml.replace('Working demo · Multilingual', '2-4 hrs/day recovered · Always-on')), error => { assert.match(error.message.split('\n')[0], /resources: no running-assistant claim$/, 'resources old line fired a different assertion'); return true; }, 'resources: old running-assistant line'); mutations++;
 for (const page of pages) for (const lang of langs) {
   const html = docs.get(route(page,lang));
-  const reject = (mutate,note) => { const tree = parseHTML(html); mutate(tree,elements(tree)); assert.throws(() => checkPage(serialize(tree),lang,page),undefined,`${lang}/${page}: ${note}`); mutations++; };
+  const reject = (mutate,note,expectedPattern) => { const tree = parseHTML(html); mutate(tree,elements(tree)); const expected = expectedPattern && (error => { assert.match(error.message.split('\n')[0], expectedPattern, `${lang}/${page}: ${note} fired a different assertion`); return true; }); assert.throws(() => checkPage(serialize(tree),lang,page),expected,`${lang}/${page}: ${note}`); mutations++; };
   for (const className of ['site-header','site-menu','site-footer','site-bar']) reject((_,nodes) => { nodes.find(n => cls(n,className)).attrs.class = 'gone'; },`${className} removed`);
   reject((_,nodes) => { delete nodes.find(n => n.tag === 'main').attrs.id; },'main target removed');
   reject(tree => { tree.children.push(parseHTML('<h1>extra</h1>')); },'second h1');
@@ -239,6 +320,8 @@ for (const page of pages) for (const lang of langs) {
   if (['index', 'websites'].includes(page)) reject((_,nodes) => { const free = findKey(nodes, 'site.cta.free'), wrapper = nodes.find(n => children(n).includes(free)), actions = nodes.find(n => children(n).includes(wrapper)); actions.children.splice(actions.children.indexOf(wrapper), 1, ...wrapper.children); }, 'hero note wrapper');
   for (const key of ['site.nav.menu', 'site.nav.close']) reject((_,nodes) => { const toggle = nodes.find(n => cls(n, 'site-menu-toggle')); delete elements(toggle).find(n => n.attrs['data-i18n'] === key).attrs['data-i18n']; }, 'menu labels');
   if (page === 'websites') {
+    reject((_,nodes) => { nodes.find(node => node.tag === 'title').children = [{type:'text', value:'Old title'}]; }, 'old Websites title', /title names redesign$/);
+    reject((_,nodes) => { const question = findKey(nodes, 'faq.move.q'); const details = nodes.find(node => children(node).includes(question)); details.children = details.children.filter(node => node !== question); }, 'move question removed', /move question$/);
     for (const id of ['landing-page', 'website-refresh', 'larger-site']) {
       reject((_,nodes) => { const card = nodes.find(n => n.attrs.id === id); card.children.reverse(); }, 'package order');
       reject((_,nodes) => { children(nodes.find(n => n.attrs.id === id))[1].attrs.class = ''; }, 'package price style');
@@ -261,16 +344,39 @@ for (const page of pages) for (const lang of langs) {
     reject((_,nodes) => { findKey(elements(nodes.find(n => n.attrs.id === 'proof')), 'home.work.link').attrs.href = route('story', lang); }, 'proof work destination');
   }
   if (page === 'index') {
+    reject((_,nodes) => { nodes.find(node => node.tag === 'title').children = [{type:'text', value:'Old title'}]; }, 'old Home title', /title names redesign$/);
+    reject((_,nodes) => { findKey(nodes, 'home.eyebrow').children = [{type:'text', value:'Websites and landing pages'}]; }, 'old Home eyebrow', /first screen names redesign$/);
     reject((_,nodes) => { findKey(nodes, 'site.portrait.caption').tag = 'p'; }, 'portrait caption');
     reject((_,nodes) => { const figure = elements(nodes.find(n => n.attrs.id === 'hero')).find(n => n.tag === 'figure'); children(figure)[0].tag = 'figure'; }, 'portrait wrapper');
     reject((_,nodes) => { const figure = elements(nodes.find(n => n.attrs.id === 'hero')).find(n => n.tag === 'figure'); figure.attrs.class = 'site-portrait'; }, 'portrait frame excludes caption');
   }
   if (page === 'work') for (const [key,value] of [['loading','lazy'], ['fetchpriority','auto']]) reject((_,nodes) => { elements(nodes.find(n => n.attrs.id === 'jahresanzeigen')).find(n => n.tag === 'img').attrs[key] = value; }, 'first screenshot priority');
   if (page === 'ai') {
+    reject((_,nodes) => { const main = nodes.find(node => node.tag === 'main'); main.children = main.children.filter(node => node.attrs?.id !== 'coaching'); }, 'coaching section removed', /section order$/);
+    reject((_,nodes) => { const main = nodes.find(node => node.tag === 'main'), cases = main.children.findIndex(node => node.attrs?.id === 'cases'), who = main.children.findIndex(node => node.attrs?.id === 'who'); [main.children[cases], main.children[who]] = [main.children[who], main.children[cases]]; }, 'cases after who', /section order$/);
+    const coachingPrice = nodes => elements(nodes.find(node => node.attrs.id === 'coaching')).find(node => Object.hasOwn(node.attrs, 'data-price-chf'));
+    const reviewPriceRow = nodes => { const credit = findKey(nodes, 'ai.bsr.note'); return nodes.find(node => cls(node, 'site-ai-price') && children(node).includes(credit)); };
+    const reviewPrice = nodes => elements(reviewPriceRow(nodes)).find(node => Object.hasOwn(node.attrs, 'data-price-chf'));
+    reject((_,nodes) => { const price = coachingPrice(nodes); for (const currency of ['chf','eur','usd']) delete price.attrs[`data-price-${currency}`]; }, 'coaching price missing', /coaching price$/);
+    reject((_,nodes) => { coachingPrice(nodes).attrs['data-price-usd'] = '1'; }, 'coaching price USD 1', /coaching price table$/);
+    reject((_,nodes) => { const coaching = coachingPrice(nodes), review = reviewPrice(nodes); for (const currency of ['chf','eur','usd']) [coaching.attrs[`data-price-${currency}`], review.attrs[`data-price-${currency}`]] = [review.attrs[`data-price-${currency}`], coaching.attrs[`data-price-${currency}`]]; [coaching.children, review.children] = [review.children, coaching.children]; }, 'coaching and review prices swapped', /coaching price table$/);
+    reject((_,nodes) => { const booking = elements(nodes.find(node => node.attrs.id === 'coaching')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'coaching', lang)); const parent = nodes.find(node => children(node).includes(booking)); parent.children = parent.children.filter(node => node !== booking); }, 'coaching booking removed', /exact book actions$/);
+    reject((_,nodes) => { const booking = elements(nodes.find(node => node.attrs.id === 'integration')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'implementation', lang)); const parent = nodes.find(node => children(node).includes(booking)); parent.children = parent.children.filter(node => node !== booking); }, 'implementation booking removed', /exact book actions$/);
+    for (const [section, position] of [['coaching', 'coaching'], ['integration', 'implementation']]) reject((_,nodes) => { const booking = elements(nodes.find(node => node.attrs.id === section)).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', position, lang)); delete elements(booking).find(node => node.attrs['data-i18n'] === 'site.cta.book').attrs['data-i18n']; }, `${position} booking label removed`, new RegExp(`${position} booking label$`));
+    reject((_,nodes) => { const coaching = elements(nodes.find(node => node.attrs.id === 'coaching')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'coaching', lang)); const implementation = elements(nodes.find(node => node.attrs.id === 'integration')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'implementation', lang)); [coaching.attrs.href, implementation.attrs.href] = [implementation.attrs.href, coaching.attrs.href]; }, 'coaching and implementation labels swapped', /coaching booking$/);
+    if (lang === 'de') {
+      reject((_,nodes) => { const booking = elements(nodes.find(node => node.attrs.id === 'coaching')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'coaching', lang)); booking.attrs.href = action('book', 'ai', 'coaching', 'en'); }, 'German coaching booking uses English calendar', /exact book actions$/);
+      reject((_,nodes) => { const booking = elements(nodes.find(node => node.attrs.id === 'integration')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'implementation', lang)); booking.attrs.href = action('book', 'ai', 'implementation', 'en'); }, 'German implementation booking uses English calendar', /exact book actions$/);
+    }
+    reject((_,nodes) => { elements(nodes.find(node => node.attrs.id === 'coaching')).find(node => cls(node, 'site-ai-coaching')).attrs.class += ' site-ai-offer'; }, 'coaching row made a numbered step', /coaching is not a numbered step$/);
+    reject((_,nodes) => { findKey(nodes, 'ai.cs3.name').children = [{type:'text', value:'A customer assistant built in 3 hours'}]; }, 'case study 3 old running-assistant name', /ai\.cs3\.name says demo$/);
+    reject((_,nodes) => { findKey(nodes, 'ai.cs3.text').children = [{type:'text', value:'A multilingual chatbot that answers recurring customer questions around the clock.'}]; }, 'case study 3 old running-assistant text', /ai\.cs3\.text says demo$/);
+    reject((tree,nodes) => { const script = nodes.find(node => node.tag === 'script' && node.attrs.type === 'application/ld+json'); const value = JSON.parse(script.children.map(child => child.value ?? serialize(child)).join('')); const objects = value['@graph'] ?? value; const service = objects.find(entry => entry.name === 'AI coaching'); service.offers.price = '901'; script.children = [{type:'text', value:JSON.stringify(value)}]; }, 'AI coaching JSON-LD price 901', /coaching page and JSON-LD CHF agree$/);
+    reject((_,nodes) => { const question = findKey(nodes, 'ai.faq5.q'); const details = nodes.find(node => children(node).includes(question)); details.children = details.children.filter(node => node !== question); }, 'AI confidential-data question removed', /AI confidential-data question$/);
     reject((_,nodes) => { nodes.find(n => cls(n, 'site-ai-offer')).children.reverse(); }, 'AI step order');
-    reject((_,nodes) => { nodes.find(n => cls(n, 'site-ai-price')).attrs.class = ''; }, 'AI price class');
+    reject((_,nodes) => { reviewPriceRow(nodes).attrs.class = ''; }, 'AI price class');
     reject((_,nodes) => { findKey(nodes, 'ai.bsr.note').tag = 'p'; }, 'AI credit note');
-    reject((_,nodes) => { const price = nodes.find(n => cls(n, 'site-ai-price')), offer = nodes.find(n => children(n).includes(price)), credit = findKey(nodes, 'ai.bsr.note'); price.children = price.children.filter(n => n !== credit); offer.children.push(credit); }, 'AI credit placement');
+    reject((_,nodes) => { const price = reviewPriceRow(nodes), offer = nodes.find(n => children(n).includes(price)), credit = findKey(nodes, 'ai.bsr.note'); price.children = price.children.filter(n => n !== credit); offer.children.push(credit); }, 'AI credit placement');
   }
 
 }
