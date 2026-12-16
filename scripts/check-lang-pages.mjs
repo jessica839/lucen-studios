@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const originDefault = 'https://www.gamperklimmek.com';
 let pages = [];
+let noteRoutes = [];
 const languages = ['en', 'de', 'fr'];
 const localized = ['de', 'fr'];
 const voidElements = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
@@ -232,6 +233,28 @@ function snapshotFiles() {
     const file = path.join(root, name);
     result.set(file, Buffer.from(requireRead(file)));
   }
+  // Notes pages are generated from their own content source. Include the
+  // indexes and every direct article output before rebuilding so the language
+  // builder cannot silently repair a damaged or missing published article.
+  for (const name of ['notes.html', 'de/notes.html']) {
+    const file = path.join(root, name);
+    if (existsSync(file)) result.set(file, Buffer.from(requireRead(file)));
+  }
+  for (const directory of ['notes', 'de/notes']) {
+    const folder = path.join(root, directory);
+    if (!existsSync(folder)) continue;
+    for (const name of readdirSync(folder)) {
+      const file = path.join(folder, name);
+      if (name.endsWith('.html')) result.set(file, Buffer.from(requireRead(file)));
+    }
+  }
+  // The route list is the source of truth for expected outputs. Record null
+  // for a missing published page before the generator gets a chance to repair
+  // it. With no published Notes there is intentionally no index to require.
+  for (const route of noteRoutes) for (const pathname of [route.en, route.de]) {
+    const file = path.join(root, `${pathname.replace(/^\//, '')}.html`);
+    result.set(file, existsSync(file) ? Buffer.from(requireRead(file)) : null);
+  }
   const sitemap = path.join(root, 'sitemap.xml');
   result.set(sitemap, existsSync(sitemap) ? Buffer.from(requireRead(sitemap)) : null);
   return result;
@@ -249,7 +272,7 @@ function readFileSyncCompat(file) {
 function changedSnapshots(before, after) {
   return [...before].filter(([file, oldValue]) => {
     const newValue = after.get(file);
-    return !oldValue || !newValue || !oldValue.equals(newValue);
+    return oldValue === null ? newValue !== null : !newValue || !oldValue.equals(newValue);
   }).map(([file]) => file);
 }
 function runGeneratorAndCheckDeterminism(before) {
@@ -320,6 +343,8 @@ async function main() {
   if (!existsSync(metaPath)) { console.error('Missing scripts/lang-meta.json. Run the language build first.'); process.exitCode = 1; return; }
   const meta = JSON.parse(await readFile(metaPath, 'utf8'));
   pages = Object.keys(meta.pages ?? {});
+  const { loadNotes, publishedNoteRoutes } = await import('./build-notes.mjs');
+  noteRoutes = publishedNoteRoutes(await loadNotes(root));
   if (!pages.length) fail('lang-meta.json must list at least one page');
   const origin = meta.origin || originDefault;
   const sourceTranslations = extractTranslations(await readFile(path.join(root, 'i18n.js'), 'utf8'));
@@ -392,7 +417,8 @@ async function main() {
       }
       for (const href of internal) {
         const match = /^\/(de|fr)(?:\/([^?#/]+))?(?:[?#]|$)/.exec(href);
-        if (match && !pages.includes(match[2] || 'index')) fail(`${label}: untranslated page must remain English, found localized target ${href}`);
+        const pathname = href.split(/[?#]/, 1)[0];
+        if (match && !pages.includes(match[2] || 'index') && !noteRoutes.some(route => route.de === pathname)) fail(`${label}: untranslated page must remain English, found localized target ${href}`);
       }
     }
 

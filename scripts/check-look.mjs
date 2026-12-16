@@ -148,6 +148,18 @@ function checkCore(html, page, lang, dictionary = siteCopy) {
     const source = serialize(build), good = lang === 'de' ? 'de' : 'en', wrong = lang === 'de' ? 'en' : 'de';
     assert.ok(source.includes(`build-words-${good}-`) && source.includes(`build-parts-${good}-`), 'localized build layer set');
     assert.ok(!source.includes(`-${wrong}-`), 'no wrong-language build layers');
+    const xolo = one(nodes, node => cls(node, 'site-xolo') && node.attrs.id === 'xolo', 'XOLO scene');
+    assert.equal(xolo.attrs['data-scene'], 'pin', 'XOLO is a pinned scene');
+    const stage = one(elements(xolo), node => cls(node, 'site-xolo-stage'), 'XOLO decorative stage');
+    assert.equal(stage.attrs['aria-hidden'], 'true', 'XOLO stage is decorative');
+    const done = one(elements(xolo), node => cls(node, 'site-xolo-done'), 'XOLO caption');
+    assert.equal(done.attrs['aria-hidden'], undefined, 'XOLO caption remains reachable');
+    assert.ok(elements(done).some(node => node.tag === 'a' && node.attrs.href === `${lang === 'en' ? '' : `/${lang}`}/work#xolo`), 'XOLO caption has its reachable work link');
+    for (const image of elements(stage).filter(node => node.tag === 'img')) {
+      for (const attr of ['width', 'height', 'alt']) assert.ok(has(image, attr), `XOLO image ${attr}`);
+      assert.equal(image.attrs.loading, 'lazy', 'XOLO scene image lazy');
+      assert.equal(image.attrs.alt, '', 'XOLO scene image decorative');
+    }
   }
   const mainNodes = elements(nodes.find(node => node.tag === 'main'));
   for (const link of mainNodes.filter(node => node.tag === 'a' && elements(node).some(part => part.tag === 'img'))) {
@@ -170,6 +182,39 @@ function checkCaseVisibility(html) {
   for (let index = 1; index <= 3; index++) for (const part of ['name', 'text']) {
     const node = one(elements(form), item => item.attrs['data-i18n'] === `ai.cs${index}.${part}`, 'case copy exists');
     assert.ok(!hidden.has(node), 'case names and descriptions visible without script');
+  }
+}
+
+function checkPlanetScubaPictures(html, lang) {
+  const nodes = elements(parseHTML(html));
+  const pairs = [
+    ['/assets/img/site/planet-scuba-travel-long-en-1600.webp', '/assets/img/site/planet-scuba-travel-long-1600.webp'],
+    ['/assets/img/site/planet-scuba-travel-long-en-900.webp', '/assets/img/site/planet-scuba-travel-long-900.webp'],
+    ['/assets/img/site/planet-scuba-travel-phone-en-520.webp', '/assets/img/site/planet-scuba-travel-phone-520.webp'],
+    ['/assets/img/site/planet-scuba-mexico-phone-en-520.webp', '/assets/img/site/planet-scuba-mexico-phone-520.webp']
+  ];
+  for (const node of nodes.filter(node => ['img', 'source'].includes(node.tag))) {
+    const picture = nodes.find(parent => parent.tag === 'picture' && parent.children.includes(node));
+    if (node.tag === 'img' && picture?.children.some(child => child.tag === 'source' && !child.attrs.media)) continue;
+    for (const pair of pairs) assert.ok(!`${node.attrs.src ?? ''} ${node.attrs.srcset ?? ''}`.includes(pair[lang === 'de' ? 0 : 1]), `${lang}: selected Planet Scuba screenshot language`);
+  }
+  const psmSuffix = lang === 'de' ? '-de' : '-en';
+  const pstSuffix = lang === 'de' ? '' : '-en';
+  const expected = {
+    'build.img.long.wide': `/assets/img/site/planet-scuba-mexico-long${psmSuffix}-1600.webp`,
+    'build.img.long.phone': `/assets/img/site/planet-scuba-mexico-long${psmSuffix}-780.webp`,
+    'img.psm.phone': `/assets/img/site/planet-scuba-mexico-phone${lang === 'de' ? '' : '-en'}-520.webp`,
+    'img.pst.wide': `/assets/img/site/planet-scuba-travel-long${pstSuffix}-1600.webp`,
+    'img.pst.small': `/assets/img/site/planet-scuba-travel-long${pstSuffix}-900.webp`,
+    'img.pst.phone': `/assets/img/site/planet-scuba-travel-phone${pstSuffix}-520.webp`
+  };
+  for (const [key, value] of Object.entries(expected)) {
+    const selected = nodes.filter(node => node.attrs['data-i18n'] === key);
+    if (!selected.length) continue;
+    for (const node of selected) {
+      const attr = node.attrs['data-i18n-attr'];
+      assert.equal(node.attrs[attr], value, `${lang}: ${key} selects its language screenshot`);
+    }
   }
 }
 
@@ -248,21 +293,23 @@ const hidingAllowlist = [
   ['', 'body.site [hidden]', 'display'],
   ['', '.site-bar', 'display'],
   ['', 'body.site .site-stack', 'display'],
+  ['', '.site-xolo :is(.site-xolo-scene, .site-xolo-dog, .site-xolo-top, .site-xolo-live, .site-xolo-es)', 'display'],
   ['', '.scenes .site-words ins', 'color'],
   ['', '.scenes .site-process ins', 'color'],
   ['', '.scenes .site-layer svg + svg', 'display'],
   ['', '.scenes .site-voice span', 'color'],
   ['', '.scenes .site-week h3 .site-colon', 'display'],
-  [condition('@media (max-width: 959px)'), '.site-header .site-nav', 'display'],
-  [condition('@media (max-width: 959px)'), '.site-header-row > .site-languages', 'display'],
-  [condition('@media (max-width: 959px)'), '.site-menu', 'display'],
-  [condition('@media (max-width: 959px)', '@media (scripting: none)'), '.site-menu-toggle', 'display'],
-  [condition('@media (max-width: 959px)'), '.no-site-js .site-menu-toggle', 'display'],
+  [condition('@media (max-width: 1099px)'), '.site-header .site-nav', 'display'],
+  [condition('@media (max-width: 1099px)'), '.site-header-row > .site-languages', 'display'],
+  [condition('@media (max-width: 1099px)'), '.site-menu', 'display'],
+  [condition('@media (max-width: 1099px)', '@media (scripting: none)'), '.site-menu-toggle', 'display'],
+  [condition('@media (max-width: 1099px)'), '.no-site-js .site-menu-toggle', 'display'],
   [condition('@media (max-width: 559px)'), '.site-header .site-header-row > .site-button', 'display'],
   [condition('@media (prefers-reduced-motion: no-preference)'), 'body.site .site-close .pen-wait h2', 'clip-path'],
   [condition('@media print'), '.site-bar', 'display'],
   [condition('@media print'), '#gk-cb', 'display'],
   [condition('@media (max-width: 719px)'), '.scenes .site-layer svg', 'display']
+  ,[condition('@media (max-width: 719px)'), 'body.site .site-beyond-letter', 'display']
 ].map(([context, selector, property]) => `${context}|${selector}|${property}`).sort();
 
 function checkHidingRules(parsed) {
@@ -310,21 +357,22 @@ function keyframeValue(frames, name, property, position) {
 
 const phoneContext = condition('@media (max-width: 719px)');
 const sceneAnchorSpecs = [
-  ['', '.scenes .site-words li:nth-child(1)', .27, 'sc-say1', 'opacity', 'sc-new1'],
-  ['', '.scenes .site-words li:nth-child(2)', .6, 'sc-say2', 'opacity', 'sc-new2'],
-  ['', '.scenes .site-words li:nth-child(3)', .95, 'sc-say3', 'opacity', 'sc-new3'],
-  ['', '.scenes body.site .site-build-copy', .08, 'sc-copy', 'opacity'],
-  ['', '.scenes .site-build-copy li:nth-child(1)', .08, 'sc-step1', 'opacity'],
-  ['', '.scenes .site-build-copy li:nth-child(2)', .21, 'sc-step2', 'opacity'],
-  ['', '.scenes .site-build-copy li:nth-child(3)', .35, 'sc-step3', 'opacity'],
-  ['', '.scenes .site-build-copy li:nth-child(4)', .48, 'sc-step4', 'opacity'],
-  ['', '.scenes body.site .site-build-done', .95, 'sc-done', 'transform'],
-  ['', '.scenes .site-weeks li:nth-child(1)', .12, 'sc-week1', 'opacity'],
-  ['', '.scenes .site-weeks li:nth-child(2)', .45, 'sc-week2', 'opacity', 'sc-pnew', 'sc-stage2'],
-  ['', '.scenes .site-weeks li:nth-child(3)', .71, 'sc-week3', 'opacity', undefined, 'sc-stage3'],
-  ['', '.scenes .site-weeks li:nth-child(4)', .97, 'sc-week4', 'opacity', undefined, 'sc-stage4'],
-  [phoneContext, '.scenes body.site :is(.site-words, .site-process) .site-intro p', .02, 'sc-lead', 'opacity'],
-  [phoneContext, '.scenes .site-weeks li:nth-child(1)', .14, 'sc-week1-phone', 'opacity', undefined, 'sc-stage1-phone']
+  ['', '.scenes .site-words li:nth-child(1)', .27, [['.scenes .site-words li:nth-child(1)', 'sc-say1', 'opacity'], ['.scenes .site-words li:nth-child(1) ins', 'sc-new1', 'background-size']]],
+  ['', '.scenes .site-words li:nth-child(2)', .6, [['.scenes .site-words li:nth-child(2)', 'sc-say2', 'opacity'], ['.scenes .site-words li:nth-child(2) ins', 'sc-new2', 'background-size']]],
+  ['', '.scenes .site-words li:nth-child(3)', .95, [['.scenes .site-words li:nth-child(3)', 'sc-say3', 'opacity'], ['.scenes .site-words li:nth-child(3) ins', 'sc-new3', 'background-size']]],
+  ['', '.scenes body.site .site-build-copy', .08, [['.scenes body.site .site-build-copy', 'sc-copy', 'opacity']]],
+  ['', '.scenes .site-build-copy li:nth-child(1)', .08, [['.scenes .site-build-copy li:nth-child(1)', 'sc-step1', 'opacity'], ['.scenes body.site .site-build-copy', 'sc-copy', 'opacity']]],
+  ['', '.scenes .site-build-copy li:nth-child(2)', .21, [['.scenes .site-build-copy li:nth-child(2)', 'sc-step2', 'opacity'], ['.scenes body.site .site-build-copy', 'sc-copy', 'opacity']]],
+  ['', '.scenes .site-build-copy li:nth-child(3)', .35, [['.scenes .site-build-copy li:nth-child(3)', 'sc-step3', 'opacity'], ['.scenes body.site .site-build-copy', 'sc-copy', 'opacity']]],
+  ['', '.scenes .site-build-copy li:nth-child(4)', .48, [['.scenes .site-build-copy li:nth-child(4)', 'sc-step4', 'opacity'], ['.scenes body.site .site-build-copy', 'sc-copy', 'opacity']]],
+  ['', '.scenes body.site .site-build-done', .95, [['.scenes body.site .site-build-done', 'sc-done', 'transform']]],
+  ['', '.scenes .site-weeks li:nth-child(1)', .12, [['.scenes .site-weeks li:nth-child(1) .site-week', 'sc-week1', 'opacity']]],
+  ['', '.scenes .site-weeks li:nth-child(2)', .45, [['.scenes .site-weeks li:nth-child(2) .site-week', 'sc-week2', 'opacity'], ['.scenes .site-weeks li:nth-child(2) .site-stage', 'sc-stage2', 'clip-path'], ['.scenes .site-process ins', 'sc-pnew', 'background-size']]],
+  ['', '.scenes .site-weeks li:nth-child(3)', .71, [['.scenes .site-weeks li:nth-child(3) .site-week', 'sc-week3', 'opacity'], ['.scenes .site-weeks li:nth-child(3) .site-stage', 'sc-stage3', 'clip-path']]],
+  ['', '.scenes .site-weeks li:nth-child(4)', .97, [['.scenes .site-weeks li:nth-child(4) .site-week', 'sc-week4', 'opacity'], ['.scenes .site-weeks li:nth-child(4) .site-stage', 'sc-stage4', 'clip-path']]],
+  ['', '.scenes body.site .site-xolo-done', .97, [['.scenes body.site .site-xolo-done', 'sc-x-done', 'transform']]],
+  [phoneContext, '.scenes body.site :is(.site-words, .site-process) .site-intro p', .02, [['.scenes body.site :is(.site-words, .site-process) .site-intro p', 'sc-lead', 'opacity']]],
+  [phoneContext, '.scenes .site-weeks li:nth-child(1)', .14, [['.scenes .site-weeks li:nth-child(1) .site-week', 'sc-week1-phone', 'opacity'], ['.scenes .site-weeks li:nth-child(1) .site-stage', 'sc-stage1-phone', 'clip-path']]]
 ];
 
 function propertyAt(frames, name, property, at, rule = 'scene property') {
@@ -334,12 +382,88 @@ function propertyAt(frames, name, property, at, rule = 'scene property') {
 }
 
 function declarationAt(parsed, context, selector, property) {
-  const rule = parsed.find(item => item.context.map(cssSpace).join(' > ') === context && cssSpace(item.selector) === selector);
-  assert.ok(rule, `${selector}: rule exists in its media condition`);
-  const declaration = declarations(rule.body).find(item => item.property === property);
-  assert.ok(declaration, `${selector}: ${property} is declared`);
-  return declaration.value;
+  const values = parsed
+    .filter(item => item.context.map(cssSpace).join(' > ') === context && cssSpace(item.selector) === selector)
+    .flatMap(item => declarations(item.body).filter(declaration => declaration.property === property).map(declaration => declaration.value));
+  assert.ok(values.length, `${selector}: ${property} is declared`);
+  return values;
 }
+
+// Every motion assignment is frozen by condition and carrier. An extra selector
+// cannot override a readable step without an explicit contract change.
+const motionAssignments = [
+  ["",":where(.scenes [data-move], .scenes [data-moves] > *, .scenes [data-moves] > g > *)","none"],
+  ["",".scenes .site-words li:nth-child(1)","sc-say1"],
+  ["",".scenes .site-words li:nth-child(1) del","sc-cut1"],
+  ["",".scenes .site-words li:nth-child(1) ins","sc-new1"],
+  ["",".scenes .site-words li:nth-child(2)","sc-say2"],
+  ["",".scenes .site-words li:nth-child(2) del","sc-cut2"],
+  ["",".scenes .site-words li:nth-child(2) ins","sc-new2"],
+  ["",".scenes .site-words li:nth-child(3)","sc-say3"],
+  ["",".scenes .site-words li:nth-child(3) del","sc-cut3"],
+  ["",".scenes .site-words li:nth-child(3) ins","sc-new3"],
+  ["",".scenes body.site .site-build-copy","sc-copy"],
+  ["",".scenes .site-build-copy li:nth-child(1)","sc-step1"],
+  ["",".scenes .site-build-copy li:nth-child(2)","sc-step2"],
+  ["",".scenes .site-build-copy li:nth-child(3)","sc-step3"],
+  ["",".scenes .site-build-copy li:nth-child(4)","sc-step4"],
+  ["",".scenes body.site .site-stack","sc-stack"],
+  ["",".scenes .site-layer path","sc-draw"],
+  ["",".scenes .site-layer-photo","sc-photo"],
+  ["",".scenes .site-layer-grid","sc-grid"],
+  ["",".scenes .site-layer-words","sc-words"],
+  ["",".scenes .site-layer-parts","sc-parts"],
+  ["",".scenes body.site .site-live","sc-live"],
+  ["",".scenes .site-live > div","sc-page"],
+  ["",".scenes body.site .site-build-done","sc-done"],
+  ["",".scenes body.site .site-shot img","sc-shot"],
+  ["",".scenes .site-case-phone","sc-phone"],
+  ["",".scenes .site-case h2","sc-name"],
+  ["",".scenes .site-case:nth-child(even) h2","sc-name-back"],
+  ["",".scenes .site-price-huge > span","sc-price"],
+  ["",".scenes .site-voice span","sc-voice"],
+  ["",".scenes .site-weeks li:nth-child(1) .site-week","sc-week1"],
+  ["",".scenes .site-weeks li:nth-child(2) .site-week","sc-week2"],
+  ["",".scenes .site-weeks li:nth-child(3) .site-week","sc-week3"],
+  ["",".scenes .site-weeks li:nth-child(4) .site-week","sc-week4"],
+  ["",".scenes .site-weeks li:nth-child(2) .site-stage","sc-stage2"],
+  ["",".scenes .site-weeks li:nth-child(3) .site-stage","sc-stage3"],
+  ["",".scenes .site-weeks li:nth-child(4) .site-stage","sc-stage4"],
+  ["",".scenes .site-process del","sc-pcut"],
+  ["",".scenes .site-process ins","sc-pnew"],
+  ["",".scenes .site-swatches i","sc-swatch"],
+  ["",".scenes .site-stage [data-moves] :is(rect, path)","sc-plan"],
+  ["@media (max-width: 719px)",".scenes body.site :is(.site-words, .site-process) .site-intro p","sc-lead"],
+  ["@media (max-width: 719px)",".scenes .site-words li:nth-child(1)","sc-say1-phone"],
+  ["@media (max-width: 719px)",".scenes .site-words li:nth-child(1) del","sc-cut1-phone"],
+  ["@media (max-width: 719px)",".scenes .site-words li:nth-child(1) ins","sc-new1-phone"],
+  ["@media (max-width: 719px)",".scenes .site-weeks li:nth-child(1) .site-week","sc-week1-phone"],
+  ["@media (max-width: 719px)",".scenes .site-weeks li:nth-child(1) .site-stage","sc-stage1-phone"],
+  ["",".scenes .site-xolo .site-xolo-scene","sc-x-scene"],
+  ["",".scenes .site-xolo .site-xolo-dog","sc-x-dog"],
+  ["",".scenes .site-xolo .site-xolo-line","none"],
+  ["",".scenes .site-xolo-en","sc-x-en"],
+  ["",".scenes .site-xolo-es","sc-x-es"],
+  ["",".scenes .site-xolo .site-xolo-top","sc-x-top"],
+  ["",".scenes .site-xolo-wall li:nth-child(1)","sc-x-wall1"],
+  ["",".scenes .site-xolo-wall li:nth-child(2)","sc-x-wall2"],
+  ["",".scenes .site-xolo-wall li:nth-child(3)","sc-x-wall3"],
+  ["",".scenes .site-xolo-wall li:nth-child(4)","sc-x-wall4"],
+  ["",".scenes .site-xolo-cans li","sc-x-rise1"],
+  ["",".scenes .site-xolo-cans li > div","sc-x-can"],
+  ["",".scenes .site-xolo-cans li:nth-child(1)","sc-x-rise1"],
+  ["",".scenes .site-xolo-cans li:nth-child(2)","sc-x-rise2"],
+  ["",".scenes .site-xolo-cans li:nth-child(3)","sc-x-rise3"],
+  ["",".scenes .site-xolo-cans li:nth-child(4)","sc-x-rise4"],
+  ["",".scenes .site-xolo .site-xolo-live","sc-x-live"],
+  ["",".scenes .site-xolo-live > div","sc-x-page"],
+  ["",".scenes body.site .site-xolo-done","sc-x-done"],
+  ["@media (max-width: 719px), (max-aspect-ratio: 4/5)",".scenes .site-xolo-cans li > div","sc-x-can-phone"],
+  ["",".scenes .site-path h3","sc-path"],
+  ["",".scenes .site-xolo-still .site-xolo-en","none"],
+  ["",".scenes .site-xolo-still .site-xolo-cans li","none"],
+  ["",".scenes .site-xolo-still .site-xolo-cans li > div","sc-x-stand"]
+];
 
 function checkSceneAnchors(parsed) {
   const frames = new Map(parsed.filter(rule => /^@keyframes sc-/.test(rule.selector)).map(rule => [rule.selector.split(/\s+/)[1], rule]));
@@ -351,29 +475,30 @@ function checkSceneAnchors(parsed) {
   }
   const expected = sceneAnchorSpecs.map(([context, selector, at]) => `${context}|${selector}|${at}`).sort();
   assert.deepEqual(anchors.map(anchor => `${anchor.context}|${anchor.selector}|${anchor.at}`).sort(), expected, 'scene anchors are the literal readable steps for desktop and phone');
-  for (const [context, selector, at, animation, property, inserted, stage] of sceneAnchorSpecs) {
+  for (const [context, selector, at, carriers] of sceneAnchorSpecs) {
     assert.ok(Number.isFinite(at) && at > 0 && at < 1, `${selector}: scene anchor is a progress fraction`);
-    const shown = propertyAt(frames, animation, property, at, 'step');
-    assert.equal(shown, property === 'opacity' ? '1' : 'none', `${selector}: step is fully shown at --at`);
-    if (selector.startsWith('.scenes .site-build-copy li')) {
-      assert.equal(propertyAt(frames, 'sc-copy', 'opacity', at, 'parent copy'), '1', `${selector}: parent copy is fully shown at --at`);
+    for (const [carrier, animation, property] of carriers) {
+      assert.deepEqual(declarationAt(parsed, context, carrier, '--m'), [animation], `${selector}: ${carrier} carries only ${animation}`);
+      const shown = propertyAt(frames, animation, property, at, 'step');
+      const expectedValue = property === 'opacity' ? '1' : property === 'background-size' ? 'calc(100% + 2em) 100%' : property === 'clip-path' ? 'inset(0)' : 'none';
+      assert.equal(shown, expectedValue, `${selector}: ${carrier} is fully shown at --at`);
     }
-    if (inserted) assert.equal(propertyAt(frames, inserted, 'background-size', at, 'inserted text'), 'calc(100% + 2em) 100%', `${selector}: inserted text is complete at --at`);
-    if (stage) assert.equal(propertyAt(frames, stage, 'clip-path', at, 'stage'), 'inset(0)', `${selector}: stage is fully shown at --at`);
   }
   // The first sentence keeps its .27 readable anchor on phones, while its
   // animation names change under the phone condition.
-  assert.equal(declarationAt(parsed, phoneContext, '.scenes .site-words li:nth-child(1)', '--m'), 'sc-say1-phone', 'phone first sentence uses its phone animation');
-  assert.equal(declarationAt(parsed, phoneContext, '.scenes .site-words li:nth-child(1) ins', '--m'), 'sc-new1-phone', 'phone first inserted sentence uses its phone animation');
+  assert.deepEqual(declarationAt(parsed, phoneContext, '.scenes .site-words li:nth-child(1)', '--m'), ['sc-say1-phone'], 'phone first sentence uses only its phone animation');
+  assert.deepEqual(declarationAt(parsed, phoneContext, '.scenes .site-words li:nth-child(1) ins', '--m'), ['sc-new1-phone'], 'phone first inserted sentence uses only its phone animation');
   assert.equal(propertyAt(frames, 'sc-say1-phone', 'opacity', .27, 'phone first sentence'), '1', 'phone first sentence is shown at .27');
   assert.equal(propertyAt(frames, 'sc-cut1', 'background-size', .27, 'desktop first deletion'), '100% .4em', 'desktop first deletion is complete at .27');
   assert.equal(propertyAt(frames, 'sc-cut1-phone', 'background-size', .27, 'phone first deletion'), '100% .4em', 'phone first deletion is complete at .27');
   assert.equal(propertyAt(frames, 'sc-new1-phone', 'background-size', .27, 'phone first inserted sentence'), 'calc(100% + 2em) 100%', 'phone first inserted sentence is complete at .27');
+  const assignments = parsed.filter(rule => !rule.body.includes('{')).flatMap(rule => declarations(rule.body).filter(item => item.property === '--m').map(item => [rule.context.map(cssSpace).join(' > '), cssSpace(rule.selector), item.value]));
+  assert.deepEqual(assignments, motionAssignments, 'literal motion assignments: no unlisted carrier or condition override');
 }
 
-const leavingAnimations = new Set(['sc-say1', 'sc-say1-phone', 'sc-say2', 'sc-lead', 'sc-copy', 'sc-step1', 'sc-step2', 'sc-step3', 'sc-grid', 'sc-week1', 'sc-week1-phone', 'sc-week2', 'sc-week3']);
+const leavingAnimations = new Set(['sc-say1', 'sc-say1-phone', 'sc-say2', 'sc-lead', 'sc-copy', 'sc-step1', 'sc-step2', 'sc-step3', 'sc-grid', 'sc-week1', 'sc-week1-phone', 'sc-week2', 'sc-week3', 'sc-x-en']);
 const stayingAnimations = new Set([
-  'sc-cut1', 'sc-cut1-phone', 'sc-cut2', 'sc-cut3', 'sc-done', 'sc-draw', 'sc-jess', 'sc-live', 'sc-name', 'sc-name-back', 'sc-new1', 'sc-new1-phone', 'sc-new2', 'sc-new3', 'sc-page', 'sc-parts', 'sc-pcut', 'sc-phone', 'sc-photo', 'sc-plan', 'sc-pnew', 'sc-price', 'sc-say3', 'sc-shot', 'sc-stack', 'sc-stage1-phone', 'sc-stage2', 'sc-stage3', 'sc-stage4', 'sc-step4', 'sc-swatch', 'sc-voice', 'sc-week4', 'sc-words'
+  'sc-cut1', 'sc-cut1-phone', 'sc-cut2', 'sc-cut3', 'sc-done', 'sc-draw', 'sc-jess', 'sc-live', 'sc-name', 'sc-name-back', 'sc-new1', 'sc-new1-phone', 'sc-new2', 'sc-new3', 'sc-page', 'sc-parts', 'sc-path', 'sc-pcut', 'sc-phone', 'sc-photo', 'sc-plan', 'sc-pnew', 'sc-price', 'sc-say3', 'sc-shot', 'sc-stack', 'sc-stage1-phone', 'sc-stage2', 'sc-stage3', 'sc-stage4', 'sc-step4', 'sc-swatch', 'sc-voice', 'sc-week4', 'sc-words', 'sc-x-can', 'sc-x-can-phone', 'sc-x-dog', 'sc-x-done', 'sc-x-es', 'sc-x-live', 'sc-x-page', 'sc-x-rise1', 'sc-x-rise2', 'sc-x-rise3', 'sc-x-rise4', 'sc-x-scene', 'sc-x-stand', 'sc-x-top', 'sc-x-wall1', 'sc-x-wall2', 'sc-x-wall3', 'sc-x-wall4'
 ]);
 const writtenAnimations = new Set(['sc-new1', 'sc-new2', 'sc-new3', 'sc-new1-phone', 'sc-pnew']);
 const penAnimations = new Set(['sc-cut1', 'sc-cut2', 'sc-cut3', 'sc-cut1-phone', 'sc-pcut']);
@@ -463,7 +588,7 @@ function checkPrintCSS(parsed) {
 
 function checkNoSiteJSCSS(parsed) {
   const value = (selector, label) => {
-    const rule = parsed.find(item => item.context.map(cssSpace).join(' > ') === condition('@media (max-width: 959px)') && cssSpace(item.selector) === selector);
+    const rule = parsed.find(item => item.context.map(cssSpace).join(' > ') === condition('@media (max-width: 1099px)') && cssSpace(item.selector) === selector);
     const declaration = rule && declarations(rule.body).find(item => item.property === 'display');
     assert.ok(declaration, label);
     return declaration.value;
@@ -560,6 +685,12 @@ export async function checkLook() {
   reject(checkFocus, css, value => value.replace('outline-color: var(--gold-light)', 'outline-color: currentColor'), /light focus ring/);
   reject(checkFocus, css, value => value.replace('outline-color: var(--ink)', 'outline-color: currentColor'), /ink focus ring/);
   reject(checkMotionCSS, css, value => value.replace('@keyframes sc-price', '@keyframes sc-price-renamed'), /keyframes declared and used/);
+  reject(checkMotionCSS, css, value => value.replace('--m: sc-step1;', '--m: temporary;').replace('--m: sc-step2;', '--m: sc-step1;').replace('--m: temporary;', '--m: sc-step2;'), /carries only/);
+  for (const lang of ['en', 'de', 'fr']) {
+    const right = lang === 'de' ? 'planet-scuba-travel-long-1600.webp' : 'planet-scuba-travel-long-en-1600.webp';
+    const wrong = lang === 'de' ? 'planet-scuba-travel-long-en-1600.webp' : 'planet-scuba-travel-long-1600.webp';
+    for (const tag of ['img', 'source']) reject(source => checkPlanetScubaPictures(source, lang), `<${tag} ${tag === 'img' ? 'src' : 'srcset'}="/assets/img/site/${right}">`, value => value.replace(right, wrong), /selected Planet Scuba screenshot language/);
+  }
   reject(checkMotionCSS, css, value => value.replace('@keyframes sc-price {', '@keyframes sc-price { 0% { width: 1px; }'), /only approved properties/);
   reject(checkMotionCSS, css, value => value.replace('@keyframes sc-copy {', '@keyframes sc-copy { 0% { visibility: hidden; }'), /only approved properties/);
   reject(checkMotionCSS, css, value => value.replace('42%, 100% { clip-path: inset(-20% -6% -20% -6%); }', '42%, 100% { clip-path: inset(-20% 100% -20% -6%); }'), /sc-price: clip-path ends open/);
@@ -577,6 +708,7 @@ export async function checkLook() {
   reject(checkMotionCSS, css, value => value.replace(/(\.scenes \.site-words li:nth-child\(2\) \{ --m: sc-say2; --at: )\.6/, '$1.5'), /scene anchors|inserted text is complete/);
   reject(checkMotionCSS, css, value => value.replace('--m: sc-step4; --at: .48;', '--m: sc-step4; --at: .8;'), /scene anchors|parent copy is fully shown at --at/);
   reject(checkMotionCSS, css, value => value.replace('--at: .27;', '--at: .32;'), /scene anchors|step is fully shown at --at/);
+  for (const selector of ['.scenes .site-build-copy li:first-child', '.scenes .site-weeks li:first-child .site-week', '.scenes .site-weeks li:nth-child(2) .site-stage', '.site-xolo-done']) reject(checkMotionCSS, css, value => value + '\n' + selector + ' { --m: sc-step2; }', /literal motion assignments|carries only/);
   reject(checkMotionCSS, css, value => value.replaceAll('background-size: calc(100% + 2em) 100%;', 'background-size: 40% 100%;'), /written text ends at its full soft width|inserted text is complete at --at/);
   reject(checkMotionCSS, css, value => value.replace('25%, 100% { background-size: calc(100% + 2em) 100%; }', '25%, 100% { background-size: 100% 100%; }'), /sc-new1-phone: written text ends at its full soft width/);
   reject(checkMotionCSS, css, value => value.replace('25%, 100% { background-size: calc(100% + 2em) 100%; }', '25%, 100% { background-size: calc(100% - 2em) 100%; }'), /sc-new1-phone: written text ends at its full soft width/);
@@ -594,6 +726,7 @@ export async function checkLook() {
     const html = read(file), page = file.split('/').at(-1).replace('.html', ''), lang = file.includes('/') ? file.split('/')[0] : 'en';
     const core = source => checkCore(source, page, lang);
     checkHead(html, true); checkFonts(html); core(html);
+    if (page === 'index' || page === 'work') checkPlanetScubaPictures(html, lang);
     reject(source => checkHead(source, true), html, mutateHTML(nodes => { const script = nodes.find(sceneScript); script.children = []; }), /bootstrap count/);
     reject(source => checkHead(source, true), html, value => value.replace('prefers-reduced-motion: no-preference', 'orientation: portrait'), /preference and height condition/);
     reject(source => checkHead(source, true), html, value => value.replace(' and (min-height: 480px)', ''), /preference and height condition/);
@@ -620,6 +753,14 @@ export async function checkLook() {
       const scene = nodes.find(node => node.attrs.id === (page === 'index' ? 'words' : 'process'));
       delete elements(scene).find(node => cls(node, 'site-intro') && node.tag === 'div').children.find(node => node.tag === 'p').attrs['data-move'];
     }), /phone scene introduction moves/);
+    if (page === 'index') {
+      reject(core, html, mutateHTML(nodes => { nodes.find(node => cls(node, 'site-xolo-stage')).attrs['aria-hidden'] = 'false'; }), /XOLO stage is decorative/);
+      reject(core, html, mutateHTML(nodes => { nodes.find(node => cls(node, 'site-xolo-done')).attrs['aria-hidden'] = 'true'; }), /XOLO caption remains reachable/);
+      reject(core, html, mutateHTML(nodes => { delete elements(nodes.find(node => cls(node, 'site-xolo-stage'))).find(node => node.tag === 'img').attrs.loading; }), /below-opening image lazy|XOLO scene image lazy/);
+    }
+    if ((page === 'index' || page === 'work') && lang === 'de') reject(source => checkPlanetScubaPictures(source, lang), html, mutateHTML(nodes => {
+      const image = nodes.find(node => node.attrs['data-i18n'] === 'img.pst.wide'); image.attrs.srcset = '/assets/img/site/planet-scuba-travel-long-en-1600.webp';
+    }), /selected Planet Scuba screenshot language/);
     const pin = elements(parseHTML(html)).find(node => node.attrs['data-scene'] === 'pin');
     if (pin) {
       reject(core, html, mutateHTML(nodes => { nodes.find(node => node.attrs['data-scene'] === 'pin').attrs['data-scene'] = 'unknown'; }), /known scene type/);
@@ -663,7 +804,7 @@ export async function checkLook() {
   const deployed = [...new Set(candidates)].filter(name => !deleted.has(name) && allowed.some(entry => name === entry || name.startsWith(entry + '/')));
   for (const name of deployed.filter(name => /\.(html|css|js)$/.test(name))) {
     const source = read(name); checkImages(source, name);
-    if (name.endsWith('.html')) { checkHead(source, coreFiles.includes(name)); checkFonts(source); checkSiteScriptFallback(source, name); }
+    if (name.endsWith('.html')) { checkHead(source, coreFiles.includes(name) || name === 'notes.html' || name.startsWith('notes/') || name === 'de/notes.html' || name.startsWith('de/notes/')); checkFonts(source); checkSiteScriptFallback(source, name); }
   }
   reject(source => checkImages(source, 'operators.html'), read('operators.html'), value => value + '<img src="https://images.unsplash.com/x">', /no outside images/);
   reject(source => checkImages(source, 'site.css'), css, value => value + '\np { background: url(https://outside.example/a.webp); }', /no outside images/);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import { parseHTML, serialize, rewriteURL, rewriteSrcset, rewriteCSS, patchAlternates, translateTree } from './build-lang-pages.mjs';
+import { parseHTML, serialize, rewriteURL, rewriteSrcset, rewriteCSS, patchAlternates, translateTree, localizeAction } from './build-lang-pages.mjs';
 
 const fragment = '<!-- <p data-i18n="missing">ignore > this</p> --><div title="a > b &amp; &quot;c&quot;"><input placeholder="a > b"><img src="x.png"><br><span>visible</span><script>if (x < 3) text = "<p>not markup</p>";</script><style>/* <b> */ p::after { content: ">"; }</style></div>';
 const parsed = parseHTML(fragment);
@@ -34,3 +34,22 @@ assert.ok(translated.includes('placeholder="Name &amp; Firma"'));
 assert.ok(translated.includes('<p data-i18n="copy">Deutscher <em>Text</em></p>'));
 assert.deepEqual([...errors], ['fixture/de: missing translation missing', 'fixture/de: text outside data-i18n: Unmarked English']);
 console.log('HTML parser and URL regression checks OK.');
+
+const selfCheck = 'https://check.gamperklimmek.com/?utm_content=home-check&source=footer#results';
+for (const [lang, expected] of [
+  ['en', selfCheck],
+  ['de', 'https://check.gamperklimmek.com/de?utm_content=home-check-de&source=footer#results'],
+  ['fr', 'https://check.gamperklimmek.com/?utm_content=home-check-fr&source=footer#results']
+]) {
+  const localized = localizeAction(selfCheck, lang);
+  assert.equal(localized, expected, `self-check ${lang}: path, query, hash and location`);
+  assert.equal(localizeAction(localized, lang), expected, `self-check ${lang}: idempotent`);
+}
+for (const lang of ['en', 'de', 'fr']) {
+  for (const href of ['https://check.gamperklimmek.com/unknown?utm_content=home#keep', 'https://check.gamperklimmek.com/de/unknown?utm_content=home#keep', 'https://check.gamperklimmek.com/de/?utm_content=home#keep']) {
+    assert.equal(localizeAction(href, lang), href, `self-check ${lang}: unknown path untouched`);
+  }
+}
+assert.equal(localizeAction('https://check.gamperklimmek.com/?foo=bar#keep', 'de'), 'https://check.gamperklimmek.com/de?foo=bar#keep', 'no invented utm_content');
+assert.equal(localizeAction('https://audit.gamperklimmek.com/?utm_content=home-check#keep', 'de'), 'https://audit.gamperklimmek.com/de/?utm_content=home-check-de#keep', 'website check retains its distinct DE path');
+console.log('Self-check action localization: EN/DE/FR, unknown paths and second runs OK.');

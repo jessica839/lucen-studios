@@ -5,6 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { parseHTML, rewriteSrcset, decode } from './build-lang-pages.mjs';
+import { publishedNoteRoutes } from './build-notes.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const lines = readFileSync(path.join(root, '.vercelignore'), 'utf8').trim().split(/\r?\n/);
@@ -16,6 +17,19 @@ const candidates = execFileSync('git', ['ls-files', '--cached', '--others', '--e
 const deleted = new Set(execFileSync('git', ['ls-files', '--deleted', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean));
 const deploy = new Set(candidates.filter(file => !deleted.has(file) && allowed.some(name => file === name || file.startsWith(name + '/'))));
 const failures = new Set();
+const notes = JSON.parse(readFileSync(path.join(root, 'scripts/notes/index.json'), 'utf8'));
+const noteRoutes = publishedNoteRoutes(notes);
+for (const pair of noteRoutes) for (const route of Object.values(pair)) {
+  const file = route.slice(1) + '.html';
+  if (!deploy.has(file)) failures.add(`Notes page is outside deploy set: ${file}`);
+}
+for (const article of notes.articles.filter(article => article.date !== null)) {
+  for (const suffix of ['-2000.webp', '-900.webp', '-share-en.jpg', '-share-de.jpg']) {
+    const file = `assets/img/site/${article.image}${suffix}`;
+    if (!deploy.has(file)) failures.add(`Notes picture is outside deploy set: ${file}`);
+  }
+}
+if (allowed.includes('scripts')) failures.add('scripts/** must remain outside deploy set');
 for (const file of deploy) {
   // vercel.json is allowed: Vercel consumes it as config and does not serve it as a file.
   if (/\.(md|docx|jsx)$/i.test(file) || /(^|\/)package[^/]*\.json$/i.test(file) || file.startsWith('scripts/')) failures.add(`Forbidden deployed file: ${file}`);

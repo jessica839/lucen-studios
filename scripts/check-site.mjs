@@ -5,11 +5,13 @@ import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { parseHTML, serialize, decode, localizeAction, loadSiteCopy, assertEnglishCopyDrift, patchPartial, stampLocalAssetVersions } from './build-lang-pages.mjs';
+import { publishedNoteRoutes } from './build-notes.mjs';
 import { checkLook, scrollKeyframeProperties } from './check-look.mjs';
 
 const root = new URL('../', import.meta.url), origin = 'https://www.gamperklimmek.com';
 const read = name => readFile(new URL(name, root), 'utf8');
 const copy = JSON.parse(await read('scripts/site-copy.json')).copy;
+const noteRoutes = publishedNoteRoutes(JSON.parse(await read('scripts/notes/index.json')));
 const langs = ['en', 'de', 'fr'], pages = ['index', 'websites', 'work', 'story', 'ai'];
 const label = page => page === 'index' ? 'home' : page;
 const route = (page, lang) => (lang === 'en' ? '' : `/${lang}`) + (page === 'index' ? (lang === 'en' ? '/' : '') : `/${page}`);
@@ -23,267 +25,469 @@ const norm = value => decode(value ?? '').replace(/\s+/g, ' ').trim();
 const one = (nodes, test, note) => { const found = nodes.filter(test); assert.equal(found.length, 1, note); return found[0]; };
 const hashes = Object.fromEntries(await Promise.all(['site.js', 'currency.js', 'cookie-consent.js', 'site.css', 'fonts.css'].map(async name => [name, createHash('sha256').update(await read(name)).digest('hex').slice(0, 10)])));
 const contracts = {
-  index: { sections: [['hero','home.h1'],['words','words.h2'],['build','home.work.h2'],['work','home.live.h2'],['offers','site.offer.wr.name'],['jess','home.jess.h2'],['ai','home.ai.h2'],['check','home.check.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','check','close'] }, prices: [['4900','4900','5700'],['2900','2900','3400'],['4900','4900','5700'],['2900','2900','3400'],['900','900','940']] },
-  websites: { sections: [['hero','web.h1'],['offers','web.offers.h2'],['process','web.process.h2'],['proof','web.proof.h2'],['care','web.care.h2'],['count','web.count.h2'],['questions','site.faq.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','offers-landing','offers-refresh','offers-larger','bar','close'], check: ['menu','hero','close'] }, prices: [['4900','4900','5700'],['2900','2900','3400'],['195','195','230']] },
+  index: { sections: [['hero','home.h1'],['words','words.h2'],['build','home.work.h2'],['work','home.live.h2'],['offers','site.offer.wr.name'],['jess','home.jess.h2'],['beyond','home.beyond.h2'],['check','home.check.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','check','close'] }, prices: [['4900','4900','5700'],['2900','2900','3400'],['4900','4900','5700'],['2900','2900','3400'],['900','900','940']] },
+  websites: { sections: [['hero','web.h1'],['offers','web.offers.h2'],['campaign','web.camp.h2'],['process','web.process.h2'],['proof','web.proof.h2'],['care','web.care.h2'],['count','web.count.h2'],['questions','site.faq.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','offers-landing','offers-refresh','offers-larger','campaign','bar','close'], check: ['menu','hero','close'] }, prices: [['4900','4900','5700'],['2900','2900','3400'],['195','195','230']] },
   work: { sections: [['hero','work.h1'],['jahresanzeigen','work.ja.text'],['xolo','work.xolo.text'],['planet-scuba-mexico','work.psm.text'],['planet-scuba-travel','work.pst.text'],['200bar','work.200.text'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','close'] }, prices: [] },
   story: { sections: [['hero','story.h1'],['why','story.why.h2'],['timeline','story.time.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','close'] }, prices: [] },
-  ai: { sections: [['hero','ai.h1'],['coaching','ai.coach.h2'],['integration','ai.int.h2'],['who','ai.who.h2'],['cases','ai.cases.h2'],['questions','site.faq.h2'],['newsletter','ai.nl.h2'],['close','ai.close.h2']], actions: { book: ['nav','menu','hero','coaching','implementation','bar','close'], check: ['menu'] }, prices: [['900','900','940'],['950','950','990'],['2900','2900','3000'],['390','390','390']] }
+  ai: { sections: [['hero','ai.h1'],['coaching','ai.coach.h2'],['integration','ai.int.h2'],['who','ai.who.h2'],['cases','ai.cases.h2'],['questions','site.faq.h2'],['close','ai.close.h2']], actions: { book: ['nav','menu','hero','coaching','implementation','bar','close'], check: ['menu'] }, prices: [['900','900','940'],['950','950','990'],['2900','2900','3000'],['390','390','390']] }
 };
 
 // Literal baseline action addresses and labels. Do not derive these from page markup.
 const literalActions = {
-  "index": {
-    "en": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-nav",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-hero",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-bar"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-check",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close"
-      ]
-    },
-    "de": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-nav-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-hero-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-bar-de&lang=de"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-de",
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-check-de",
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-de"
-      ]
-    },
-    "fr": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-nav-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-hero-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-bar-fr"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-fr",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-check-fr",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-fr"
-      ]
-    }
-  },
-  "websites": {
-    "en": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-nav",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-refresh",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-landing",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-larger",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-bar"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close"
-      ]
-    },
-    "de": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-nav-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-refresh-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-landing-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-larger-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-bar-de&lang=de"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-de",
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-de",
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-de"
-      ]
-    },
-    "fr": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-nav-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-refresh-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-landing-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-larger-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-bar-fr"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-fr",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-fr",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-fr"
-      ]
-    }
-  },
-  "work": {
-    "en": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-nav",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-hero",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-bar"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close"
-      ]
-    },
-    "de": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-nav-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-hero-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-bar-de&lang=de"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-de",
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-de"
-      ]
-    },
-    "fr": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-nav-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-hero-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-bar-fr"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-fr",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-fr"
-      ]
-    }
-  },
-  "story": {
-    "en": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-nav",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-hero",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-bar"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close"
-      ]
-    },
-    "de": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-nav-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-hero-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-bar-de&lang=de"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-de",
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-de"
-      ]
-    },
-    "fr": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-nav-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-hero-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-bar-fr"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-fr",
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-fr"
-      ]
-    }
-  },
-  "ai": {
-    "en": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-nav",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-hero",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-coaching",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-implementation",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-close",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-bar"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu"
-      ]
-    },
-    "de": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-nav-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-hero-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-coaching-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-implementation-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-close-de&lang=de",
-        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-bar-de&lang=de"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-de"
-      ]
-    },
-    "fr": {
-      "book": [
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-nav-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-hero-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-coaching-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-implementation-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-close-fr",
-        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-bar-fr"
-      ],
-      "check": [
-        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-fr"
-      ]
-    }
-  }
+ "index:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-hero"],
+  ["self","self-check","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-self-check"],
+  ["check","check","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-check"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close"],
+  ["check","close","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-footer"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-bar"],
+ ],
+ "index:de": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-nav-de&lang=de"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-de&lang=de"],
+  ["check","menu","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-de"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-hero-de&lang=de"],
+  ["self","self-check","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-self-check-de"],
+  ["check","check","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-check-de"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-de&lang=de"],
+  ["check","close","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-de"],
+  ["self","footer","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-footer-de"],
+  ["check","footer","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-footer-de"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-bar-de&lang=de"],
+ ],
+ "index:fr": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-nav-fr"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-fr"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-fr"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-hero-fr"],
+  ["self","self-check","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-self-check-fr"],
+  ["check","check","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-check-fr"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-fr"],
+  ["check","close","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-fr"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-footer-fr"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-footer-fr"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-bar-fr"],
+ ],
+ "websites:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero"],
+  ["check","hero","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero"],
+  ["book","offers-refresh","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-refresh"],
+  ["book","offers-landing","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-landing"],
+  ["book","offers-larger","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-larger"],
+  ["book","campaign","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-campaign"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close"],
+  ["check","close","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-footer"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-bar"],
+ ],
+ "websites:de": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-nav-de&lang=de"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-de&lang=de"],
+  ["check","menu","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-de"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-de&lang=de"],
+  ["check","hero","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-de"],
+  ["book","offers-refresh","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-refresh-de&lang=de"],
+  ["book","offers-landing","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-landing-de&lang=de"],
+  ["book","offers-larger","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-larger-de&lang=de"],
+  ["book","campaign","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-campaign-de&lang=de"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-de&lang=de"],
+  ["check","close","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-de"],
+  ["self","footer","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-footer-de"],
+  ["check","footer","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-footer-de"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-bar-de&lang=de"],
+ ],
+ "websites:fr": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-nav-fr"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-fr"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-fr"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-fr"],
+  ["check","hero","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-fr"],
+  ["book","offers-refresh","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-refresh-fr"],
+  ["book","offers-landing","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-landing-fr"],
+  ["book","offers-larger","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-larger-fr"],
+  ["book","campaign","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-campaign-fr"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-fr"],
+  ["check","close","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-fr"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-footer-fr"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-footer-fr"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-bar-fr"],
+ ],
+ "work:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-hero"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close"],
+  ["check","close","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-footer"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-bar"],
+ ],
+ "work:de": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-nav-de&lang=de"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-de&lang=de"],
+  ["check","menu","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-de"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-hero-de&lang=de"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-de&lang=de"],
+  ["check","close","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-de"],
+  ["self","footer","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-footer-de"],
+  ["check","footer","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-footer-de"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-bar-de&lang=de"],
+ ],
+ "work:fr": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-nav-fr"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-fr"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-fr"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-hero-fr"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-fr"],
+  ["check","close","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-fr"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-footer-fr"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-footer-fr"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-bar-fr"],
+ ],
+ "story:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-hero"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close"],
+  ["check","close","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-footer"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-bar"],
+ ],
+ "story:de": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-nav-de&lang=de"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-de&lang=de"],
+  ["check","menu","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-de"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-hero-de&lang=de"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-de&lang=de"],
+  ["check","close","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-de"],
+  ["self","footer","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-footer-de"],
+  ["check","footer","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-footer-de"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-bar-de&lang=de"],
+ ],
+ "story:fr": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-nav-fr"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-fr"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-fr"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-hero-fr"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-fr"],
+  ["check","close","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-fr"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-footer-fr"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-footer-fr"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-bar-fr"],
+ ],
+ "ai:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-hero"],
+  ["book","coaching","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-coaching"],
+  ["book","implementation","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-implementation"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-close"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-footer"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-bar"],
+ ],
+ "ai:de": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-nav-de&lang=de"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-de&lang=de"],
+  ["check","menu","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-de"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-hero-de&lang=de"],
+  ["book","coaching","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-coaching-de&lang=de"],
+  ["book","implementation","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-implementation-de&lang=de"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-close-de&lang=de"],
+  ["self","footer","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-footer-de"],
+  ["check","footer","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-footer-de"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-bar-de&lang=de"],
+ ],
+ "ai:fr": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-nav-fr"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-fr"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-fr"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-hero-fr"],
+  ["book","coaching","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-coaching-fr"],
+  ["book","implementation","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-implementation-fr"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-close-fr"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-footer-fr"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-footer-fr"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-bar-fr"],
+ ],
+ "operators:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-menu"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-hero"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-close"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-footer"],
+ ],
+ "operators:de": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-nav-de&lang=de"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-menu-de&lang=de"],
+  ["check","menu","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-menu-de"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-hero-de&lang=de"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-close-de&lang=de"],
+  ["self","footer","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-footer-de"],
+  ["check","footer","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-footer-de"],
+ ],
+ "operators:fr": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-nav-fr"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-menu-fr"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-menu-fr"],
+  ["book","hero","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-hero-fr"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-close-fr"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-footer-fr"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=operators-footer-fr"],
+ ],
+ "calculator:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-menu"],
+  ["book","results","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-results"],
+  ["book","workflows","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-workflows"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-footer"],
+ ],
+ "calculator:de": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-nav-de&lang=de"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-menu-de&lang=de"],
+  ["check","menu","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-menu-de"],
+  ["book","results","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-results-de&lang=de"],
+  ["book","workflows","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-workflows-de&lang=de"],
+  ["self","footer","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-footer-de"],
+  ["check","footer","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-footer-de"],
+ ],
+ "calculator:fr": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-nav-fr"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-menu-fr"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-menu-fr"],
+  ["book","results","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-results-fr"],
+  ["book","workflows","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-workflows-fr"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-footer-fr"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=calculator-footer-fr"],
+ ],
+ "legal:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-menu"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-footer"],
+ ],
+ "legal:de": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-nav-de&lang=de"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-menu-de&lang=de"],
+  ["check","menu","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-menu-de"],
+  ["self","footer","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-footer-de"],
+  ["check","footer","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-footer-de"],
+ ],
+ "legal:fr": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-nav-fr"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-menu-fr"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-menu-fr"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-footer-fr"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=legal-footer-fr"],
+ ],
+ "resources:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=resources-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=resources-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=resources-menu"],
+  ["book","success","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=resources-success"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=resources-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=resources-footer"],
+ ],
+ "404:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=404-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=404-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=404-menu"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=404-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=404-footer"],
+ ],
+ "notes:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-menu"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-close"],
+  ["check","close","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-close"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-footer"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-bar"],
+ ],
+ "notes:de": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-nav-de&lang=de"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-menu-de&lang=de"],
+  ["check","menu","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-menu-de"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-close-de&lang=de"],
+  ["check","close","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-close-de"],
+  ["self","footer","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-footer-de"],
+  ["check","footer","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-footer-de"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-bar-de&lang=de"],
+ ],
+ "notes-article:en": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-nav"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-menu"],
+  ["check","menu","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-menu"],
+  ["self","notes-article","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-close"],
+  ["check","close","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-close"],
+  ["self","footer","https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-footer"],
+  ["check","footer","https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-footer"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-bar"],
+ ],
+ "notes-article:de": [
+  ["book","nav","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-nav-de&lang=de"],
+  ["book","menu","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-menu-de&lang=de"],
+  ["check","menu","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-menu-de"],
+  ["self","notes-article","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-de"],
+  ["book","close","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-close-de&lang=de"],
+  ["check","close","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-close-de"],
+  ["self","footer","https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-footer-de"],
+  ["check","footer","https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-footer-de"],
+  ["book","bar","https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-bar-de&lang=de"],
+ ],
 };
 
 const docs = new Map(); for (const page of pages) for (const lang of langs) docs.set(route(page, lang), await read(file(page, lang)));
-function action(kind, page, position, lang) {
-  const base = kind === 'book' ? 'https://link.gamperklimmek.com/widget/bookings/' : 'https://audit.gamperklimmek.com/';
-  const endpoint = kind === 'book' ? (lang === 'de' ? '30min_gespraech' : '30min_conversation') : (lang === 'de' ? 'de/' : '');
-  return `${base}${endpoint}?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=${label(page)}-${position}${lang === 'en' ? '' : `-${lang}`}${kind === 'book' && lang === 'de' ? '&lang=de' : ''}`;
-}
-function expected(kind, page, lang) {
-  return literalActions[page][lang][kind].map(href => [new URL(href).searchParams.get('utm_content'), href]).sort();
-}
+const actionOrder = (page, lang) => literalActions[`${page}:${lang}`];
+const actionExpect = (page, lang, kind) => actionOrder(page, lang)?.filter(([type]) => type === kind);
+const expected = (kind, page, lang) => {
+  const actions = actionExpect(page, lang, kind);
+  assert.ok(actions?.length, `${page}:${lang}: literal ${kind} actions`);
+  return actions.map(([, , href]) => href);
+};
+const expectedAt = (kind, page, lang, position) => one(actionExpect(page, lang, kind) ?? [], ([, at]) => at === position, `${page}:${lang}: literal ${kind} ${position}`)[2];
+
 function checkHeader(nodes, page, lang, note) {
-  const header = one(nodes, n => cls(n,'site-header'), `${note}: header`); one(nodes, n => cls(n,'site-footer'), `${note}: footer`);
+  const header = one(nodes, n => cls(n,'site-header'), `${note}: header`), footer = one(nodes, n => cls(n,'site-footer'), `${note}: footer`);
   const bar = one(nodes, n => cls(n,'site-bar'), `${note}: phone bar`); assert.ok(Object.hasOwn(bar.attrs,'inert'), `${note}: bar starts inert`);
-  for (const name of ['site-nav','site-menu']) for (const [target,key] of [['websites','websites'],['work','work'],['story','about'],['ai','ai']]) {
+  for (const name of ['site-nav','site-menu']) for (const [target,key] of [['websites','websites'],['work','work'],['story','about'],['ai','ai'],['notes','notes']]) {
     const nav = one(elements(header), n => cls(n,name), `${note}: ${name}`);
-    assert.equal(one(elements(nav), n => n.tag === 'a' && n.attrs['data-i18n'] === `site.nav.${key}`, `${note}: ${key}`).attrs.href, route(target,lang), `${note}: ${key} localized`);
+    const expected = target === 'notes' ? (lang === 'de' ? '/de/notes' : '/notes') : route(target,lang);
+    assert.equal(one(elements(nav), n => n.tag === 'a' && n.attrs['data-i18n'] === `site.nav.${key}`, `${note}: ${key}`).attrs.href, expected, `${note}: ${key} localized`);
   }
   for (const alternate of langs) {
     const links = elements(header).filter(n => n.tag === 'a' && n.attrs.hreflang === alternate); assert.equal(links.length,2,`${note}: ${alternate} alternates`);
     for (const link of links) { assert.equal(link.attrs.lang,alternate,`${note}: alternate lang`); assert.equal(link.attrs.href,route(page,alternate),`${note}: alternate URL`); assert.equal(text(link),alternate.toUpperCase(),`${note}: alternate label`); assert.equal(link.attrs['aria-current'],alternate === lang ? 'true' : undefined,`${note}: alternate current`); }
   }
+  for (const [host, key] of [['check.gamperklimmek.com', 'check.self.h3'], ['audit.gamperklimmek.com', 'check.site.h3']]) {
+    const link = one(elements(footer), node => node.tag === 'a' && new URL(node.attrs.href ?? '/', origin).hostname === host, `${note}: footer ${key}`);
+    assert.equal(link.attrs['data-i18n'], key, `${note}: footer ${key} text`);
+    assert.equal(new URL(link.attrs.href).searchParams.get('utm_content'), `${label(page)}-footer${lang === 'en' ? '' : `-${lang}`}`, `${note}: footer ${key} position`);
+  }
+}
+
+function checkChecksFacts(nodes, lang, note) {
+  const self = one(nodes, node => node.attrs.id === 'self-check', `${note}: self-check panel`);
+  const audit = one(nodes, node => node.attrs.id === 'site-check', `${note}: website-check panel`);
+  const facts = {
+    en: ['Seven questions', 'About three minutes', 'First results in about a minute', 'private link to the full report by email'],
+    de: ['Sieben Fragen', 'Etwa drei Minuten', 'Erste Ergebnisse nach etwa einer Minute', 'privaten Link zum vollständigen Bericht'],
+    fr: ['Sept questions', 'Environ trois minutes', 'Premiers résultats en une minute environ', 'lien privé vers le rapport complet par e-mail']
+  }[lang];
+  const selfText = norm(text(self)), auditText = norm(text(audit));
+  for (const value of facts.slice(0, 2)) assert.ok(selfText.includes(value), `${note}: self-check fact ${value}`);
+  for (const value of facts.slice(2)) assert.ok(auditText.includes(value), `${note}: website-check fact ${value}`);
+  assert.doesNotMatch(selfText, /(?:email|e-mail|courriel).{0,50}(?:report|bericht|rapport)|(?:report|bericht|rapport).{0,50}(?:email|e-mail|courriel)/i, `${note}: self-check promises no emailed report`);
+}
+
+function checkNoOutcomeGuarantees(source, note) {
+  const claims = /(?:guarantee|garantieren|garantie|garantir|garantie|garantissons).{0,80}(?:inquir|lead|traffic|visitor|sales|revenue|anfrag|besucher|umsatz|demand|visiteur|vente|chiffre)/ig;
+  for (const match of source.matchAll(claims)) assert.match(source.slice(Math.max(0, match.index - 48), match.index + match[0].length), /(?:can.?t|cannot|don.?t|kein|keine|weder|pas|ni|not)/i, `${note}: no promised customer outcome`);
+  const numericClaims = /(?:will|shall|you['’]ll|vous\s+(?:aurez|obtiendrez)|sie\s+(?:erhalten|bekommen)|wir\s+(?:bringen|liefern)).{0,55}\b\d+[\d ,.’']*\s*(?:inquir|lead|visitor|sales|revenue|anfrag|besucher|umsatz|demand|visiteur|vente|chiffre)/ig;
+  assert.doesNotMatch(source, numericClaims, `${note}: no numbered customer outcome`);
 }
 function checkActions(nodes, page, lang, note) {
   const links = nodes.filter(n => n.tag === 'a' && n.attrs.href);
-  for (const [kind,host] of [['book','link.gamperklimmek.com'],['check','audit.gamperklimmek.com']]) {
-    const actual = links.filter(n => new URL(n.attrs.href,origin).hostname === host).map(n => [new URL(n.attrs.href,origin).searchParams.get('utm_content'),n.attrs.href]).sort();
+  for (const [kind,host] of [['book','link.gamperklimmek.com'],['self','check.gamperklimmek.com'],['check','audit.gamperklimmek.com']]) {
+    const actual = links.filter(n => new URL(n.attrs.href,origin).hostname === host).map(n => n.attrs.href);
     assert.deepEqual(actual,expected(kind,page,lang),`${note}: exact ${kind} actions`);
-    for (const link of links.filter(n => new URL(n.attrs.href,origin).hostname === host)) { assert.equal(cls(link,'site-button'),kind === 'book',`${note}: ${kind} presentation`); assert.ok(!link.attrs.target,`${note}: same tab action`); }
+    for (const link of links.filter(n => new URL(n.attrs.href,origin).hostname === host)) { if (kind === 'book') assert.ok(cls(link,'site-button'),`${note}: booking presentation`); assert.ok(!link.attrs.target,`${note}: same tab action`); }
+  }
+}
+
+// This is intentionally a literal inventory.  It keeps the shared partials
+// honest on pages outside the five large page contracts, and makes Notes an
+// explicit EN/DE surface rather than an accidental by-product of the build.
+const shippedNoteRoutes = [
+  { en: '/notes', de: '/de/notes' },
+  { en: '/notes/five-minute-website-check-before-january', de: '/de/notes/5-minuten-website-check-vor-dem-neuen-jahr' }
+];
+assert.deepEqual(noteRoutes, shippedNoteRoutes, 'published Notes routes are the literal shipped set');
+const inventory = [
+  ...['index', 'websites', 'work', 'story', 'ai', 'operators', 'calculator', 'legal'].flatMap(page => langs.map(lang => ({ page, lang, path: file(page, lang) }))),
+  ...['resources', '404'].map(page => ({ page, lang: 'en', path: `${page}.html` })),
+  ...shippedNoteRoutes.flatMap((pair, index) => [['en', pair.en], ['de', pair.de]].map(([lang, routePath]) => ({ page: index ? 'notes-article' : 'notes', lang, path: `${routePath.replace(/^\//, '')}.html` })))
+];
+function inventoryPosition(node, ancestors) {
+  if (ancestors.some(parent => cls(parent, 'site-footer'))) return 'footer';
+  if (ancestors.some(parent => cls(parent, 'site-bar'))) return 'bar';
+  if (ancestors.some(parent => cls(parent, 'site-menu'))) return 'menu';
+  if (ancestors.some(parent => cls(parent, 'site-header'))) return 'nav';
+  if (node.attrs?.id === 'calcCtaBtn') return 'results';
+  if (ancestors.some(parent => cls(parent, 'workflow-audit'))) return 'workflows';
+  if (ancestors.some(parent => cls(parent, 'site-note-article'))) return 'notes-article';
+  for (const parent of [...ancestors].reverse()) {
+    if (parent.attrs?.id === 'hero' || cls(parent, 'site-hero')) return 'hero';
+    if (parent.attrs?.id === 'self-check') return 'self-check';
+    if (parent.attrs?.id === 'site-check') return 'check';
+    if (parent.attrs?.id === 'campaign') return 'campaign';
+    if (parent.attrs?.id === 'website-refresh') return 'offers-refresh';
+    if (parent.attrs?.id === 'landing-page') return 'offers-landing';
+    if (parent.attrs?.id === 'larger-site') return 'offers-larger';
+    if (parent.attrs?.id === 'coaching') return 'coaching';
+    if (parent.attrs?.id === 'integration') return 'implementation';
+    if (parent.attrs?.id === 'results') return 'results';
+    if (parent.attrs?.id === 'workflows') return 'workflows';
+    if (parent.attrs?.id === 'success-box') return 'success';
+    if (cls(parent, 'site-close')) return 'close';
+  }
+  return undefined;
+}
+function descendantsWithAncestors(node, ancestors = [], result = []) {
+  if (node.type === 'element') result.push({ node, ancestors });
+  for (const child of node.children ?? []) descendantsWithAncestors(child, node.type === 'element' ? [...ancestors, node] : ancestors, result);
+  return result;
+}
+function checkInventoryPage(html, entry) {
+  const note = `${entry.path}: inventory`, tree = parseHTML(html), listed = descendantsWithAncestors(tree), nodes = listed.map(item => item.node);
+  checkNoOutcomeGuarantees(norm(text(tree)), note);
+  assert.equal(nodes.filter(node => node.tag === 'h1').length, 1, `${note}: one h1`);
+  const header = one(nodes, node => cls(node, 'site-header'), `${note}: header`), footer = one(nodes, node => cls(node, 'site-footer'), `${note}: footer`);
+  for (const name of ['site-nav', 'site-menu']) {
+    const nav = one(elements(header), node => cls(node, name), `${note}: ${name}`);
+    for (const [target, key] of [['websites', 'websites'], ['work', 'work'], ['story', 'about'], ['ai', 'ai'], ['notes', 'notes']]) {
+      const href = target === 'notes' ? (entry.lang === 'de' ? '/de/notes' : '/notes') : route(target, entry.lang);
+      assert.equal(one(elements(nav), node => node.tag === 'a' && node.attrs['data-i18n'] === `site.nav.${key}`, `${note}: ${name} ${key}`).attrs.href, href, `${note}: ${name} ${key} route`);
+    }
+  }
+  for (const [target, key] of [['calculator', 'site.footer.calculator'], ['legal', 'site.footer.legal'], ['legal#privacy', 'site.footer.privacy']]) {
+    const path = target === 'legal#privacy' ? `${route('legal', entry.lang)}#privacy` : route(target, entry.lang);
+    assert.equal(one(elements(footer), node => node.tag === 'a' && node.attrs['data-i18n'] === key, `${note}: footer ${key}`).attrs.href, path, `${note}: footer ${key} route`);
+  }
+  assert.equal(one(elements(footer), node => node.tag === 'a' && node.attrs.href === 'mailto:hello@gamperklimmek.com', `${note}: footer mail`).attrs.href, 'mailto:hello@gamperklimmek.com', `${note}: footer mail route`);
+  const allActions = actionOrder(entry.page, entry.lang);
+  assert.ok(allActions?.length, `${note}: literal action order`);
+  const actionNodes = listed.filter(({ node }) => node.tag === 'a' && node.attrs.href && ['link.gamperklimmek.com', 'check.gamperklimmek.com', 'audit.gamperklimmek.com'].includes(new URL(node.attrs.href, origin).hostname));
+  assert.deepEqual(actionNodes.map(({ node }) => node.attrs.href), allActions.map(([, , href]) => href), `${note}: all action addresses in document order`);
+  assert.deepEqual(actionNodes.map(({ node, ancestors }) => inventoryPosition(node, ancestors)), allActions.map(([, position]) => position), `${note}: all action positions`);
+  for (const [kind, host] of [['book', 'link.gamperklimmek.com'], ['self', 'check.gamperklimmek.com'], ['check', 'audit.gamperklimmek.com']]) {
+    const found = actionNodes.filter(({ node }) => new URL(node.attrs.href, origin).hostname === host), actions = actionExpect(entry.page, entry.lang, kind);
+    assert.deepEqual(found.map(({ node }) => node.attrs.href), actions.map(([, , href]) => href), `${note}: ${kind} addresses in document order`);
+    assert.deepEqual(found.map(({ node, ancestors }) => inventoryPosition(node, ancestors)), actions.map(([, position]) => position), `${note}: ${kind} positions`);
+  }
+  for (const [host, key] of [['check.gamperklimmek.com', 'check.self.h3'], ['audit.gamperklimmek.com', 'check.site.h3']]) {
+    const link = one(elements(footer), node => node.tag === 'a' && new URL(node.attrs.href ?? '/', origin).hostname === host, `${note}: footer ${key}`);
+    assert.equal(link.attrs['data-i18n'], key, `${note}: footer ${key} text`);
   }
 }
 function checkRevFour(html,nodes,sections,page,lang,note,expectedCopy) {
@@ -400,7 +604,7 @@ function checkNamedOfferPrices(nodes, page, note) {
     const offersLanding = one(elements(offers), node => cls(node, 'site-offer-row') && elements(node).some(child => child.attrs['data-i18n'] === 'site.offer.lp.name'), `${note}: offers Landing page`);
     checkOfferPrice(offersLanding, 'offers Landing page', {chf:'2900', eur:'2900', usd:'3400'}, note);
 
-    const ai = one(nodes, node => node.attrs.id === 'ai', `${note}: Home AI`);
+    const ai = one(nodes, node => node.attrs.id === 'beyond', `${note}: Home AI`);
     const aiCoaching = one(elements(ai), node => node.tag === 'strong' && elements(node).some(child => child.attrs['data-i18n'] === 'ai.coach.h2'), `${note}: Home AI coaching`);
     checkOfferPrice(aiCoaching, 'Home AI coaching', {chf:'900', eur:'900', usd:'940'}, note);
   }
@@ -510,7 +714,7 @@ export function checkPage(html, lang, page, expectedCopy = copy) {
   one(nodes,n => n.tag === 'link' && n.attrs.rel === 'stylesheet' && n.attrs.href === `/site.css?v=${hashes['site.css']}`,`${note}: stylesheet`);
   one(nodes,n => n.tag === 'link' && n.attrs.rel === 'stylesheet' && n.attrs.href === `/fonts.css?v=${hashes['fonts.css']}`,`${note}: fonts stylesheet`);
   assert.ok(!nodes.some(n => Object.hasOwn(n.attrs,'onclick')),`${note}: no inline handlers`); checkHeader(nodes,page,lang,note); checkStructuredData(nodes,page,note);
-  const sections = elements(main).filter(n => n.tag === 'section'); assert.deepEqual(sections.map(n => n.attrs.id),contracts[page].sections.map(([id]) => id),`${note}: section order`);
+  const sections = elements(main).filter(n => n.tag === 'section' || (page === 'websites' && n.attrs.id === 'campaign')); assert.deepEqual(sections.map(n => n.attrs.id),contracts[page].sections.map(([id]) => id),`${note}: section order`);
   checkActions(nodes,page,lang,note);
   checkRevFour(html,nodes,sections,page,lang,note,expectedCopy);
   checkRoundTwo(nodes,page,lang,note);
@@ -519,6 +723,8 @@ export function checkPage(html, lang, page, expectedCopy = copy) {
   if (page === 'ai') { checkCaseformFallbackCopy(expectedCopy, note); checkFormRevFour(html, lang, expectedCopy); }
   for (const [id,key] of contracts[page].sections) assert.ok(elements(sections.find(n => n.attrs.id === id)).some(n => n.attrs['data-i18n'] === key),`${note}: ${id} key`);
   checkRevTwoPageText(nodes,sections,page,lang,note);
+  if (page === 'index') checkChecksFacts(nodes,lang,note);
+  checkNoOutcomeGuarantees(norm(text(parseHTML(html))),note);
   for (const node of nodes.filter(n => Object.hasOwn(expectedCopy,n.attrs['data-i18n']))) { const key = node.attrs['data-i18n'], actual = node.attrs['data-i18n-attr'] ? node.attrs[node.attrs['data-i18n-attr']] : node.children.map(serialize).join(''); assert.equal(norm(actual),norm(expectedCopy[key][lang]),`${note}: exact ${key}`); }
   if (lang === 'en') assertEnglishCopyDrift(html,page,expectedCopy);
   const prices = nodes.filter(n => Object.hasOwn(n.attrs,'data-price-chf')); assert.deepEqual(prices.map(n => ['chf','eur','usd'].map(c => n.attrs[`data-price-${c}`])).sort(),contracts[page].prices.slice().sort(),`${note}: prices`);
@@ -550,11 +756,11 @@ function checkRoundTwo(nodes, page, lang, note) {
     const proof = one(nodes, node => node.attrs.id === 'proof', `${note}: proof`);
     const home = elements(parseHTML(docs.get(route('index', lang))));
     const proofProject = one(elements(proof), node => cls(node, 'site-project'), `${note}: proof project`);
-    const homeProject = home.find(node => cls(node, 'site-project'));
+    const homeProject = home.find(node => cls(node, 'site-project') && elements(node).some(link => link.tag === 'a' && link.attrs.href === `${route('work',lang)}#jahresanzeigen`));
     assert.ok(homeProject, `${note}: home project`);
     for (const key of ['project.ja.short']) assert.equal(norm(text(one(elements(proofProject), node => node.attrs['data-i18n'] === key, `${note}: proof ${key}`))), norm(text(one(elements(homeProject), node => node.attrs['data-i18n'] === key, `${note}: home ${key}`))), `${note}: proof ${key} matches Home`);
     const proofQuote = one(elements(proof), node => cls(node, 'site-quote'), `${note}: proof quote`);
-    const homeQuote = home.find(node => cls(node, 'site-quote'));
+    const homeQuote = elements(homeProject).find(node => cls(node, 'site-quote'));
     assert.ok(homeQuote, `${note}: home quote`);
     assert.equal(norm(text(proofQuote)), norm(text(homeQuote)), `${note}: proof quote matches Home`);
     assert.equal(one(elements(proof), node => node.tag === 'a' && node.attrs['data-i18n'] === 'home.work.link', `${note}: proof work link`).attrs.href, route('work', lang), `${note}: proof work URL`);
@@ -594,7 +800,7 @@ function checkRoundTwo(nodes, page, lang, note) {
     const reviewPrice = one(elements(offers[0]), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: systems-review page price`);
     assert.equal(reviewOffer.price, reviewPrice.attrs['data-price-chf'], `${note}: systems-review page and JSON-LD CHF agree`);
     for (const [section, position] of [[coaching, 'coaching'], [integration, 'implementation']]) {
-      const booking = one(elements(section), node => node.tag === 'a' && node.attrs.href === action('book', 'ai', position, lang), `${note}: ${position} booking`);
+      const booking = one(elements(section), node => node.tag === 'a' && node.attrs.href === expectedAt('book', 'ai', lang, position), `${note}: ${position} booking`);
       one(elements(booking), node => node.attrs['data-i18n'] === 'site.cta.book', `${note}: ${position} booking label`);
     }
   }
@@ -672,7 +878,21 @@ function checkQuiz(html) {
 }
 checkEditorialCopy(copy);
 checkCaseformFallbackCopy(copy);
+for (const obsolete of ['home.ai.', 'ai.nl.']) assert.ok(!Object.keys(copy).some(key => key.startsWith(obsolete)), `copy drops obsolete ${obsolete} keys`);
+for (const [path, html] of docs) {
+  assert.ok(!html.includes('#newsletter'), `${path}: no old newsletter link`);
+  assert.ok(!html.includes('id="newsletter"'), `${path}: no newsletter section`);
+  assert.ok(!html.includes('href="/#ai"') && !html.includes('href="/ai#newsletter"'), `${path}: no old Home AI link`);
+}
 for (const page of pages) for (const lang of langs) checkPage(docs.get(route(page,lang)),lang,page);
+for (const entry of inventory) checkInventoryPage(await read(entry.path), entry);
+const notesInventory = inventory.find(entry => entry.path === 'notes.html'), frenchLegalInventory = inventory.find(entry => entry.path === 'fr/legal.html');
+const notesInventoryHTML = await read('notes.html'), frenchLegalInventoryHTML = await read('fr/legal.html');
+assert.throws(() => checkInventoryPage(notesInventoryHTML.replace('data-i18n="site.nav.notes"', 'data-i18n="site.nav.notes-removed"'), notesInventory), /site-nav notes/, 'Notes link missing from the menu fails');
+assert.throws(() => checkInventoryPage(frenchLegalInventoryHTML.replace('data-i18n="check.self.h3"', 'data-i18n="check.self.removed"'), frenchLegalInventory), /footer check\.self\.h3/, 'French footer self-check link fails');
+const footerSwap = parseHTML(frenchLegalInventoryHTML), selfFooter = expectedAt('self', 'legal', 'fr', 'footer'), auditFooter = expectedAt('check', 'legal', 'fr', 'footer');
+for (const node of elements(footerSwap).filter(node => node.tag === 'a')) if (node.attrs.href === selfFooter) node.attrs.href = auditFooter; else if (node.attrs.href === auditFooter) node.attrs.href = selfFooter;
+assert.throws(() => checkInventoryPage(serialize(footerSwap), frenchLegalInventory), /all action addresses in document order/, 'interleaved footer self/audit actions fail');
 for (const lang of langs) checkFormRevFour(docs.get(route('ai',lang)),lang);
 const resourcesHtml = await read('resources.html'); checkResources(resourcesHtml);
 const quizHtml = await read('event-quiz.html'); checkQuiz(quizHtml);
@@ -681,6 +901,13 @@ const partials = [await read('scripts/partials/header.html'),await read('scripts
 const used = new Set([...pages.map(page => docs.get(route(page,'en'))),partials].flatMap(source => elements(parseHTML(source)).flatMap(n => [n.attrs['data-i18n'],n.attrs['data-i18n-ph']]).filter(Boolean)));
 for (const key of Object.keys(copy)) assert.ok(used.has(key),`copy key used: ${key}`);
 let mutations = 0;
+assert.throws(() => checkPage(docs.get('/').replace('utm_content=home-self-check', 'utm_content=home-check'), 'en', 'index'), /exact self actions/, 'swapped action positions fail'); mutations++;
+assert.throws(() => checkPage(docs.get('/').replace('https://check.gamperklimmek.com/', 'https://audit.gamperklimmek.com/'), 'en', 'index'), /exact self actions/, 'self-check routed to audit fails'); mutations++;
+assert.throws(() => checkPage(docs.get('/de').replace('https://check.gamperklimmek.com/de?', 'https://check.gamperklimmek.com/?'), 'de', 'index'), /exact self actions/, 'German self-check path fails'); mutations++;
+assert.throws(() => checkNoOutcomeGuarantees('We guarantee a number of inquiries.', 'mutation'), /no promised customer outcome/, 'customer-outcome guarantee fails'); mutations++;
+assert.throws(() => checkNoOutcomeGuarantees('You will get 10 inquiries.', 'mutation'), /no numbered customer outcome/, 'numbered customer-outcome promise fails'); mutations++;
+assert.throws(() => checkNoOutcomeGuarantees('Sie erhalten 10 Anfragen.', 'mutation'), /no numbered customer outcome/, 'German numbered customer-outcome promise fails'); mutations++;
+assert.throws(() => checkNoOutcomeGuarantees('Vous obtiendrez 10 demandes.', 'mutation'), /no numbered customer outcome/, 'French numbered customer-outcome promise fails'); mutations++;
 function withJsonLdOfferPrice(html, serviceName, price) {
   const tree = parseHTML(html), script = one(elements(tree), node => node.tag === 'script' && node.attrs.type === 'application/ld+json', 'JSON-LD mutation script');
   const value = JSON.parse(script.children.map(child => child.value ?? serialize(child)).join(''));
@@ -813,7 +1040,7 @@ for (const page of pages) for (const lang of langs) {
   reject(tree => { tree.children.push(parseHTML('<script src="/i18n.js"></script>')); },'runtime i18n added');
   reject(tree => { tree.children.push({type:'text',value:'Matthias'}); },'forbidden name');
   if (lang === 'de') reject(tree => { tree.children.push({type:'text',value:'ß'}); },'German ß');
-  for (const [id,key] of contracts[page].sections) { reject((_,nodes) => { nodes.find(n=>n.tag==='section'&&n.attrs.id===id).attrs.id = 'removed'; },`${id} removed`); reject((_,nodes) => { const section=nodes.find(n=>n.tag==='section'&&n.attrs.id===id); delete elements(section).find(n => n.attrs['data-i18n'] === key).attrs['data-i18n']; },`${key} removed`); }
+  for (const [id,key] of contracts[page].sections) { reject((_,nodes) => { nodes.find(n=>n.attrs.id===id).attrs.id = 'removed'; },`${id} removed`); reject((_,nodes) => { const section=nodes.find(n=>n.attrs.id===id); delete elements(section).find(n => n.attrs['data-i18n'] === key).attrs['data-i18n']; },`${key} removed`); }
   for (const link of elements(parseHTML(html)).filter(n => n.tag === 'a' && /https:\/\/(?:link|audit)\.gamperklimmek\.com/.test(n.attrs.href ?? ''))) reject((_,nodes) => { nodes.find(n => n.attrs.href === link.attrs.href).attrs.href += '&wrong=1'; },'action changed');
   reject((_,nodes) => { nodes.find(n => n.tag === 'main').children.reverse(); },'section order');
   if (contracts[page].prices.length) { reject((_,nodes) => { nodes.find(n => Object.hasOwn(n.attrs,'data-price-chf')).attrs['data-price-usd'] = '1'; },'price table'); reject((_,nodes) => { nodes.find(n => Object.hasOwn(n.attrs,'data-price-chf')).children = [{type:'text',value:'USD 1'}]; },'static CHF'); }
@@ -865,7 +1092,10 @@ const untranslatedEditorial = structuredClone(copy); untranslatedEditorial['home
 assert.throws(() => checkEditorialCopy(untranslatedEditorial), /German differs from English/, 'German struck sentence copied from English'); mutations++;
 assert.throws(() => checkPage(docs.get('/').replace(copy['home.struck'].en, copy['home.struck'].de), 'en', 'index'), /localized struck text/, 'German struck sentence in English page'); mutations++;
 const absent = new Set(used); absent.delete(Object.keys(copy)[0]); assert.throws(() => { for (const key of Object.keys(copy)) assert.ok(absent.has(key),`copy key used: ${key}`); },/copy key used/,'coverage mutation fails'); mutations++;
-const css = await read('site.css'); assert.ok(!css.includes('html.js'),'menu no html.js'); assert.match(css,/@media\s*\(max-width:\s*959px\)[\s\S]*?\.site-menu\s*\{\s*display:\s*none/s,'menu default closed'); assert.match(css,/\.site-menu\.site-menu-open\s*\{\s*display:\s*flex/s,'menu open class'); assert.match(css,/@media\s*\(scripting:\s*none\)[\s\S]*?\.site-menu\s*\{\s*display:\s*flex/s,'noscript menu');
+const css = await read('site.css'); assert.ok(!css.includes('html.js'),'menu no html.js'); assert.match(css,/@media\s*\(max-width:\s*1099px\)[\s\S]*?\.site-menu\s*\{\s*display:\s*none/s,'menu default closed at 1099px'); assert.match(css,/\.site-menu\.site-menu-open\s*\{\s*display:\s*flex/s,'menu open class'); assert.match(css,/@media\s*\(scripting:\s*none\)[\s\S]*?\.site-menu\s*\{\s*display:\s*flex/s,'noscript menu');
+const siteSource = await read('site.js'); assert.match(siteSource,/matchMedia\('\(min-width: 1100px\)'\)/,'site.js desktop menu breakpoint is 1100px');
+assert.throws(() => { assert.match(css.replaceAll('max-width: 1099px', 'max-width: 959px'), /@media\s*\(max-width:\s*1099px\)/); }, /1099px/, 'CSS menu breakpoint mutation fails'); mutations++;
+assert.throws(() => { assert.match(siteSource.replace('min-width: 1100px', 'min-width: 1099px'), /min-width: 1100px/); }, /1100px/, 'site.js menu breakpoint mutation fails'); mutations++;
 function checkMobileHeaderButton(source) {
   assert.match(source, /@media\s*\(max-width:\s*559px\)\s*\{[\s\S]*?\.site-header\s+\.site-header-row\s*>\s*\.site-button\s*\{\s*display:\s*none/s, 'mobile header booking button hidden');
 }
@@ -910,9 +1140,9 @@ function checkCSSDeclarations(source) {
 checkCSSDeclarations(css);
 assert.throws(() => checkCSSDeclarations(`${css}\nbody.site p { max-width: 68ch; }`), /duplicate CSS property/); mutations++;
 assert.throws(() => assert.ok(!`${css}\nhtml.js .site-menu { display: none; }`.includes('html.js')),'runtime-only menu hiding is rejected');
-const booking = 'https://link.gamperklimmek.com/widget/bookings/30min_conversation', audit = 'https://audit.gamperklimmek.com/';
-for (const lang of ['de','fr']) for (const url of [booking,`${booking}?foo=bar&utm_content=home-hero#end`,audit,`${audit}?foo=bar&utm_content=home-check#end`]) { const result = localizeAction(url,lang), before = new URL(url), actual = new URL(result); assert.equal(localizeAction(result,lang),result,'action idempotence'); assert.equal(actual.hash,before.hash); assert.equal(actual.searchParams.get('foo'),before.searchParams.get('foo')); assert.equal(actual.searchParams.get('utm_content'),before.searchParams.has('utm_content') ? `${before.searchParams.get('utm_content')}-${lang}` : null); assert.equal(actual.pathname,lang === 'de' ? (url.startsWith(booking) ? '/widget/bookings/30min_gespraech' : '/de/') : before.pathname); if (lang === 'de' && url.startsWith(booking)) assert.equal(actual.searchParams.get('lang'),'de'); }
-for (const url of ['https://example.com/?utm_content=hero',`${audit}other?utm_content=hero`,`${booking}-other?utm_content=hero`,'/work','#main','mailto:hello@example.com']) for (const lang of langs) assert.equal(localizeAction(url,lang),url,'foreign unchanged');
+const booking = 'https://link.gamperklimmek.com/widget/bookings/30min_conversation', audit = 'https://audit.gamperklimmek.com/', selfCheck = 'https://check.gamperklimmek.com/';
+for (const lang of ['de','fr']) for (const url of [booking,`${booking}?foo=bar&utm_content=home-hero#end`,audit,`${audit}?foo=bar&utm_content=home-check#end`,selfCheck,`${selfCheck}?foo=bar&utm_content=home-self-check#end`]) { const result = localizeAction(url,lang), before = new URL(url), actual = new URL(result); assert.equal(localizeAction(result,lang),result,'action idempotence'); assert.equal(actual.hash,before.hash); assert.equal(actual.searchParams.get('foo'),before.searchParams.get('foo')); assert.equal(actual.searchParams.get('utm_content'),before.searchParams.has('utm_content') ? `${before.searchParams.get('utm_content')}-${lang}` : null); const checkPath = url.startsWith(selfCheck) ? '/de' : '/de/'; assert.equal(actual.pathname,lang === 'de' ? (url.startsWith(booking) ? '/widget/bookings/30min_gespraech' : checkPath) : before.pathname); if (lang === 'de' && url.startsWith(booking)) assert.equal(actual.searchParams.get('lang'),'de'); }
+for (const url of ['https://example.com/?utm_content=hero',`${audit}other?utm_content=hero`,`${selfCheck}other?utm_content=hero`,`${booking}-other?utm_content=hero`,'/work','#main','mailto:hello@example.com']) for (const lang of langs) assert.equal(localizeAction(url,lang),url,'foreign unchanged');
 const fixture = '<input data-i18n="site.nav.menu" data-i18n-attr="aria-label" aria-label="Menu" data-i18n-ph="site.footer.currency" placeholder="Currency">'; assertEnglishCopyDrift(fixture,'fixture',copy); assert.throws(() => assertEnglishCopyDrift(fixture.replace('aria-label="Menu"','aria-label="wrong"'),'fixture',copy),/EN drift/); const dicts = {en:{},de:{},fr:{}}; await loadSiteCopy(dicts); assert.equal(dicts.de['home.h1'],copy['home.h1'].de); for (const language of ['en','de','fr']) { const collision = {en:{},de:{},fr:{}}; collision[language]['home.h1'] = 'collision'; await assert.rejects(() => loadSiteCopy(collision),/already exists/); }
 const header = await read('scripts/partials/header.html'); assert.equal(patchPartial('untouched','header',header,'index'),'untouched'); assert.throws(() => patchPartial('<!-- site-header:start -->','header',header,'index'),/unclosed/);
 for (const page of ['index','work','resources','404']) { const nodes = elements(parseHTML(patchPartial('<!-- site-header:start -->old<!-- site-header:end -->','header',header,page))); const languagePage = ['resources','404'].includes(page) ? 'index' : page; for (const lang of langs) assert.ok(nodes.some(n => n.tag === 'a' && n.attrs.hreflang === lang && n.attrs.href === route(languagePage,lang)),`${page}: alternate fallback ${lang}`); }
@@ -965,4 +1195,4 @@ function checkSitemap(source) { for (const old of ['/businesses','/insurance','/
 const sitemap = await read('sitemap.xml'); checkSitemap(sitemap);
 for (const old of ['/businesses','/insurance','/start']) { assert.throws(() => checkSitemap(`${sitemap}<loc>${origin}${old}</loc>`),/sitemap excludes/); mutations++; }
 mutations += await checkLook();
-console.log(`Site checks passed: ${pages.length} core pages in three languages; ${mutations} rejected mutations; actions, sections, copy, prices, redirects, deletion references and mobile contracts verified.`);
+console.log(`Site checks passed: ${inventory.length}-page literal inventory; ${mutations} rejected mutations; ordered action positions, EN/DE/FR footer links, two-check facts and customer-outcome promises verified.`);

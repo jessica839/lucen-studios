@@ -71,9 +71,9 @@
    "fr": "par mois"
   },
   "site.footer.tagline": {
-   "en": "Website redesign, new websites and landing pages for owner-run businesses. AI coaching and implementation.",
-   "de": "Website-Redesign, neue Websites und Landingpages für inhabergeführte Unternehmen. KI-⁠Coaching und Umsetzung.",
-   "fr": "Refonte et création de sites web et de landing pages pour les entreprises dirigées par leur propriétaire. Coaching et mise en place de l’IA."
+   "en": "Websites, customer acquisition, sales, marketing, practical AI and business systems for owner-⁠run businesses.",
+   "de": "Websites, Kundengewinnung, Vertrieb, Marketing, KI im Alltag und Systeme für inhabergeführte Unternehmen.",
+   "fr": "Sites web, acquisition de clients, vente, marketing, IA au quotidien et outils pour les entreprises dirigées par leur propriétaire."
   },
   "site.footer.calculator": {
    "en": "What manual work costs you",
@@ -146,9 +146,9 @@
    "fr": "Refonte de sites web pour les entreprises dirigées par leur propriétaire. Nous trouvons les mots justes, puis concevons et réalisons le site autour d’eux."
   },
   "home.offers.lp": {
-   "en": "One page for one offer, built to turn a click into an inquiry.",
-   "de": "Eine Seite für ein Angebot, gebaut, damit aus einem Klick eine Anfrage wird.",
-   "fr": "Une page pour une offre, conçue pour qu’un clic devienne une demande de contact."
+   "en": "One page for one offer, built to turn a click into an inquiry. If you like, with the campaign that brings people to it.",
+   "de": "Eine Seite für ein Angebot, gebaut, damit aus einem Klick eine Anfrage wird. Auf Wunsch mit der Kampagne, die Menschen auf die Seite bringt.",
+   "fr": "Une page pour une offre, conçue pour qu’un clic devienne une demande de contact. Si vous le souhaitez, avec la campagne qui y amène du monde."
   },
   "home.offers.wr": {
    "en": "Your website redesigned at a fixed price: five pages that show the quality of your work, copy included. Website, code and hosting belong to you.",
@@ -221,24 +221,9 @@
    "fr": "Voyez votre site comme vos clients et Google le voient."
   },
   "home.check.text": {
-   "en": "All it needs is your website address. First results in about a minute, the full report by email.",
-   "de": "Es braucht nur Ihre Website-Adresse. Erste Ergebnisse nach etwa einer Minute, der vollständige Bericht per E-Mail.",
-   "fr": "Il suffit de l’adresse de votre site. Premiers résultats en une minute environ, rapport complet par e-mail."
-  },
-  "home.ai.h2": {
-   "en": "When the inquiries come in, who answers them?",
-   "de": "Und wer beantwortet die Anfragen?",
-   "fr": "Et qui répond aux demandes ?"
-  },
-  "home.ai.text": {
-   "en": "You can, faster: we coach you to use AI on your own emails, quotes and reports. Or we build the follow-up and the admin behind your website.",
-   "de": "Sie selbst, nur schneller: Wir coachen Sie darin, KI für Ihre eigenen E-Mails, Offerten und Berichte zu nutzen. Oder wir bauen das Nachfassen und die Administration hinter Ihrer Website.",
-   "fr": "Vous, mais plus vite : nous vous apprenons à utiliser l’IA pour vos e-mails, vos devis et vos rapports. Ou nous mettons en place le suivi des demandes et l’administration derrière votre site."
-  },
-  "home.ai.link": {
-   "en": "AI coaching and implementation",
-   "de": "KI-⁠Coaching und Umsetzung",
-   "fr": "Coaching et mise en place de l’IA"
+   "en": "Two free checks, for when you’d like to look first and talk later.",
+   "de": "Zwei kostenlose Checks, wenn Sie sich erst einmal selbst ein Bild machen möchten.",
+   "fr": "Deux tests gratuits, pour vous faire d’abord votre propre idée."
   },
   "home.jess.h2": {
    "en": "Jess Gamper Klimmek, founder",
@@ -264,11 +249,6 @@
    "en": "A new website for an annual job-advertising service, from first idea to launch.",
    "de": "Eine neue Website für einen Anbieter von Stellenanzeigen im Jahrespaket, von der ersten Idee bis zum Livegang.",
    "fr": "Un nouveau site pour un service d’annonces d’emploi par forfait annuel, de la première idée à la mise en ligne."
-  },
-  "project.xolo.short": {
-   "en": "A bold, bilingual brand website for a Mexican-inspired energy drink.",
-   "de": "Eine markante, zweisprachige Markenwebsite für einen mexikanisch inspirierten Energydrink.",
-   "fr": "Un site de marque bilingue, au caractère affirmé, pour une boisson énergisante d’inspiration mexicaine."
   },
   "project.pst.short": {
    "en": "A German and English website for expedition diving trips.",
@@ -436,9 +416,9 @@
    "fr": "Possible en deux semaines"
   },
   "web.lp.not": {
-   "en": "Ad campaigns, extra languages",
-   "de": "Werbekampagnen, weitere Sprachen",
-   "fr": "Campagnes publicitaires, langues supplémentaires"
+   "en": "The campaign (quoted separately), extra languages",
+   "de": "Die Kampagne (separate Offerte), weitere Sprachen",
+   "fr": "La campagne (devis séparé), langues supplémentaires"
   },
   "web.wr.for": {
    "en": "An established business that has outgrown its website",
@@ -857,8 +837,8 @@
   },
   "ai.cases.lead": {
    "en": "Choose what interests you and we’ll send it to your inbox.",
-   "de": "Wählen Sie aus, was Sie interessiert, und wir schicken es Ihnen zu.",
-   "fr": "Choisissez ce qui vous intéresse, nous vous l’envoyons."
+   "de": "Wählen Sie aus, was Sie interessiert, und wir schicken es Ihnen zu. E-Mail und Fallstudien sind auf Englisch.",
+   "fr": "Choisissez ce qui vous intéresse, nous vous l’envoyons. L’e-mail et les études de cas sont en anglais."
   },
   "ai.cases.legend": {
    "en": "Which case studies would you like?",
@@ -989,16 +969,6 @@
    "en": "Tell us what eats up your team’s time.",
    "de": "Erzählen Sie uns, was Ihrem Team die Zeit raubt.",
    "fr": "Dites-nous ce qui fait perdre du temps à votre équipe."
-  },
-  "ai.nl.h2": {
-   "en": "Practical AI tips by email",
-   "de": "Praktische KI-⁠Tipps per E-Mail",
-   "fr": "Des conseils pratiques sur l’IA par e-mail"
-  },
-  "ai.nl.text": {
-   "en": "A short newsletter for people who run a business.",
-   "de": "Ein kurzer Newsletter für alle, die ein Unternehmen führen.",
-   "fr": "Une courte newsletter pour celles et ceux qui dirigent une entreprise."
   },
   "site.cta.free": {
    "en": "Free, 30 minutes, no obligation.",
@@ -1329,6 +1299,231 @@
    "en": "Tell us by email which ones you would like:",
    "de": "Schreiben Sie uns, welche Sie möchten:",
    "fr": "Écrivez-nous lesquelles vous intéressent :"
+  },
+  "home.xolo.text": {
+   "en": "A brand website in English and Spanish for a Mexican-inspired energy drink: four flavors, the story behind them and a built-in Shopify shop.",
+   "de": "Eine Markenwebsite auf Englisch und Spanisch für einen mexikanisch inspirierten Energydrink: vier Sorten, ihre Geschichte und ein eingebauter Shopify-Shop.",
+   "fr": "Un site de marque en anglais et en espagnol pour une boisson énergisante d’inspiration mexicaine : quatre saveurs, leur histoire et une boutique Shopify intégrée."
+  },
+  "home.beyond.h2": {
+   "en": "A website is where it starts.",
+   "de": "Mit der Website fängt es an.",
+   "fr": "Le site n’est que le début."
+  },
+  "home.beyond.text": {
+   "en": "Customers still have to find you, get an answer and come back. We help with that part too.",
+   "de": "Ihre Kundschaft muss Sie auch finden, eine Antwort bekommen und wiederkommen. Auch dabei helfen wir.",
+   "fr": "Encore faut-il que votre clientèle vous trouve, obtienne une réponse et revienne. Nous vous aidons aussi pour cela."
+  },
+  "home.beyond.acq": {
+   "en": "Customer acquisition",
+   "de": "Kundengewinnung",
+   "fr": "Acquisition de clients"
+  },
+  "home.beyond.acq.text": {
+   "en": "Who should hear about you, and where. We work out the audience and the offer, then build the landing page and the campaign around them.",
+   "de": "Wer soll von Ihnen erfahren, und wo? Wir klären Zielgruppe und Angebot und bauen Landingpage und Kampagne dazu.",
+   "fr": "Qui doit entendre parler de vous, et où ? Nous précisons le public et l’offre, puis construisons la landing page et la campagne."
+  },
+  "home.beyond.mkt": {
+   "en": "Marketing",
+   "de": "Marketing",
+   "fr": "Marketing"
+  },
+  "home.beyond.mkt.text": {
+   "en": "What you say after the launch, and how often. We look after the ongoing marketing for Planet Scuba Travel and support XOLO with theirs.",
+   "de": "Was Sie nach dem Livegang sagen, und wie oft. Für Planet Scuba Travel betreuen wir das laufende Marketing, XOLO unterstützen wir bei ihrem.",
+   "fr": "Ce que vous dites après la mise en ligne, et à quel rythme. Nous nous occupons du marketing de Planet Scuba Travel et accompagnons XOLO dans le sien."
+  },
+  "home.beyond.sales": {
+   "en": "Sales",
+   "de": "Vertrieb",
+   "fr": "Vente"
+  },
+  "home.beyond.sales.text": {
+   "en": "What happens to an inquiry: who answers, how fast, and who follows up. Jess has sold software and answered the inquiries herself.",
+   "de": "Was mit einer Anfrage passiert: wer antwortet, wie schnell, und wer nachfasst. Jess hat selbst Software verkauft und Anfragen beantwortet.",
+   "fr": "Ce que devient une demande : qui répond, en combien de temps, et qui relance. Jess a elle-même vendu des logiciels et répondu aux demandes."
+  },
+  "home.beyond.ai": {
+   "en": "Practical AI",
+   "de": "KI im Alltag",
+   "fr": "IA au quotidien"
+  },
+  "home.beyond.ai.text": {
+   "en": "On your own emails, quotes and reports. You learn it in coaching, or we build it into the way you work.",
+   "de": "Für Ihre eigenen E-Mails, Offerten und Berichte. Sie lernen es im Coaching, oder wir bauen es in Ihre Abläufe ein.",
+   "fr": "Pour vos propres e-mails, devis et rapports. Vous l’apprenez en coaching, ou nous l’intégrons à votre façon de travailler."
+  },
+  "home.beyond.sys": {
+   "en": "Business systems",
+   "de": "Systeme und Abläufe",
+   "fr": "Outils et processus"
+  },
+  "home.beyond.sys.text": {
+   "en": "Bookings, customer data and admin that work together, in your own accounts.",
+   "de": "Buchungen, Kundendaten und Administration, die zusammenspielen, in Ihren eigenen Konten.",
+   "fr": "Réservations, données clients et administration qui fonctionnent ensemble, dans vos propres comptes."
+  },
+  "check.need": {
+   "en": "You need",
+   "de": "Sie brauchen",
+   "fr": "Il vous faut"
+  },
+  "check.time": {
+   "en": "It takes",
+   "de": "Es dauert",
+   "fr": "Durée"
+  },
+  "check.get": {
+   "en": "You get",
+   "de": "Sie erhalten",
+   "fr": "Vous obtenez"
+  },
+  "check.self.h3": {
+   "en": "Website Self-Check",
+   "de": "Website-Selbstcheck",
+   "fr": "Autodiagnostic de votre site"
+  },
+  "check.self.text": {
+   "en": "Is your website doing its job, and does it show how good your business is? Seven questions help you find out. You answer them yourself; nothing is scanned.",
+   "de": "Macht Ihre Website ihre Arbeit, und zeigt sie, wie gut Ihr Unternehmen ist? Sieben Fragen helfen Ihnen, das herauszufinden. Sie antworten selbst, gescannt wird nichts.",
+   "fr": "Votre site fait-il son travail, et montre-t-il la qualité de votre entreprise ? Sept questions vous aident à le savoir. C’est vous qui répondez, rien n’est analysé automatiquement."
+  },
+  "check.self.need": {
+   "en": "Only your own answers",
+   "de": "Nur Ihre eigenen Antworten",
+   "fr": "Seulement vos réponses"
+  },
+  "check.self.time": {
+   "en": "About three minutes",
+   "de": "Etwa drei Minuten",
+   "fr": "Environ trois minutes"
+  },
+  "check.self.get": {
+   "en": "Your result on screen. For your three priorities in order, we ask for your first name and email.",
+   "de": "Ihr Ergebnis auf dem Bildschirm. Für Ihre drei Prioritäten in der richtigen Reihenfolge fragen wir nach Vorname und E-Mail.",
+   "fr": "Votre résultat à l’écran. Pour vos trois priorités dans l’ordre, nous vous demandons votre prénom et votre e-mail."
+  },
+  "check.self.cta": {
+   "en": "Start the Self-Check",
+   "de": "Selbstcheck starten",
+   "fr": "Commencer l’autodiagnostic"
+  },
+  "check.site.h3": {
+   "en": "Website and AI check",
+   "de": "Website- und KI-Check",
+   "fr": "Test du site web et de l’IA"
+  },
+  "check.site.text": {
+   "en": "Enter your address and we test your public pages from two angles.",
+   "de": "Sie geben Ihre Adresse ein, und wir prüfen Ihre Website aus zwei Blickwinkeln.",
+   "fr": "Vous saisissez votre adresse, et nous testons votre site sous deux angles."
+  },
+  "check.net.h4": {
+   "en": "What the Internet Sees",
+   "de": "Was das Internet sieht",
+   "fr": "Ce que voit Internet"
+  },
+  "check.net.text": {
+   "en": "Speed, ease of use and the basics that help people find you, measured with Google’s own tests on phone and computer.",
+   "de": "Tempo, Bedienbarkeit und die Grundlagen, damit man Sie findet, gemessen mit den Tests von Google auf Handy und Computer.",
+   "fr": "Vitesse, facilité d’utilisation et bases du référencement, mesurées avec les tests de Google sur mobile et ordinateur."
+  },
+  "check.ai.h4": {
+   "en": "What AI Sees",
+   "de": "Was die KI sieht",
+   "fr": "Ce que voit l’IA"
+  },
+  "check.ai.text": {
+   "en": "Whether AI assistants can read your pages and tell who you are, what you offer and where. It doesn’t predict whether they will recommend you.",
+   "de": "Ob KI-Assistenten Ihre Seiten lesen können und erkennen, wer Sie sind, was Sie anbieten und wo. Ob sie Sie empfehlen, sagt der Check nicht voraus.",
+   "fr": "Si les assistants IA peuvent lire vos pages et comprendre qui vous êtes, ce que vous proposez et où. Le test ne prédit pas s’ils vous recommanderont."
+  },
+  "check.site.need": {
+   "en": "Your website address",
+   "de": "Ihre Website-Adresse",
+   "fr": "L’adresse de votre site"
+  },
+  "check.site.time": {
+   "en": "First results in about a minute",
+   "de": "Erste Ergebnisse nach etwa einer Minute",
+   "fr": "Premiers résultats en une minute environ"
+  },
+  "check.site.get": {
+   "en": "The main findings on screen and, if you like, a private link to the full report by email.",
+   "de": "Die wichtigsten Befunde auf dem Bildschirm und auf Wunsch per E-Mail einen privaten Link zum vollständigen Bericht.",
+   "fr": "Les principaux constats à l’écran et, si vous le souhaitez, un lien privé vers le rapport complet par e-mail."
+  },
+  "web.camp.h2": {
+   "en": "A landing page needs visitors.",
+   "de": "Eine Landingpage braucht Besucher.",
+   "fr": "Une landing page a besoin de visiteurs."
+  },
+  "web.camp.text": {
+   "en": "If you like, we plan the campaign along with it: one offer, the people it is meant for, and the same message in the ad and on the page.",
+   "de": "Auf Wunsch planen wir die Kampagne gleich mit: ein Angebot, die Menschen, für die es gedacht ist, und dieselbe Botschaft in der Anzeige und auf der Seite.",
+   "fr": "Si vous le souhaitez, nous préparons la campagne en même temps : une offre, les personnes à qui elle s’adresse et le même message dans l’annonce et sur la page."
+  },
+  "web.camp.for": {
+   "en": "Promoting one service, or finding customers for something new",
+   "de": "Eine Dienstleistung, die mehr Menschen kennen sollen, oder Kundschaft für etwas Neues",
+   "fr": "Faire connaître un service ou trouver des clients pour une nouveauté"
+  },
+  "web.camp.price.dt": {
+   "en": "Price",
+   "de": "Preis",
+   "fr": "Prix"
+  },
+  "web.camp.price": {
+   "en": "A separate quote after the call",
+   "de": "Separate Offerte nach dem Gespräch",
+   "fr": "Devis séparé après l’appel"
+  },
+  "web.camp.budget.dt": {
+   "en": "Ad budget",
+   "de": "Werbebudget",
+   "fr": "Budget publicitaire"
+  },
+  "web.camp.budget": {
+   "en": "You set it and pay the platform directly.",
+   "de": "Sie legen es fest und zahlen direkt an die Plattform.",
+   "fr": "Vous le fixez et le payez directement à la plateforme."
+  },
+  "web.camp.no.dt": {
+   "en": "Good to know",
+   "de": "Gut zu wissen",
+   "fr": "À savoir"
+  },
+  "web.camp.no": {
+   "en": "We can’t guarantee a number of inquiries. We agree beforehand what we measure.",
+   "de": "Eine bestimmte Zahl an Anfragen können wir nicht garantieren. Was wir messen, vereinbaren wir vorher.",
+   "fr": "Nous ne pouvons pas garantir un nombre de demandes. Nous convenons au préalable de ce que nous mesurons."
+  },
+  "site.nav.notes": {
+   "en": "Notes",
+   "de": "Notes",
+   "fr": "Notes (EN)"
+  },
+  "img.pst.wide": {
+   "en": "/assets/img/site/planet-scuba-travel-long-en-1600.webp",
+   "de": "/assets/img/site/planet-scuba-travel-long-1600.webp",
+   "fr": "/assets/img/site/planet-scuba-travel-long-en-1600.webp"
+  },
+  "img.pst.small": {
+   "en": "/assets/img/site/planet-scuba-travel-long-en-900.webp",
+   "de": "/assets/img/site/planet-scuba-travel-long-900.webp",
+   "fr": "/assets/img/site/planet-scuba-travel-long-en-900.webp"
+  },
+  "img.pst.phone": {
+   "en": "/assets/img/site/planet-scuba-travel-phone-en-520.webp",
+   "de": "/assets/img/site/planet-scuba-travel-phone-520.webp",
+   "fr": "/assets/img/site/planet-scuba-travel-phone-en-520.webp"
+  },
+  "img.psm.phone": {
+   "en": "/assets/img/site/planet-scuba-mexico-phone-en-520.webp",
+   "de": "/assets/img/site/planet-scuba-mexico-phone-520.webp",
+   "fr": "/assets/img/site/planet-scuba-mexico-phone-en-520.webp"
   }
  }
 }

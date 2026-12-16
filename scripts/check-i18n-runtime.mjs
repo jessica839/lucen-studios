@@ -186,7 +186,7 @@ console.log('i18n runtime checks passed: static content, alternate navigation, E
 // Execute the site's interaction code with measured rectangles and changed-only
 // observer batches. No DOM library or network is needed for these regressions.
 function runSite({ scenes = false, legacyMql = false, source } = {}) {
-  const listeners = {}, windowListeners = {}, observers = [], mutations = [], scrolls = [], requests = [];
+  const listeners = {}, windowListeners = {}, observers = [], mutations = [], scrolls = [], requests = [], tracked = [];
   const ids = new Map();
   let document;
   class Node {
@@ -205,7 +205,7 @@ function runSite({ scenes = false, legacyMql = false, source } = {}) {
     addEventListener(name, fn) { this.listeners[name] = fn; }
     contains(node) { return node === this || this.children.some(child => child.contains(node)); }
     focus() { document.activeElement = this; }
-    closest(selector) { return selector === 'fieldset' ? this.fieldset : selector === 'a[href]' ? this.link : selector === '.site-build' ? this.build : null; }
+    closest(selector) { return selector === 'fieldset' ? this.fieldset : selector === 'a[href]' ? this.link : selector === '.site-build, .site-xolo' ? (this.build ?? this.xolo) : selector === '.site-build' ? this.build : selector === '.site-xolo' ? this.xolo : null; }
     matches(selector) { return selector === ':focus-visible' && Boolean(this.focusVisible); }
     querySelector(selector) { return selector === 'legend' ? this.legend : null; }
   }
@@ -252,9 +252,10 @@ function runSite({ scenes = false, legacyMql = false, source } = {}) {
     MutationObserver: class { constructor(fn) { mutations.push(fn); } observe() {} },
     requestAnimationFrame: fn => fn(), matchMedia: window.matchMedia, CSS: { supports: () => false }, innerHeight: window.innerHeight,
     addEventListener: window.addEventListener,
-    fetch: (url, options) => new Promise(resolve => requests.push({ url, options, resolve }))
+    fetch: (url, options) => new Promise(resolve => requests.push({ url, options, resolve })),
+    GK_event: (...args) => tracked.push(args)
   });
-  return { document, window, listeners, windowListeners, observers, mutations, scrolls, requests, ids, Node, hero, first, second, closeButton, close, bar, details, form, submit, fieldset, cases, contact, fallback, firstName, email, enabledAfterHandler };
+  return { document, window, listeners, windowListeners, observers, mutations, scrolls, requests, tracked, ids, Node, hero, first, second, closeButton, close, bar, details, form, submit, fieldset, cases, contact, fallback, firstName, email, enabledAfterHandler };
 }
 {
   const state = runSite();
@@ -327,6 +328,39 @@ function runSite({ scenes = false, legacyMql = false, source } = {}) {
   assert.equal(state.scrolls.at(-1)[0].top, 2400, 'Keyboard focus reaches the end of a build scene');
   const before = state.scrolls.length; link.focusVisible = false; state.listeners.focusin({ target: link });
   assert.equal(state.scrolls.length, before, 'A mouse click does not force the build scene to its end');
+  const xolo = new state.Node('xolo', 0, 2800), xoloLink = new state.Node('xolo-link');
+  xoloLink.xolo = xolo; xoloLink.focusVisible = true;
+  state.listeners.focusin({ target: xoloLink });
+  assert.equal(state.scrolls.at(-1)[0].top, 2400, 'Keyboard focus reaches the end of the XOLO scene');
+  const xoloBefore = state.scrolls.length; xoloLink.focusVisible = false; state.listeners.focusin({ target: xoloLink });
+  assert.equal(state.scrolls.length, xoloBefore, 'A tap on the XOLO caption does not force scrolling');
+}
+{
+  const state = runSite();
+  const self = new state.Node('self-check-link'); self.href = 'https://check.gamperklimmek.com/de?utm_content=home-self-check-de'; self.link = self;
+  const audit = new state.Node('audit-link'); audit.href = 'https://audit.gamperklimmek.com/de/?utm_content=home-check-de'; audit.link = audit;
+  state.listeners.click({ target: self });
+  assert.deepEqual(JSON.parse(JSON.stringify(state.tracked)), [['self_check_clicked', { location: 'home-self-check-de' }]], 'Self-check click emits exactly one self_check_clicked event with its utm location');
+  state.listeners.click({ target: audit });
+  assert.deepEqual(JSON.parse(JSON.stringify(state.tracked)), [
+    ['self_check_clicked', { location: 'home-self-check-de' }],
+    ['ai_check_clicked', { location: 'home-check-de' }]
+  ], 'Website check keeps exactly one ai_check_clicked event with its utm location');
+}
+function checkSelfCheckTracking(source) {
+  const state = runSite({ source });
+  const link = new state.Node('self-check-link'); link.href = 'https://check.gamperklimmek.com/?utm_content=home-self-check'; link.link = link;
+  state.listeners.click({ target: link });
+  assert.deepEqual(JSON.parse(JSON.stringify(state.tracked)), [['self_check_clicked', { location: 'home-self-check' }]], 'Self-check click emits exactly one self_check_clicked event');
+}
+function checkXoloFocus(source) {
+  const state = runSite({ scenes: true, source }), xolo = new state.Node('xolo', 0, 2800), link = new state.Node('xolo-link');
+  link.xolo = xolo; link.focusVisible = true; state.window.scrollY = 400;
+  state.listeners.focusin({ target: link });
+  assert.equal(state.scrolls.length, 1, 'Keyboard focus reaches the end of the XOLO scene');
+  assert.equal(state.scrolls.at(-1)[0].top, 2400, 'Keyboard focus reaches the end of the XOLO scene');
+  const before = state.scrolls.length; link.focusVisible = false; state.listeners.focusin({ target: link });
+  assert.equal(state.scrolls.length, before, 'A tap on the XOLO caption does not force scrolling');
 }
 function checkFocusModality(source) {
   const state = runSite({ source });
@@ -363,7 +397,7 @@ function runMotion({ timelines = false, motion = true, io = true, editTop = 1000
     addEventListener: (type, fn) => { documentListeners[type] = fn; },
     documentElement: { classList: { toggle: (name, on) => on ? classes.add(name) : classes.delete(name), add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name) } },
     querySelector: selector => selector === '[data-scene]' ? pin : null,
-    querySelectorAll: selector => selector === 'main > section' ? sections : selector === '[data-scene]' ? [pin, pass] : selector === '.site-edit' ? [edit] : selector === '.site-build img' ? images : []
+    querySelectorAll: selector => selector === 'main > section' ? sections : selector === '[data-scene]' ? [pin, pass] : selector === '.site-edit' ? [edit] : selector === '.site-build img, .site-xolo img' ? images : []
   };
   const window = io ? { IntersectionObserver: Observer } : {};
   class ResizeObserver {
@@ -570,7 +604,7 @@ function checkSectionResize(source) {
 checkSectionResize();
 assert.equal(runMotion({ timelines: true }).resizeObservers.length, 0, 'Native timelines never construct a ResizeObserver');
 assert.ok(runMotion({ resizeObserver: false }).classes.has('scenes'), 'Fallback scenes remain usable without ResizeObserver');
-console.log('Site interaction runtime checks passed: fragments, phone bar, form enhancement, pen, scenes, search anchors and section resize');
+console.log('Site interaction runtime checks passed: self-check/audit tracking, XOLO keyboard reveal, fragments, phone bar, form enhancement, pen, scenes, search anchors and section resize');
 
 function runConsent(saved = null, { loading = false, refuseWrites = false, refuseStorage = false, throwStorage = false, name = '', source = consentSource } = {}) {
   const timers = new Map(), events = [], listeners = {}, storage = new Map(saved ? [['gk_cookie_consent', saved]] : []);
@@ -823,8 +857,10 @@ function rejectRuntimeMutation(source, needle, replacement, check, pattern, name
   rejectRuntimeMutation(siteSource, 'opacity < .9', 'opacity === 0', checkFoundVisibility, /opacity \.5 reveals/, 'Rev 3 break 7');
   rejectRuntimeMutation(siteSource, "addEventListener('beforeprint', () => { printing = true; setScenes(); });", '', checkPrintScenes, /beforeprint/, 'Rev 3 break 10');
   rejectRuntimeMutation(siteSource, 'const wanted = scenesWanted.matches && !printing;', 'const wanted = scenesWanted.matches;', checkPrintScenes, /beforeprint removes scenes/, 'Rev 3 break 24');
+  rejectRuntimeMutation(siteSource, "'self_check_clicked'", "'self_check_renamed'", checkSelfCheckTracking, /self_check_clicked/, 'Rev 2 self-check event break');
+  rejectRuntimeMutation(siteSource, ".site-build, .site-xolo", '.site-build', checkXoloFocus, /XOLO scene/, 'Rev 2 XOLO keyboard reveal break');
   rejectRuntimeMutation(consentSource, 'event.key === null', 'false', checkClearedConsent, /Storage cleared in another tab reloads/, 'Rev 2 break 5');
   rejectRuntimeMutation(consentSource, 'if (event.persisted)', "if (event.persisted && getConsent() === 'denied')", checkRestoredConsent, /restored activated page reloads/, 'Rev 2 break 6');
 }
 console.log('Cookie runtime checks passed: consent activation, withdrawal, storage refusal, storage clear and restored-page reloads');
-console.log('Rev 2/3 runtime mutation checks passed: breaks 1, 2, 4–7, 10 and 24 rejected');
+console.log('Rev 2/3 runtime mutation checks passed: self-check event and XOLO focus breaks plus 1, 2, 4–7, 10 and 24 rejected');

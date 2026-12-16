@@ -4,7 +4,7 @@
   const header = document.querySelector('.site-header');
   const menu = document.querySelector('.site-menu');
   const toggle = document.querySelector('.site-menu-toggle');
-  const desktop = window.matchMedia('(min-width: 960px)');
+  const desktop = window.matchMedia('(min-width: 1100px)');
   const phone = window.matchMedia('(max-width: 719px)');
   const bar = document.querySelector('.site-bar');
   const heroButton = document.querySelector('.site-hero .site-button');
@@ -117,6 +117,7 @@
     if (typeof GK_event === 'function') {
       const location = url.searchParams.get('utm_content');
       if (url.hostname === 'link.gamperklimmek.com') GK_event('booking_cta_clicked', { location });
+      else if (url.hostname === 'check.gamperklimmek.com') GK_event('self_check_clicked', { location });
       else if (url.hostname === 'audit.gamperklimmek.com') GK_event('ai_check_clicked', { location });
     }
     if (menuOpen && menu.contains(link)) setMenu(false, true);
@@ -181,7 +182,7 @@
     if (!(focused instanceof Element)) return;
     // A tap focuses too: moving the page between press and release would lose the tap.
     if (!focused.matches(':focus-visible')) return;
-    const build = document.documentElement.classList.contains('scenes') && focused.closest('.site-build');
+    const build = document.documentElement.classList.contains('scenes') && focused.closest('.site-build, .site-xolo');
     if (build) window.scrollTo({ top: build.getBoundingClientRect().bottom + window.scrollY - window.innerHeight, behavior: 'instant' });
     const overlays = [
       bar?.classList.contains('site-bar-visible') ? bar : null,
@@ -421,8 +422,8 @@
       // Search scrolls first; the scene follows two frames later.
       requestAnimationFrame(() => requestAnimationFrame(showFound));
     });
-    // The building scene needs its layers before it is reached; Safari loads lazy images late.
-    addEventListener('scroll', () => { for (const image of document.querySelectorAll('.site-build img')) image.loading = 'eager'; }, { once: true, passive: true });
+    // The pinned showcases need their layers before they are reached; Safari loads lazy images late.
+    addEventListener('scroll', () => { for (const image of document.querySelectorAll('.site-build img, .site-xolo img')) image.loading = 'eager'; }, { once: true, passive: true });
   }
 
   const edits = scenesWanted.matches ? [...document.querySelectorAll('.site-edit')] : [];
