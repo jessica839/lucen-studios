@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Dependency-free static translations, shared partials and deterministic asset versions. */
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, unlink } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -12,9 +12,18 @@ const RAW = new Set(['script', 'style']);
 export const BLOCK_START = '<!-- static-language-alternates:start -->';
 export const BLOCK_END = '<!-- static-language-alternates:end -->';
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', ndash: '–', mdash: '—', hellip: '…', copy: '©', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', rarr: '→' };
+// Named accents and sentence separators must decode like their numeric forms.
+Object.assign(entities, {
+  Auml: 'Ä', auml: 'ä', Ouml: 'Ö', ouml: 'ö', Uuml: 'Ü', uuml: 'ü',
+  Eacute: 'É', eacute: 'é', Egrave: 'È', egrave: 'è',
+  period: '.', excl: '!', quest: '?', Tab: '\t', NewLine: '\n',
+  NonBreakingSpace: '\u00a0', ensp: '\u2002', emsp: '\u2003', emsp13: '\u2004', emsp14: '\u2005',
+  numsp: '\u2007', puncsp: '\u2008', thinsp: '\u2009', ThinSpace: '\u2009',
+  hairsp: '\u200a', VeryThinSpace: '\u200a', MediumSpace: '\u205f', ThickSpace: '\u205f\u200a'
+});
 export function decode(value) {
-  return value.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, entity) => {
-    if (entity[0] !== '#') return entities[entity.toLowerCase()] ?? whole;
+  return value.replace(/&(#x[\da-f]+|#\d+|[a-z][a-z\d]*);/gi, (whole, entity) => {
+    if (entity[0] !== '#') return entities[entity] ?? entities[entity.toLowerCase()] ?? whole;
     const n = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
     return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '\ufffd';
   });
@@ -138,13 +147,13 @@ function textContent(node) {
 export function pagePath(page, lang) {
   return lang === 'en' ? (page === 'index' ? '/' : `/${page}`) : `/${lang}${page === 'index' ? '' : `/${page}`}`;
 }
-function routePath(page, lang, noteRoutes = []) {
+function routePath(page, lang) {
   if (typeof page === 'object') return lang === 'fr' ? '/fr' : page[lang] ?? page.en;
   return pagePath(page, lang);
 }
 export function alternates(page, origin, noteRoutes = []) {
   const languages = typeof page === 'object' ? ['en', 'de', 'x-default'] : ['en', 'de', 'fr', 'x-default'];
-  return [BLOCK_START, ...languages.map(lang => `  <link rel="alternate" hreflang="${lang}" href="${origin}${routePath(page, lang === 'x-default' ? 'en' : lang, noteRoutes)}">`), `  ${BLOCK_END}`].join('\n');
+  return [BLOCK_START, ...languages.map(lang => `  <link rel="alternate" hreflang="${lang}" href="${origin}${routePath(page, lang === 'x-default' ? 'en' : lang)}">`), `  ${BLOCK_END}`].join('\n');
 }
 export function patchAlternates(html, page, origin, noteRoutes = []) {
   const block = alternates(page, origin, noteRoutes);
@@ -164,7 +173,7 @@ export function patchPartial(html, name, partial, page, noteRoutes = []) {
   const last = html.indexOf(end, first + start.length);
   if (last < 0) throw new Error(`${page}.html: unclosed site-${name} partial marker`);
   const isNotes = typeof page === 'object';
-  const languagePath = lang => isNotes ? routePath(page, lang, noteRoutes) : ['resources', '404'].includes(page) ? pagePath('index', lang) : pagePath(page, lang);
+  const languagePath = lang => isNotes ? routePath(page, lang) : ['resources', '404'].includes(page) ? pagePath('index', lang) : pagePath(page, lang);
   const replacements = {
     label: isNotes ? (page.en === '/notes' ? 'notes' : 'notes-article') : page === 'index' ? 'home' : page,
     en: languagePath('en'), de: languagePath('de'), fr: languagePath('fr')
@@ -178,7 +187,7 @@ export function patchPartial(html, name, partial, page, noteRoutes = []) {
 function setPartialAriaCurrent(html, lang, page, noteRoutes = []) {
   const start = html.indexOf('<!-- site-header:start -->'), end = html.indexOf('<!-- site-header:end -->');
   if (start < 0 || end < start) return html;
-  const currentPath = routePath(page, lang, noteRoutes);
+  const currentPath = routePath(page, lang);
   const header = html.slice(start, end).replace(/<a\b[^>]*>/gi, tag => {
     const href = /\bhref\s*=\s*(["'])(.*?)\1/i.exec(tag)?.[2];
     const hreflang = /\bhreflang\s*=\s*(["'])(.*?)\1/i.exec(tag)?.[2];
@@ -197,7 +206,7 @@ export function setLocalizedPartialAriaCurrent(tree, lang, page, noteRoutes = []
       const a = node.attrs;
       if (a.hreflang) {
         if (a.hreflang === lang) a['aria-current'] = 'true'; else delete a['aria-current'];
-      } else if ((typeof page === 'object' ? page.en === '/notes' : page !== 'index') && a.href === routePath(page, lang, noteRoutes)) a['aria-current'] = 'page';
+      } else if ((typeof page === 'object' ? page.en === '/notes' : page !== 'index') && a.href === routePath(page, lang)) a['aria-current'] = 'page';
     }
     for (const child of node.children ?? []) visit(child, header);
   }
@@ -471,7 +480,7 @@ export function sitemapXML(original, meta, noteRoutes = []) {
   for (const route of noteRoutes) {
     const old = originalEntries.find(entry => /<loc>([^<]+)<\/loc>/.exec(entry)?.[1] === meta.origin + route.en) ?? '';
     const extras = ['lastmod', 'changefreq', 'priority'].map(tag => old.match(new RegExp(`<${tag}>[^<]*</${tag}>`))?.[0]).filter(Boolean);
-    const links = ['en', 'de', 'x-default'].map(lang => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${meta.origin}${routePath(route, lang === 'x-default' ? 'en' : lang, noteRoutes)}" />`).join('\n');
+    const links = ['en', 'de', 'x-default'].map(lang => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${meta.origin}${routePath(route, lang === 'x-default' ? 'en' : lang)}" />`).join('\n');
     for (const lang of ['en', 'de']) entries.push(`  <url>\n    <loc>${meta.origin}${route[lang]}</loc>\n${extras.map(value => `    ${value}\n`).join('')}${links}\n  </url>`);
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>\n`;
@@ -536,7 +545,7 @@ export async function build() {
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, content);
   }
-  for (const target of noteResult.remove) await import('node:fs/promises').then(({ unlink }) => unlink(target));
+  for (const target of noteResult.remove) await unlink(target);
   console.log(`build:lang OK — ${Object.keys(meta.pages).length} source pages and ${Object.keys(meta.pages).length * 2} static DE/FR pages; sitemap updated.`);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

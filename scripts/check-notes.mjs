@@ -27,6 +27,7 @@ const all = node => [node, ...(node.children ?? []).flatMap(all)];
 const nodes = html => all(parseHTML(html)).filter(node => node.type === 'element');
 const text = node => node.value === undefined ? (node.children ?? []).map(text).join('') : decode(node.value);
 const cls = (node, name) => (node.attrs.class ?? '').split(/\s+/).includes(name);
+const elementChildren = node => (node.children ?? []).filter(child => child.type === 'element');
 let passed = 0;
 const ok = name => { passed++; console.log(`✓ ${name}`); };
 const enArticle = 'notes/five-minute-website-check-before-january.html';
@@ -126,11 +127,63 @@ const newerOutput = await render(two, { bodies: twoBodies });
 assert.ok(newerOutput.outputs.get('notes.html').indexOf('href="/notes/newer-en"') < newerOutput.outputs.get('notes.html').indexOf('href="/notes/five-minute-website-check-before-january"'));
 assert.ok(newerOutput.outputs.get('notes/newer-en.html').includes('2 January 2027'));
 assert.equal(nodes(newerOutput.outputs.get('notes.html')).filter(node => cls(node, 'site-note-first')).length, 1);
-assert.equal(nodes(newerOutput.outputs.get('notes.html')).filter(node => cls(node, 'site-note-item')).length, 1);
+assert.equal(nodes(newerOutput.outputs.get('notes.html')).filter(node => cls(node, 'site-note-row')).length, 1);
 two.articles[1].date = '2026-12-17';
 const tied = await render(two, { bodies: twoBodies });
 assert.ok(tied.outputs.get('notes.html').indexOf('href="/notes/five-minute-website-check-before-january"') < tied.outputs.get('notes.html').indexOf('href="/notes/newer-en"'));
 ok('two articles sort newest first, preserve file order on ties and keep one feature');
+
+const three = clone(notes);
+for (const [id, date] of [['later-one', '2026-12-16'], ['later-two', '2026-12-15']]) {
+  const article = clone(three.articles[0]);
+  article.id = id; article.date = date; article.en.slug = `${id}-en`; article.de.slug = `${id}-de`;
+  three.articles.push(article);
+}
+const threeBodies = new Map(bodies);
+for (const id of ['later-one', 'later-two']) for (const lang of ['en', 'de']) threeBodies.set(`${id}.${lang}`, bodies.get(`five-minute-check.${lang}`));
+function validateNoteRows(html, file) {
+  const rows = nodes(html).filter(node => node.tag === 'article' && cls(node, 'site-note-row'));
+  assert.equal(rows.length, 2, `${file}: two later article rows`);
+  for (const [index, row] of rows.entries()) {
+    const contents = all(row).filter(node => node.type === 'element');
+    assert.equal(contents.filter(node => node.tag === 'a').length, 1, `${file}: row has one link`);
+    const link = contents.find(node => node.tag === 'a');
+    assert.equal(link.attrs.href, `/${file.startsWith('de/') ? 'de/' : ''}notes/later-${index ? 'two' : 'one'}-${file.startsWith('de/') ? 'de' : 'en'}`, `${file}: row article destination`);
+    assert.equal(contents.filter(node => node.tag === 'h2').length, 1, `${file}: row has heading`);
+    assert.equal(contents.filter(node => node.tag === 'time').length, 1, `${file}: row has date`);
+    const date = contents.find(node => node.tag === 'time');
+    assert.equal(date.attrs.datetime, `2026-12-${16 - index}`, `${file}: row date value`);
+    assert.ok(text(date).trim(), `${file}: row date visible`);
+    assert.ok(contents.some(node => cls(node, 'site-note-meta') && /\b[1-9]\d* (?:min read|Min\. Lesezeit)/.test(text(node))), `${file}: row has reading time`);
+    for (const part of contents.filter(node => ['h2', 'time', 'img'].includes(node.tag))) assert.ok(all(link).includes(part), `${file}: row content inside its link`);
+    const pictures = contents.filter(node => node.tag === 'img');
+    assert.equal(pictures.length, 1, `${file}: row has one picture`);
+    assert.equal(pictures[0].attrs.loading, 'lazy', `${file}: row picture lazy`);
+    assert.equal(pictures[0].attrs.alt, '', `${file}: row picture decorative`);
+  }
+}
+const threeOutput = await render(three, { bodies: threeBodies });
+for (const file of ['notes.html', 'de/notes.html']) validateNoteRows(threeOutput.outputs.get(file), file);
+assert.throws(() => validateNoteRows(threeOutput.outputs.get('notes.html').replace(/(<article class="site-note-row">[\s\S]*?)<time\b[^>]*>[\s\S]*?<\/time>/, '$1'), 'notes.html'), /date/);
+const signupThree = clone(three); signupThree.signup = true;
+const signupThreeOutput = await render(signupThree, { bodies: threeBodies });
+for (const [file, html] of signupThreeOutput.outputs) {
+  const signupSection = nodes(html).find(node => node.tag === 'section' && cls(node, 'site-note-signup'));
+  assert.ok(signupSection, `${file}: Notes signup`);
+  const layout = elementChildren(signupSection).find(node => cls(node, 'site-faq'));
+  assert.ok(layout, `${file}: Notes signup uses two-column layout`);
+  assert.equal(elementChildren(layout).filter(node => node.tag === 'div').length, 2, `${file}: Notes signup has two columns`);
+}
+const css = (await read('site.css')).replace(/\/\*[\s\S]*?\*\//g, ''), builder = await read('scripts/build-notes.mjs');
+const selectors = [...css.matchAll(/([^{}]+)\{[^{}]*\}/g)].map(match => match[1]).join('\n');
+for (const name of new Set([...builder.matchAll(/\bsite-note-[a-z-]+\b/g)].map(match => match[0]))) {
+  assert.match(selectors, new RegExp(`\\.${name}(?![\\w-])`), `site.css has a rule for ${name}`);
+}
+assert.match(css, /body\.site \.site-faq \{ display: grid; grid-template-columns: minmax\(0, 4fr\) minmax\(0, 8fr\);/, 'signup layout has two grid columns');
+assert.match(css, /body\.site \.site-note-row a \{ display: grid; grid-template-columns: minmax\(0, 5fr\) minmax\(0, 7fr\);/, 'later article row has picture and text columns');
+assert.match(css, /body\.site \.site-note-row img \{[^{}]*aspect-ratio: 3\/2;/, 'later article picture is 3:2');
+assert.match(css, /@media \(max-width: 719px\) \{ body\.site \.site-note-row a \{ grid-template-columns: 1fr;/, 'later article rows stack below 720px');
+ok('three-article rows, signup columns and Notes CSS contracts reject missing dates');
 
 for (const [field, value] of [['date', '2026-02-30'], ['date', 'no-date'], ['date', ''], ['date', undefined], ['id', ''], ['author', ''], ['image', '']]) {
   const data = clone(notes); data.articles[0][field] = value;

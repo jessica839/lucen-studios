@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import { parseHTML, serialize, rewriteURL, rewriteSrcset, rewriteCSS, patchAlternates, translateTree, localizeAction } from './build-lang-pages.mjs';
+import { parseHTML, serialize, decode, rewriteURL, rewriteSrcset, rewriteCSS, patchAlternates, translateTree, localizeAction } from './build-lang-pages.mjs';
+
+assert.equal(decode('r&eacute;servations, client&egrave;le, Verk&auml;ufe, &Uuml; &Ouml; &Eacute;'), 'réservations, clientèle, Verkäufe, Ü Ö É', 'named accents retain their letters and case');
+assert.equal(decode('one&period;two&excl;three&quest;four&#46;five&#x21;'), 'one.two!three?four.five!', 'named and numeric sentence punctuation');
+assert.equal(decode('a&Tab;b&NewLine;c&emsp13;d'), 'a\tb\nc\u2004d', 'named whitespace including digit-bearing names');
 
 const fragment = '<!-- <p data-i18n="missing">ignore > this</p> --><div title="a > b &amp; &quot;c&quot;"><input placeholder="a > b"><img src="x.png"><br><span>visible</span><script>if (x < 3) text = "<p>not markup</p>";</script><style>/* <b> */ p::after { content: ">"; }</style></div>';
 const parsed = parseHTML(fragment);

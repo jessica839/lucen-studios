@@ -367,22 +367,62 @@ const expected = (kind, page, lang) => {
 };
 const expectedAt = (kind, page, lang, position) => one(actionExpect(page, lang, kind) ?? [], ([, at]) => at === position, `${page}:${lang}: literal ${kind} ${position}`)[2];
 
+// These navigation addresses are deliberately independent of the shared
+// partials.  Order is part of the contract: a correct destination in the
+// wrong footer slot is still a regression.
+const literalNavigationLinks = {
+  en: [['site.nav.websites', 'www.gamperklimmek.com', '/websites'], ['site.nav.work', 'www.gamperklimmek.com', '/work'], ['site.nav.about', 'www.gamperklimmek.com', '/story'], ['site.nav.ai', 'www.gamperklimmek.com', '/ai'], ['site.nav.notes', 'www.gamperklimmek.com', '/notes']],
+  de: [['site.nav.websites', 'www.gamperklimmek.com', '/de/websites'], ['site.nav.work', 'www.gamperklimmek.com', '/de/work'], ['site.nav.about', 'www.gamperklimmek.com', '/de/story'], ['site.nav.ai', 'www.gamperklimmek.com', '/de/ai'], ['site.nav.notes', 'www.gamperklimmek.com', '/de/notes']],
+  fr: [['site.nav.websites', 'www.gamperklimmek.com', '/fr/websites'], ['site.nav.work', 'www.gamperklimmek.com', '/fr/work'], ['site.nav.about', 'www.gamperklimmek.com', '/fr/story'], ['site.nav.ai', 'www.gamperklimmek.com', '/fr/ai'], ['site.nav.notes', 'www.gamperklimmek.com', '/notes']]
+};
+const literalFooterLinks = {
+  en: [['site.nav.websites', 'www.gamperklimmek.com', '/websites'], ['site.nav.work', 'www.gamperklimmek.com', '/work'], ['site.nav.about', 'www.gamperklimmek.com', '/story'], ['site.nav.ai', 'www.gamperklimmek.com', '/ai'], ['site.nav.notes', 'www.gamperklimmek.com', '/notes'], ['check.self.h3', 'check.gamperklimmek.com', '/'], ['check.site.h3', 'audit.gamperklimmek.com', '/'], ['site.footer.calculator', 'www.gamperklimmek.com', '/calculator'], [null, '', 'hello@gamperklimmek.com'], ['site.footer.legal', 'www.gamperklimmek.com', '/legal'], ['site.footer.privacy', 'www.gamperklimmek.com', '/legal#privacy']],
+  de: [['site.nav.websites', 'www.gamperklimmek.com', '/de/websites'], ['site.nav.work', 'www.gamperklimmek.com', '/de/work'], ['site.nav.about', 'www.gamperklimmek.com', '/de/story'], ['site.nav.ai', 'www.gamperklimmek.com', '/de/ai'], ['site.nav.notes', 'www.gamperklimmek.com', '/de/notes'], ['check.self.h3', 'check.gamperklimmek.com', '/de'], ['check.site.h3', 'audit.gamperklimmek.com', '/de/'], ['site.footer.calculator', 'www.gamperklimmek.com', '/de/calculator'], [null, '', 'hello@gamperklimmek.com'], ['site.footer.legal', 'www.gamperklimmek.com', '/de/legal'], ['site.footer.privacy', 'www.gamperklimmek.com', '/de/legal#privacy']],
+  fr: [['site.nav.websites', 'www.gamperklimmek.com', '/fr/websites'], ['site.nav.work', 'www.gamperklimmek.com', '/fr/work'], ['site.nav.about', 'www.gamperklimmek.com', '/fr/story'], ['site.nav.ai', 'www.gamperklimmek.com', '/fr/ai'], ['site.nav.notes', 'www.gamperklimmek.com', '/notes'], ['check.self.h3', 'check.gamperklimmek.com', '/'], ['check.site.h3', 'audit.gamperklimmek.com', '/'], ['site.footer.calculator', 'www.gamperklimmek.com', '/fr/calculator'], [null, '', 'hello@gamperklimmek.com'], ['site.footer.legal', 'www.gamperklimmek.com', '/fr/legal'], ['site.footer.privacy', 'www.gamperklimmek.com', '/fr/legal#privacy']]
+};
+const literalFooterLabels = { index: 'home', websites: 'websites', work: 'work', story: 'story', ai: 'ai', operators: 'operators', calculator: 'calculator', legal: 'legal', resources: 'resources', '404': '404', notes: 'notes', 'notes-article': 'notes-article' };
+const literalCheckCopy = {
+  'check.self.get': {
+    en: 'Your result on screen. For your three priorities in order, we ask for your first name and email.',
+    de: 'Ihr Ergebnis auf dem Bildschirm. Für Ihre drei Prioritäten in der richtigen Reihenfolge fragen wir nach Vorname und E-Mail.',
+    fr: 'Votre résultat à l’écran. Pour vos trois priorités dans l’ordre, nous vous demandons votre prénom et votre e-mail.'
+  },
+  'web.camp.price': {
+    en: 'A separate quote after the call', de: 'Separate Offerte nach dem Gespräch', fr: 'Devis séparé après l’appel'
+  }
+};
+function checkLiteralCheckCopy(source, note = 'copy') {
+  for (const [key, values] of Object.entries(literalCheckCopy)) for (const lang of langs) assert.equal(source[key]?.[lang], values[lang], `${note}: exact ${key} ${lang}`);
+}
+function linkAddress(node) {
+  const url = new URL(node.attrs.href, origin);
+  return [node.attrs['data-i18n'] ?? null, url.hostname, `${url.pathname}${url.hash}`];
+}
+function checkSharedDestinations(header, footer, page, lang, note) {
+  for (const name of ['site-nav', 'site-menu']) {
+    const nav = one(elements(header), node => cls(node, name), `${note}: ${name}`);
+    const links = elements(nav).filter(node => node.tag === 'a' && literalNavigationLinks[lang].some(([key]) => node.attrs['data-i18n'] === key));
+    assert.deepEqual(links.map(linkAddress), literalNavigationLinks[lang], `${note}: ${name} ordered destinations`);
+  }
+  const footerLinks = elements(footer).filter(node => node.tag === 'a');
+  assert.deepEqual(footerLinks.map(linkAddress), literalFooterLinks[lang], `${note}: footer ordered destinations`);
+  const label = literalFooterLabels[page];
+  assert.ok(label, `${note}: literal footer label`);
+  for (const [key, host] of [['check.self.h3', 'check.gamperklimmek.com'], ['check.site.h3', 'audit.gamperklimmek.com']]) {
+    const link = one(footerLinks, node => node.attrs['data-i18n'] === key, `${note}: footer ${key}`);
+    const url = new URL(link.attrs.href, origin);
+    assert.equal(url.hostname, host, `${note}: footer ${key} host`);
+    assert.equal(url.searchParams.get('utm_content'), `${label}-footer${lang === 'en' ? '' : `-${lang}`}`, `${note}: footer ${key} label`);
+  }
+}
+
 function checkHeader(nodes, page, lang, note) {
   const header = one(nodes, n => cls(n,'site-header'), `${note}: header`), footer = one(nodes, n => cls(n,'site-footer'), `${note}: footer`);
   const bar = one(nodes, n => cls(n,'site-bar'), `${note}: phone bar`); assert.ok(Object.hasOwn(bar.attrs,'inert'), `${note}: bar starts inert`);
-  for (const name of ['site-nav','site-menu']) for (const [target,key] of [['websites','websites'],['work','work'],['story','about'],['ai','ai'],['notes','notes']]) {
-    const nav = one(elements(header), n => cls(n,name), `${note}: ${name}`);
-    const expected = target === 'notes' ? (lang === 'de' ? '/de/notes' : '/notes') : route(target,lang);
-    assert.equal(one(elements(nav), n => n.tag === 'a' && n.attrs['data-i18n'] === `site.nav.${key}`, `${note}: ${key}`).attrs.href, expected, `${note}: ${key} localized`);
-  }
+  checkSharedDestinations(header, footer, page, lang, note);
   for (const alternate of langs) {
     const links = elements(header).filter(n => n.tag === 'a' && n.attrs.hreflang === alternate); assert.equal(links.length,2,`${note}: ${alternate} alternates`);
     for (const link of links) { assert.equal(link.attrs.lang,alternate,`${note}: alternate lang`); assert.equal(link.attrs.href,route(page,alternate),`${note}: alternate URL`); assert.equal(text(link),alternate.toUpperCase(),`${note}: alternate label`); assert.equal(link.attrs['aria-current'],alternate === lang ? 'true' : undefined,`${note}: alternate current`); }
-  }
-  for (const [host, key] of [['check.gamperklimmek.com', 'check.self.h3'], ['audit.gamperklimmek.com', 'check.site.h3']]) {
-    const link = one(elements(footer), node => node.tag === 'a' && new URL(node.attrs.href ?? '/', origin).hostname === host, `${note}: footer ${key}`);
-    assert.equal(link.attrs['data-i18n'], key, `${note}: footer ${key} text`);
-    assert.equal(new URL(link.attrs.href).searchParams.get('utm_content'), `${label(page)}-footer${lang === 'en' ? '' : `-${lang}`}`, `${note}: footer ${key} position`);
   }
 }
 
@@ -400,11 +440,79 @@ function checkChecksFacts(nodes, lang, note) {
   assert.doesNotMatch(selfText, /(?:email|e-mail|courriel).{0,50}(?:report|bericht|rapport)|(?:report|bericht|rapport).{0,50}(?:email|e-mail|courriel)/i, `${note}: self-check promises no emailed report`);
 }
 
-function checkNoOutcomeGuarantees(source, note) {
-  const claims = /(?:guarantee|garantieren|garantie|garantir|garantie|garantissons).{0,80}(?:inquir|lead|traffic|visitor|sales|revenue|anfrag|besucher|umsatz|demand|visiteur|vente|chiffre)/ig;
-  for (const match of source.matchAll(claims)) assert.match(source.slice(Math.max(0, match.index - 48), match.index + match[0].length), /(?:can.?t|cannot|don.?t|kein|keine|weder|pas|ni|not)/i, `${note}: no promised customer outcome`);
-  const numericClaims = /(?:will|shall|you['’]ll|vous\s+(?:aurez|obtiendrez)|sie\s+(?:erhalten|bekommen)|wir\s+(?:bringen|liefern)).{0,55}\b\d+[\d ,.’']*\s*(?:inquir|lead|visitor|sales|revenue|anfrag|besucher|umsatz|demand|visiteur|vente|chiffre)/ig;
-  assert.doesNotMatch(source, numericClaims, `${note}: no numbered customer outcome`);
+const sentenceBlocks = new Set(['p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'dd', 'dt', 'div', 'section', 'article', 'figcaption', 'button', 'summary', 'blockquote']);
+const wantedDenials = {
+  en: new Set([
+    'We don’t guarantee traffic, leads or revenue',
+    'It’s a strong foundation, not a full search campaign, and we don’t guarantee rankings, AI recommendations or traffic',
+    'We can’t guarantee a number of inquiries',
+    'I’m not going to promise that fixing these things will automatically bring you more traffic, leads or sales'
+  ]),
+  de: new Set([
+    'Wir garantieren keine Besucherzahlen, Anfragen oder Umsätze',
+    'Das ist eine solide Grundlage, keine umfassende Kampagne für Suchmaschinen, und wir garantieren weder Rankings noch KI-Empfehlungen noch Besucherzahlen',
+    'Eine bestimmte Zahl an Anfragen können wir nicht garantieren',
+    'Ich verspreche Ihnen nicht, dass diese Korrekturen automatisch mehr Besuche, Anfragen oder Umsatz bringen'
+  ]),
+  fr: new Set([
+    'Nous ne garantissons ni trafic, ni demandes, ni chiffre d’affaires',
+    'C’est une base solide, pas une campagne de référencement complète, et nous ne garantissons ni classement, ni recommandations par l’IA, ni trafic',
+    'Nous ne pouvons pas garantir un nombre de demandes'
+  ])
+};
+const wantedNonPromiseSentences = {
+  en: new Set(),
+  de: new Set(),
+  fr: new Set([
+    'Notre plateforme de réservation, de CRM et de newsletter (GoHighLevel / LeadConnector, États-Unis) s’appuie sur ces garanties'
+  ])
+};
+const whole = source => new RegExp(`(?<![\\p{L}\\p{N}])(?:${source})(?![\\p{L}\\p{N}])`, 'iu');
+const promiseWords = [
+  whole('guarantee(?:s|d)?'), whole('guaranteeing'), whole('promis(?:e|es|ed|ing)?'),
+  whole('garantier(?:en|t|te|ten|e)'), whole('garantie'), whole('versprechen'), whole('verspricht'), whole('versprochen'), whole('zusichern'), whole('zugesichert'), /(?<![\p{L}\p{N}])sichern(?![\p{L}\p{N}])(?:(?![.!?])[\s\S])*?\szu(?![\p{L}\p{N}])/iu,
+  whole('garantir'), whole('garanti(?:e|es|s)?'), whole('garantissons'), whole('garantit'), whole('promettre'), whole('promettons'), whole('promis'), whole('promet')
+];
+const outcomeWords = [
+  whole('inquir(?:y|ies)'), whole('customers?'), whole('clients?'), whole('visitors?'), whole('sales?'), whole('bookings?'), whole('leads?'), whole('traffic'), whole('revenues?'), whole('rankings?'),
+  whole('anfragen?'), whole('kunden?'), whole('kundin(?:nen)?'), whole('kundschaft'), whole('besucher(?:innen)?'), whole('verkauf'), whole('verkäufe(?:n)?'), whole('buchung(?:en)?'), whole('besucherzahl(?:en)?'), whole('umsatz'), whole('umsätze(?:n)?'), whole('rankings?'), whole('traffic'),
+  whole('demandes?'), whole('clients?'), whole('clientes?'), whole('clientèle'), whole('visiteurs?'), whole('ventes?'), whole('réservations?'), whole('trafic'), whole("chiffre d['’]affaires"), whole('classements?'), whole('revenus?')
+];
+function pageSentences(tree) {
+  const sentences = [], pending = [];
+  const flush = () => {
+    const value = pending.join('').replace(/\s+/g, ' ').trim();
+    pending.length = 0;
+    if (value) sentences.push(value);
+  };
+  const append = value => {
+    const decoded = decode(value);
+    let start = 0;
+    for (let index = 0; index < decoded.length; index++) if ('.!?'.includes(decoded[index])) {
+      pending.push(decoded.slice(start, index));
+      flush();
+      start = index + 1;
+    }
+    pending.push(decoded.slice(start));
+  };
+  const walk = node => {
+    if (node.type === 'text') { append(node.value); return; }
+    if (node.type !== 'element' && node.type !== 'root') return;
+    if (['script', 'style', 'noscript'].includes(node.tag)) return;
+    if (node.type === 'element' && sentenceBlocks.has(node.tag)) flush();
+    for (const child of node.children ?? []) walk(child);
+    if (node.type === 'element' && sentenceBlocks.has(node.tag)) flush();
+  };
+  walk(tree); flush();
+  return sentences;
+}
+function checkNoOutcomeGuarantees(tree, lang, note) {
+  const sentences = pageSentences(tree);
+  const findings = sentences.filter(sentence => !wantedDenials[lang].has(sentence) && !wantedNonPromiseSentences[lang].has(sentence) && promiseWords.some(pattern => pattern.test(sentence)) && outcomeWords.some(pattern => pattern.test(sentence)));
+  assert.deepEqual(findings, [], `${note}: no promised customer outcome: ${findings.join(' | ')}`);
+  const numericClaims = /(?:will|shall|you['’]ll|vous\s+(?:aurez|obtiendrez)|sie\s+(?:erhalten|bekommen)|wir\s+(?:bringen|liefern)).{0,55}\b\d+[\d ,.’']*\s*(?:inquir|lead|visitor|sales|revenue|anfrag|besucher|umsatz|demand|visiteur|vente|chiffre)/i;
+  const numericFindings = sentences.filter(sentence => numericClaims.test(sentence));
+  assert.deepEqual(numericFindings, [], `${note}: no numbered customer outcome: ${numericFindings.join(' | ')}`);
 }
 function checkActions(nodes, page, lang, note) {
   const links = nodes.filter(n => n.tag === 'a' && n.attrs.href);
@@ -460,21 +568,10 @@ function descendantsWithAncestors(node, ancestors = [], result = []) {
 }
 function checkInventoryPage(html, entry) {
   const note = `${entry.path}: inventory`, tree = parseHTML(html), listed = descendantsWithAncestors(tree), nodes = listed.map(item => item.node);
-  checkNoOutcomeGuarantees(norm(text(tree)), note);
+  checkNoOutcomeGuarantees(tree, entry.lang, note);
   assert.equal(nodes.filter(node => node.tag === 'h1').length, 1, `${note}: one h1`);
   const header = one(nodes, node => cls(node, 'site-header'), `${note}: header`), footer = one(nodes, node => cls(node, 'site-footer'), `${note}: footer`);
-  for (const name of ['site-nav', 'site-menu']) {
-    const nav = one(elements(header), node => cls(node, name), `${note}: ${name}`);
-    for (const [target, key] of [['websites', 'websites'], ['work', 'work'], ['story', 'about'], ['ai', 'ai'], ['notes', 'notes']]) {
-      const href = target === 'notes' ? (entry.lang === 'de' ? '/de/notes' : '/notes') : route(target, entry.lang);
-      assert.equal(one(elements(nav), node => node.tag === 'a' && node.attrs['data-i18n'] === `site.nav.${key}`, `${note}: ${name} ${key}`).attrs.href, href, `${note}: ${name} ${key} route`);
-    }
-  }
-  for (const [target, key] of [['calculator', 'site.footer.calculator'], ['legal', 'site.footer.legal'], ['legal#privacy', 'site.footer.privacy']]) {
-    const path = target === 'legal#privacy' ? `${route('legal', entry.lang)}#privacy` : route(target, entry.lang);
-    assert.equal(one(elements(footer), node => node.tag === 'a' && node.attrs['data-i18n'] === key, `${note}: footer ${key}`).attrs.href, path, `${note}: footer ${key} route`);
-  }
-  assert.equal(one(elements(footer), node => node.tag === 'a' && node.attrs.href === 'mailto:hello@gamperklimmek.com', `${note}: footer mail`).attrs.href, 'mailto:hello@gamperklimmek.com', `${note}: footer mail route`);
+  checkSharedDestinations(header, footer, entry.page, entry.lang, note);
   const allActions = actionOrder(entry.page, entry.lang);
   assert.ok(allActions?.length, `${note}: literal action order`);
   const actionNodes = listed.filter(({ node }) => node.tag === 'a' && node.attrs.href && ['link.gamperklimmek.com', 'check.gamperklimmek.com', 'audit.gamperklimmek.com'].includes(new URL(node.attrs.href, origin).hostname));
@@ -484,10 +581,6 @@ function checkInventoryPage(html, entry) {
     const found = actionNodes.filter(({ node }) => new URL(node.attrs.href, origin).hostname === host), actions = actionExpect(entry.page, entry.lang, kind);
     assert.deepEqual(found.map(({ node }) => node.attrs.href), actions.map(([, , href]) => href), `${note}: ${kind} addresses in document order`);
     assert.deepEqual(found.map(({ node, ancestors }) => inventoryPosition(node, ancestors)), actions.map(([, position]) => position), `${note}: ${kind} positions`);
-  }
-  for (const [host, key] of [['check.gamperklimmek.com', 'check.self.h3'], ['audit.gamperklimmek.com', 'check.site.h3']]) {
-    const link = one(elements(footer), node => node.tag === 'a' && new URL(node.attrs.href ?? '/', origin).hostname === host, `${note}: footer ${key}`);
-    assert.equal(link.attrs['data-i18n'], key, `${note}: footer ${key} text`);
   }
 }
 function checkRevFour(html,nodes,sections,page,lang,note,expectedCopy) {
@@ -724,7 +817,7 @@ export function checkPage(html, lang, page, expectedCopy = copy) {
   for (const [id,key] of contracts[page].sections) assert.ok(elements(sections.find(n => n.attrs.id === id)).some(n => n.attrs['data-i18n'] === key),`${note}: ${id} key`);
   checkRevTwoPageText(nodes,sections,page,lang,note);
   if (page === 'index') checkChecksFacts(nodes,lang,note);
-  checkNoOutcomeGuarantees(norm(text(parseHTML(html))),note);
+  checkNoOutcomeGuarantees(parseHTML(html),lang,note);
   for (const node of nodes.filter(n => Object.hasOwn(expectedCopy,n.attrs['data-i18n']))) { const key = node.attrs['data-i18n'], actual = node.attrs['data-i18n-attr'] ? node.attrs[node.attrs['data-i18n-attr']] : node.children.map(serialize).join(''); assert.equal(norm(actual),norm(expectedCopy[key][lang]),`${note}: exact ${key}`); }
   if (lang === 'en') assertEnglishCopyDrift(html,page,expectedCopy);
   const prices = nodes.filter(n => Object.hasOwn(n.attrs,'data-price-chf')); assert.deepEqual(prices.map(n => ['chf','eur','usd'].map(c => n.attrs[`data-price-${c}`])).sort(),contracts[page].prices.slice().sort(),`${note}: prices`);
@@ -878,6 +971,7 @@ function checkQuiz(html) {
 }
 checkEditorialCopy(copy);
 checkCaseformFallbackCopy(copy);
+checkLiteralCheckCopy(copy);
 for (const obsolete of ['home.ai.', 'ai.nl.']) assert.ok(!Object.keys(copy).some(key => key.startsWith(obsolete)), `copy drops obsolete ${obsolete} keys`);
 for (const [path, html] of docs) {
   assert.ok(!html.includes('#newsletter'), `${path}: no old newsletter link`);
@@ -885,14 +979,30 @@ for (const [path, html] of docs) {
   assert.ok(!html.includes('href="/#ai"') && !html.includes('href="/ai#newsletter"'), `${path}: no old Home AI link`);
 }
 for (const page of pages) for (const lang of langs) checkPage(docs.get(route(page,lang)),lang,page);
-for (const entry of inventory) checkInventoryPage(await read(entry.path), entry);
-const notesInventory = inventory.find(entry => entry.path === 'notes.html'), frenchLegalInventory = inventory.find(entry => entry.path === 'fr/legal.html');
-const notesInventoryHTML = await read('notes.html'), frenchLegalInventoryHTML = await read('fr/legal.html');
-assert.throws(() => checkInventoryPage(notesInventoryHTML.replace('data-i18n="site.nav.notes"', 'data-i18n="site.nav.notes-removed"'), notesInventory), /site-nav notes/, 'Notes link missing from the menu fails');
-assert.throws(() => checkInventoryPage(frenchLegalInventoryHTML.replace('data-i18n="check.self.h3"', 'data-i18n="check.self.removed"'), frenchLegalInventory), /footer check\.self\.h3/, 'French footer self-check link fails');
-const footerSwap = parseHTML(frenchLegalInventoryHTML), selfFooter = expectedAt('self', 'legal', 'fr', 'footer'), auditFooter = expectedAt('check', 'legal', 'fr', 'footer');
+const inventoryErrors = [];
+for (const entry of inventory) {
+  try { checkInventoryPage(await read(entry.path), entry); }
+  catch (error) { inventoryErrors.push(error); }
+}
+const notesInventory = inventory.find(entry => entry.path === 'notes.html'), frenchIndexInventory = inventory.find(entry => entry.path === 'fr/index.html');
+const notesInventoryHTML = await read('notes.html'), frenchIndexInventoryHTML = await read('fr/index.html');
+assert.throws(() => checkInventoryPage(notesInventoryHTML.replace('data-i18n="site.nav.notes"', 'data-i18n="site.nav.notes-removed"'), notesInventory), /ordered destinations/, 'Notes link missing from the menu fails');
+const footerSelfMissing = parseHTML(frenchIndexInventoryHTML), footerSelfNode = one(elements(footerSelfMissing), node => cls(node, 'site-footer'), 'footer self mutation footer');
+one(elements(footerSelfNode), node => node.tag === 'a' && node.attrs['data-i18n'] === 'check.self.h3', 'footer self mutation link').attrs['data-i18n'] = 'check.self.removed';
+assert.throws(() => checkInventoryPage(serialize(footerSelfMissing), frenchIndexInventory), /footer ordered destinations/, 'French footer self-check link fails');
+const footerSwap = parseHTML(frenchIndexInventoryHTML), selfFooter = expectedAt('self', 'index', 'fr', 'footer'), auditFooter = expectedAt('check', 'index', 'fr', 'footer');
 for (const node of elements(footerSwap).filter(node => node.tag === 'a')) if (node.attrs.href === selfFooter) node.attrs.href = auditFooter; else if (node.attrs.href === auditFooter) node.attrs.href = selfFooter;
-assert.throws(() => checkInventoryPage(serialize(footerSwap), frenchLegalInventory), /all action addresses in document order/, 'interleaved footer self/audit actions fail');
+assert.throws(() => checkInventoryPage(serialize(footerSwap), frenchIndexInventory), /footer ordered destinations/, 'interleaved footer self/audit actions fail');
+const footerWorkWrong = parseHTML(frenchIndexInventoryHTML), footerWork = one(elements(footerWorkWrong), node => cls(node, 'site-footer'), 'footer Work mutation footer');
+one(elements(footerWork), node => node.tag === 'a' && node.attrs['data-i18n'] === 'site.nav.work', 'footer Work mutation link').attrs.href = '/ai';
+assert.throws(() => checkInventoryPage(serialize(footerWorkWrong), frenchIndexInventory), /footer ordered destinations/, 'footer Work routed to AI fails');
+const footerOrder = parseHTML(frenchIndexInventoryHTML), footerOrderNode = one(elements(footerOrder), node => cls(node, 'site-footer'), 'footer order mutation footer');
+const footerWorkLink = one(elements(footerOrderNode), node => node.tag === 'a' && node.attrs['data-i18n'] === 'site.nav.work', 'footer order mutation Work');
+const footerAboutLink = one(elements(footerOrderNode), node => node.tag === 'a' && node.attrs['data-i18n'] === 'site.nav.about', 'footer order mutation About');
+const footerNavigation = one(elements(footerOrderNode), node => children(node).includes(footerWorkLink) && children(node).includes(footerAboutLink), 'footer order mutation group');
+const workIndex = footerNavigation.children.indexOf(footerWorkLink), aboutIndex = footerNavigation.children.indexOf(footerAboutLink);
+[footerNavigation.children[workIndex], footerNavigation.children[aboutIndex]] = [footerNavigation.children[aboutIndex], footerNavigation.children[workIndex]];
+assert.throws(() => checkInventoryPage(serialize(footerOrder), frenchIndexInventory), /footer ordered destinations/, 'footer link order swap fails');
 for (const lang of langs) checkFormRevFour(docs.get(route('ai',lang)),lang);
 const resourcesHtml = await read('resources.html'); checkResources(resourcesHtml);
 const quizHtml = await read('event-quiz.html'); checkQuiz(quizHtml);
@@ -904,10 +1014,41 @@ let mutations = 0;
 assert.throws(() => checkPage(docs.get('/').replace('utm_content=home-self-check', 'utm_content=home-check'), 'en', 'index'), /exact self actions/, 'swapped action positions fail'); mutations++;
 assert.throws(() => checkPage(docs.get('/').replace('https://check.gamperklimmek.com/', 'https://audit.gamperklimmek.com/'), 'en', 'index'), /exact self actions/, 'self-check routed to audit fails'); mutations++;
 assert.throws(() => checkPage(docs.get('/de').replace('https://check.gamperklimmek.com/de?', 'https://check.gamperklimmek.com/?'), 'de', 'index'), /exact self actions/, 'German self-check path fails'); mutations++;
-assert.throws(() => checkNoOutcomeGuarantees('We guarantee a number of inquiries.', 'mutation'), /no promised customer outcome/, 'customer-outcome guarantee fails'); mutations++;
-assert.throws(() => checkNoOutcomeGuarantees('You will get 10 inquiries.', 'mutation'), /no numbered customer outcome/, 'numbered customer-outcome promise fails'); mutations++;
-assert.throws(() => checkNoOutcomeGuarantees('Sie erhalten 10 Anfragen.', 'mutation'), /no numbered customer outcome/, 'German numbered customer-outcome promise fails'); mutations++;
-assert.throws(() => checkNoOutcomeGuarantees('Vous obtiendrez 10 demandes.', 'mutation'), /no numbered customer outcome/, 'French numbered customer-outcome promise fails'); mutations++;
+assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>We promise quality.</p><p>Customers welcome.</p>'), 'en', 'sentence fixture'), 'separate sentences do not combine into a promise');
+assert.throws(() => checkNoOutcomeGuarantees(parseHTML('<p>We <strong>promise</strong> more customers.</p>'), 'en', 'sentence fixture'), /no promised customer outcome/, 'inline promise and outcome fail together'); mutations++;
+const allBlockBoundaries = [...sentenceBlocks].map(tag => `<${tag}>We promise quality</${tag}><${tag}>Customers welcome</${tag}>`).join('');
+assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML(allBlockBoundaries), 'en', 'block-boundary fixture'), 'every specified block ends a sentence');
+assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>We promise quality. Customers welcome! We promise quality? Customers welcome&period;</p>'), 'en', 'punctuation-boundary fixture'), 'period, exclamation and question boundaries do not combine sentences');
+assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<script>We promise more customers.</script><style>We promise more customers.</style><noscript>We promise more customers.</noscript><p>We promise quality.</p><p>Customers welcome.</p>'), 'en', 'ignored-elements fixture'), 'script, style and noscript are excluded');
+assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>Wir sichernfoo zu Kunden.</p>'), 'de', 'word-boundary fixture'), 'promise words require whole-word matches');
+assert.throws(() => checkNoOutcomeGuarantees(parseHTML('<p>Nous <strong>garantissons</strong> des r&eacute;servations.</p>'), 'fr', 'entity fixture'), /no promised customer outcome/, 'inline markup and named entities are decoded'); mutations++;
+assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>Nous garantissons des r&amp;eacute;servations.</p>'), 'fr', 'literal entity fixture'), 'encoded entity text is decoded exactly once');
+for (const { lang, sentence } of [
+  { lang: 'en', sentence: 'GKC Notes: We guarantee 10 inquiries.' },
+  { lang: 'de', sentence: 'Eine bestimmte Zahl an Anfragen garantieren wir.' },
+  { lang: 'fr', sentence: 'Nous vous garantissons dix demandes par mois.' },
+  { lang: 'en', sentence: 'We promise more customers.' },
+  { lang: 'en', sentence: "We can't promise rankings, but we guarantee new customers." },
+  { lang: 'en', sentence: 'We guarantee more traffic.' },
+  { lang: 'de', sentence: 'Wir garantieren mehr Umsatz.' },
+  { lang: 'fr', sentence: 'Nous garantissons un meilleur classement.' }
+]) {
+  const entry = inventory.find(item => item.page === 'index' && item.lang === lang);
+  const source = await read(entry.path);
+  assert.throws(() => checkInventoryPage(source.replace('</main>', `<p>${sentence}</p></main>`), entry), /no promised customer outcome/, `${lang}: promise fixture through page entry point fails`);
+  mutations++;
+}
+assert.throws(() => checkInventoryPage(frenchIndexInventoryHTML.replace('</main>', '<p>Nous garantissons des r&eacute;servations.</p></main>'), frenchIndexInventory), /no promised customer outcome/, 'named-entity promise fixture through page entry point fails'); mutations++;
+assert.doesNotThrow(() => checkInventoryPage(frenchIndexInventoryHTML.replace('</main>', '<p>Nous garantissons la qualité&period;</p><p>Réservations bienvenues.</p></main>'), frenchIndexInventory), 'named punctuation preserves page sentence boundaries');
+assert.throws(() => checkNoOutcomeGuarantees(parseHTML('<p>We guarantee a number of inquiries.</p>'), 'en', 'promise fixture'), /no promised customer outcome/, 'customer-outcome guarantee fails'); mutations++;
+for (const [lang, sentence] of [['en', 'You will get 10 inquiries.'], ['de', 'Sie erhalten 10 Anfragen.'], ['fr', 'Vous obtiendrez 10 demandes.']]) {
+  assert.throws(() => checkNoOutcomeGuarantees(parseHTML(`<p>${sentence}</p>`), lang, 'numbered fixture'), /no numbered customer outcome/, `${lang}: numbered customer-outcome promise fails`);
+  mutations++;
+}
+const changedSelfGet = structuredClone(copy); changedSelfGet['check.self.get'].de = 'Ihr Ergebnis per E-Mail.';
+assert.throws(() => checkLiteralCheckCopy(changedSelfGet, 'self-get mutation'), /exact check\.self\.get de/, 'German self-check email-delivery copy fails'); mutations++;
+const changedCampaignPrice = structuredClone(copy); changedCampaignPrice['web.camp.price'].de = 'Im Preis inbegriffen';
+assert.throws(() => checkLiteralCheckCopy(changedCampaignPrice, 'campaign price mutation'), /exact web\.camp\.price de/, 'German campaign included-price copy fails'); mutations++;
 function withJsonLdOfferPrice(html, serviceName, price) {
   const tree = parseHTML(html), script = one(elements(tree), node => node.tag === 'script' && node.attrs.type === 'application/ld+json', 'JSON-LD mutation script');
   const value = JSON.parse(script.children.map(child => child.value ?? serialize(child)).join(''));
@@ -1195,4 +1336,5 @@ function checkSitemap(source) { for (const old of ['/businesses','/insurance','/
 const sitemap = await read('sitemap.xml'); checkSitemap(sitemap);
 for (const old of ['/businesses','/insurance','/start']) { assert.throws(() => checkSitemap(`${sitemap}<loc>${origin}${old}</loc>`),/sitemap excludes/); mutations++; }
 mutations += await checkLook();
+assert.deepEqual(inventoryErrors, [], `inventory checks:\n${inventoryErrors.map(error => error.message).join('\n\n')}`);
 console.log(`Site checks passed: ${inventory.length}-page literal inventory; ${mutations} rejected mutations; ordered action positions, EN/DE/FR footer links, two-check facts and customer-outcome promises verified.`);

@@ -617,6 +617,15 @@ function checkMotionCSS(css, consentSource = read('cookie-consent.js')) {
   assert.match(css, /body\.site\s+\[hidden\]\s*\{\s*display:\s*none\s*!important\s*;/, 'hidden attribute wins display rules');
 }
 
+function checkXoloSpanishSize(css) {
+  const sizes = rules(css.replace(/\/\*[\s\S]*?\*\//g, '')).filter(rule =>
+    !rule.body.includes('{') && selectorList(rule.selector).some(selector => /\.site-xolo-es(?![\w-])/.test(selector))
+  ).flatMap(rule => declarations(rule.body).filter(item => item.property === 'font-size').map(item => ({ ...item, context: rule.context })));
+  assert.equal(sizes.length, 1, 'XOLO Spanish: exactly one font-size rule');
+  assert.equal(sizes[0].value, '.88em', 'XOLO Spanish: font-size is .88em');
+  assert.ok(!sizes[0].context.some(context => /^@media\b/i.test(context)), 'XOLO Spanish: font-size outside every media condition');
+}
+
 function checkFocus(css) {
   assert.match(css, /:where\(body\.site :focus-visible,[^{]+\{\s*outline: 3px solid var\(--teal\); outline-offset: 4px;/, 'teal focus ring on paper');
   assert.match(css, /:where\(body\.site \.site-deep :focus-visible, body\.site \.site-ink :focus-visible, \.site-header :focus-visible, \.site-footer :focus-visible, \.site-bar :focus-visible\)\s*\{\s*outline-color: var\(--gold-light\);/, 'light focus ring on dark fields');
@@ -676,6 +685,11 @@ export async function checkLook() {
     return serialize(tree);
   };
   const css = read('site.css');
+  checkXoloSpanishSize(css);
+  const spanishSize = 'body.site .site-xolo-line .site-xolo-es { font-size: .88em; }';
+  reject(checkXoloSpanishSize, css, value => value.replace(spanishSize, `@media (max-width: 719px) { ${spanishSize} }`), /XOLO Spanish: font-size outside every media condition/);
+  reject(checkXoloSpanishSize, css, value => value + '\n' + spanishSize, /XOLO Spanish: exactly one font-size rule/);
+  reject(checkXoloSpanishSize, css, value => value.replace(spanishSize, spanishSize.replace('.88em', '1em')), /XOLO Spanish: font-size is .88em/);
   checkMotionCSS(css);
   const noticeSource = read('cookie-consent.js');
   reject(source => checkMotionCSS(css, source), noticeSource, value => value.replace('@media(max-width:560px)', '@media(max-width:561px)'), /literal allowlist/);

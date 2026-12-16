@@ -307,7 +307,7 @@ body.site .site-case-form [role="alert"], body.site .site-form-error { color: #a
 body.site .site-case-form button[aria-disabled="true"] { cursor: wait; opacity: .7; }
 body.site #case-study-form button[type="submit"] { margin-top: 24px; }
 body.site .site-form-privacy { font-size: 17px; color: var(--muted); }
-body.site .site-newsletter iframe { display: block; width: 100%; min-height: 420px; border: 0; }
+body.site .site-note-signup iframe { display: block; width: 100%; min-height: 420px; border: 0; }
 
 /* Footer, phone bar */
 .site-footer { background: var(--ink); color: #fff; padding: clamp(56px, 6vw, 96px) 0 32px; font-size: 18px; }
@@ -628,6 +628,7 @@ body.site .site-xolo-stage { position: relative; display: grid; grid-template-ro
 body.site .site-xolo-line { grid-area: 1 / 1; margin: 0; padding: 4vw var(--edge); font-size: 6.1vw; line-height: 1; }
 .site-xolo-line span { display: flex; flex-wrap: wrap; gap: 0 .24em; justify-content: center; }
 body.site .site-xolo-line img { height: 1.22em; width: auto; }
+body.site .site-xolo-line .site-xolo-es { font-size: .88em; }
 .site-xolo-wall { grid-area: 2 / 1; } .site-xolo-cans { grid-area: 2 / 1; }
 .site-xolo-wall li:nth-child(1) { background: #f1e4c8; } .site-xolo-wall li:nth-child(2) { background: #f4cb14; } .site-xolo-wall li:nth-child(3) { background: #1799c4; } .site-xolo-wall li:nth-child(4) { background: #c5161d; }
 .site-xolo-cans li { display: grid; place-items: center; padding: 3vw 0; }
@@ -673,7 +674,7 @@ body.site .site-mosaic > :nth-child(even) .site-caption { padding-right: var(--e
 @keyframes sc-x-done { 0%, 80% { transform: translateY(101%); animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 87%, 100% { transform: none; } }
 @keyframes sc-x-can-phone { 0%, 32% { transform: translate(var(--dx), calc(var(--dy) + (var(--cell) - var(--can)) / 2)) scale(.9); animation-timing-function: cubic-bezier(.6, 0, .2, 1); } 52%, 100% { transform: none; } }
 @media (max-width: 719px), (max-aspect-ratio: 4/5) {
-  body.site .site-xolo-line { font-size: 10.6vw; padding: 9vw var(--edge); } .site-xolo-line span { flex-direction: column; align-items: center; } body.site .site-xolo-line .site-xolo-es { font-size: .88em; }
+  body.site .site-xolo-line { font-size: 10.6vw; padding: 9vw var(--edge); } .site-xolo-line span { flex-direction: column; align-items: center; }
   body.site .site-xolo ul { grid-template-columns: repeat(2, 1fr); } body.site .site-xolo-cans img { height: 62vw; }
   .scenes .site-xolo { height: 270svh; --bar: 64px; --cell: calc((76svh - var(--bar)) / 2); --can: min(var(--cell) * .88, 78vw); }
   .scenes .site-xolo .site-xolo-line { font-size: min(10.6vw, 7.6svh); padding: 0 var(--edge); }
@@ -754,3 +755,14 @@ body.site .site-xolo-still { margin-top: 0; }
 .scenes .site-xolo-still ul { position: static; } .scenes .site-xolo-still .site-xolo-line { position: static; height: auto; padding: 4vw var(--edge); font-size: 6.1vw; } .scenes .site-xolo-still .site-xolo-en { --m: none; }
 .scenes .site-xolo-still .site-xolo-cans li { padding: 3vw 0; --m: none; } .scenes .site-xolo-still .site-xolo-cans li > div { margin: 0; --m: sc-x-stand; }
 @keyframes sc-x-stand { 0%, 8% { transform: translateY(34%); animation-timing-function: cubic-bezier(.16, .8, .3, 1); } 48%, 100% { transform: none; } }
+
+/* Notes after the newest one */
+body.site .site-note-rows { display: grid; gap: clamp(40px, 5vw, 80px); }
+body.site .site-note-row a { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4.5vw, 80px); align-items: center; color: inherit; text-decoration: none; }
+body.site .site-note-row img { width: 100%; height: auto; aspect-ratio: 3/2; object-fit: cover; object-position: 50% 62%; }
+body.site .site-note-row h2 { max-width: 15em; font-size: clamp(27px, 3.1vw, 56px); line-height: 1.05; letter-spacing: -.032em; text-wrap: balance; }
+body.site .site-note-row .site-note-meta { margin-top: 16px; }
+body.site .site-note-row .site-section-link { text-decoration: underline; margin-top: 8px; }
+body.site .site-note-row a:is(:hover, :focus-visible) .site-section-link { text-decoration-color: var(--gold); text-decoration-thickness: 3px; }
+@media (max-width: 719px) { body.site .site-note-row a { grid-template-columns: 1fr; gap: 20px; } }
+body.site .site-note-intro { align-items: baseline; }

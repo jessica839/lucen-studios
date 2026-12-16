@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** GKC Notes: validation and deterministic EN/DE static pages. */
-import { readFile, readdir, unlink } from 'node:fs/promises';
+import { readFile, readdir, unlink, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -99,18 +99,18 @@ function picture(article, lang, eager = false) {
 function signup(notes, lang) {
   if (!notes.signup) return '';
   const ui = notes.ui[lang], form = escapeAttr(notes.forms[lang]);
-  return `<section class="site-section" id="notes-signup" data-note-copy><div class="site-wrap site-edit"><h2>${escapeAttr(ui['signup.h2'])}</h2><p>${escapeAttr(ui['signup.text'])}</p><div class="gk-consent-gate" data-consent-src="https://link.gamperklimmek.com/widget/form/${form}" data-consent-title="${escapeAttr(ui['signup.h2'])}" data-consent-height="460" data-consent-id="inline-${form}" data-consent-form-id="${form}"></div></div></section>`;
+  return `<section class="site-section site-note-signup" id="notes-signup" data-note-copy><div class="site-wrap site-faq"><div><h2 class="site-small">${escapeAttr(ui['signup.h2'])}</h2><p>${escapeAttr(ui['signup.text'])}</p></div><div class="gk-consent-gate" data-consent-src="https://link.gamperklimmek.com/widget/form/${form}" data-consent-title="${escapeAttr(ui['signup.h2'])}" data-consent-height="460" data-consent-id="inline-${form}" data-consent-form-id="${form}"></div></div></section>`;
 }
 function indexMain(notes, articles, lang) {
   const ui = notes.ui[lang];
   const first = articles[0];
-  const hero = `<section class="site-hero site-deep" id="hero"><div class="site-wrap site-edit"><p class="site-struck"><span class="site-vh" data-i18n="site.struck">${escapeAttr(ui.struckLabel)}</span> <del>${escapeAttr(ui.struck)}</del></p><h1>${escapeAttr(ui.h1)}</h1><div class="site-half"><p class="site-lead">${escapeAttr(ui.lead)}</p><div><a class="site-section-link" href="https://www.linkedin.com/in/jessicagamper/" target="_blank" rel="noopener">${escapeAttr(ui.linkedin)}</a></div></div></div></section>`;
+  const hero = `<section class="site-hero site-deep" id="hero"><div class="site-wrap site-edit"><p class="site-struck"><span class="site-vh" data-i18n="site.struck">${escapeAttr(ui.struckLabel)}</span> <del>${escapeAttr(ui.struck)}</del></p><h1>${escapeAttr(ui.h1)}</h1><div class="site-half site-note-intro"><p class="site-lead">${escapeAttr(ui.lead)}</p><div><a class="site-section-link" href="https://www.linkedin.com/in/jessicagamper/" target="_blank" rel="noopener">${escapeAttr(ui.linkedin)}</a></div></div></div></section>`;
   const feature = article => `<article class="site-note-first site-deep"><a href="${noteRoute(article)[lang]}">${picture(article, lang, true)}<div class="site-wrap"><h2>${escapeAttr(article[lang].title)}</h2><p class="site-note-meta"><time datetime="${article.date}">${visibleDate(article.date, lang)}</time> <span>${readingTime(article.body[lang])} ${escapeAttr(ui.minutes)}</span></p><span class="site-section-link">${escapeAttr(ui.read)}</span></div></a></article>`;
-  const later = articles.slice(1).map(article => `<article class="site-section site-note-item"><div class="site-wrap"><a href="${noteRoute(article)[lang]}">${picture(article, lang)}<h2>${escapeAttr(article[lang].title)}</h2><p class="site-note-meta"><time datetime="${article.date}">${visibleDate(article.date, lang)}</time> <span>${readingTime(article.body[lang])} ${escapeAttr(ui.minutes)}</span></p><span class="site-section-link">${escapeAttr(ui.read)}</span></a></div></article>`).join('');
-  return `<main id="main"><div data-note-copy>${hero}<section id="articles">${feature(first)}${later}</section></div>${signup(notes, lang)}{{close}}</main>`;
+  const later = articles.slice(1).map(article => `<article class="site-note-row"><a href="${noteRoute(article)[lang]}"><img src="/assets/img/site/${escapeAttr(article.image)}-900.webp" width="900" height="900" loading="lazy" alt=""><div><h2>${escapeAttr(article[lang].title)}</h2><p class="site-note-meta"><time datetime="${article.date}">${visibleDate(article.date, lang)}</time> <span>${readingTime(article.body[lang])} ${escapeAttr(ui.minutes)}</span></p><span class="site-section-link">${escapeAttr(ui.read)}</span></div></a></article>`).join('');
+  return `<main id="main"><div data-note-copy>${hero}<section id="articles">${feature(first)}${later && `<div class="site-section site-wrap site-note-rows">${later}</div>`}</section></div>${signup(notes, lang)}{{close}}</main>`;
 }
 function articleMain(notes, article, lang) {
-  const ui = notes.ui[lang], route = noteRoute(article);
+  const ui = notes.ui[lang];
   return `<main id="main"><article class="site-note-article" data-note-copy><header class="site-note-hero site-deep">${picture(article, lang, true)}<div class="site-wrap"><h1>${escapeAttr(article[lang].title)}</h1></div></header><div class="site-wrap"><p class="site-note-meta"><span>${escapeAttr(ui.by)} <a href="${lang === 'de' ? '/de/story' : '/story'}">${escapeAttr(article.author)}</a></span> <time datetime="${article.date}">${visibleDate(article.date, lang)}</time> <span>${readingTime(article.body[lang])} ${escapeAttr(ui.minutes)}</span></p><div class="site-prose">${article.body[lang]}</div><a class="site-section-link" href="${lang === 'de' ? '/de/notes' : '/notes'}">${escapeAttr(ui.all)}</a></div></article>${signup(notes, lang)}{{close}}</main>`;
 }
 function noteJSONLD(notes, articles, article, lang, origin, route) {
@@ -184,16 +184,13 @@ export async function renderNotes(options = {}) {
       html = serialize(tree).replace(/<html\b[^>]*>/i, tag => tag.replace(/\blang="[^"]*"/i, 'lang="de"').replace(/>$/, ' data-static-lang="de">'));
     }
     html = `<!-- gkc-notes -->\n${await stampLocalAssetVersions(html, meta.origin)}`;
-    outputs.set(`${cleanPath(route[lang]) || 'notes'}.html`.replace(/^notes\//, 'notes/'), html);
+    outputs.set(`${cleanPath(route[lang]) || 'notes'}.html`, html);
   }
-  // The clean EN index route is /notes, while the route-to-file map is notes.html.
-  const normal = new Map();
-  for (const [name, value] of outputs) normal.set(name === 'notes.html' ? name : name.replace(/^de\/notes\.html$/, 'de/notes.html'), value);
-  for (const name of normal.keys()) {
+  for (const name of outputs.keys()) {
     const target = path.join(root, name);
     if (existsSync(target) && !(await readFile(target, 'utf8')).includes('<!-- gkc-notes -->')) throw new Error(`Notes output collision: ${name}`);
   }
-  return { outputs: normal, remove: await stalePages(root, normal) };
+  return { outputs, remove: await stalePages(root, outputs) };
 }
 
 export async function buildNotes(options = {}) {
@@ -201,8 +198,8 @@ export async function buildNotes(options = {}) {
   if (options.write === false) return result;
   for (const [name, content] of result.outputs) {
     const target = path.join(root, name);
-    await (await import('node:fs/promises')).mkdir(path.dirname(target), { recursive: true });
-    await (await import('node:fs/promises')).writeFile(target, content);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, content);
   }
   for (const file of result.remove) await unlink(file);
   return result;
