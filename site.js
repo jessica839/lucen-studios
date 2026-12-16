@@ -345,13 +345,15 @@
       for (const move of moves) move.currentTime = Math.min(1, Math.max(0, progress)) * 1000;
     }
   }
+  let printing = false;
   function setScenes() {
+    const wanted = scenesWanted.matches && !printing;
     if (timelines) {
-      document.documentElement.classList.toggle('scenes', scenesWanted.matches);
+      document.documentElement.classList.toggle('scenes', wanted);
       return;
     }
-    const elements = scenesWanted.matches ? [...document.querySelectorAll('[data-scene]')] : [];
-    if (!scenesWanted.matches || !elements.every(element => typeof element.getAnimations === 'function')) {
+    const elements = wanted ? [...document.querySelectorAll('[data-scene]')] : [];
+    if (!wanted || !elements.every(element => typeof element.getAnimations === 'function')) {
       scenes = [];
       document.documentElement.classList.remove('scenes');
       return;
@@ -374,6 +376,9 @@
   if (document.querySelector('[data-scene]')) {
     setScenes();
     onMediaChange(scenesWanted, setScenes);
+    // Paper has no scroll position: print the still page.
+    addEventListener('beforeprint', () => { printing = true; setScenes(); });
+    addEventListener('afterprint', () => { printing = false; setScenes(); });
     if (!timelines) {
       addEventListener('resize', setScenes);
       // Late fonts and pictures move scenes without a scroll or resize event.
@@ -398,9 +403,13 @@
       const backgroundWidth = added ? Number.parseFloat(getComputedStyle(added).backgroundSize.replace('calc(', '')) : 100;
       const written = !added || backgroundWidth >= 100;
       let visible = bottom > 0 && top < innerHeight && step.checkVisibility?.({ checkOpacity: true }) !== false;
+      let opacity = 1;
       for (let element = step; visible && element; element = element.parentElement) {
         const style = getComputedStyle(element);
-        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) visible = false;
+        opacity *= Number(style.opacity);
+        const clipped = (style.clipPath.match(/-?[\d.]+/g) ?? []).some(inset => inset > 0);
+        if (style.display === 'none' || style.visibility === 'hidden' || opacity < .9 || clipped) visible = false;
+        if (element === scene) break;
       }
       if (written && visible) return;
       scrollTo({ top: scene.getBoundingClientRect().top + scrollY + at * (scene.offsetHeight - innerHeight), behavior: 'instant' });

@@ -371,7 +371,7 @@ function runMotion({ timelines = false, motion = true, io = true, editTop = 1000
     observe(target) { this.targets.push(target); }
   }
   if (resizeObserver) window.ResizeObserver = ResizeObserver;
-  const getComputedStyle = node => ({ opacity: node.opacity ?? '1', visibility: 'visible', display: 'block', backgroundSize: node.backgroundSize ?? '100% 100%', getPropertyValue: name => name === '--at' ? node.at ?? '' : '' });
+  const getComputedStyle = node => ({ opacity: node.opacity ?? '1', visibility: 'visible', display: 'block', clipPath: node.clipPath ?? 'none', backgroundSize: node.backgroundSize ?? '100% 100%', getPropertyValue: name => name === '--at' ? node.at ?? '' : '' });
   vm.runInNewContext(motionSource, { window, document, ResizeObserver, IntersectionObserver: io ? Observer : undefined, matchMedia: () => media, ...(noCss ? {} : { CSS: { supports: () => timelines } }), innerHeight: 800, scrollY: 1200,
     getSelection: () => selection, getComputedStyle, scrollTo: options => scrolls.push(options),
     requestAnimationFrame: fn => { if (deferredFrames) { frames.push(fn); return frames.length; } return fn(); },
@@ -486,6 +486,79 @@ function checkFoundSelection(source, timelines = false) {
 }
 checkFoundSelection();
 checkFoundSelection(undefined, true);
+// A selected sentence can be geometrically present while one of its scene
+// wrappers is still clipped or only partly opaque.  The walk stops at the
+// scene: page wrappers must not influence a scene's readable position.
+function checkFoundVisibility(source, timelines = false) {
+  const state = runMotion({ source, timelines, deferredFrames: true });
+  state.pin.rect = { top: -300, height: 1800, bottom: 1500 };
+  function anchor({ ancestors = [], outside = null } = {}) {
+    const step = {
+      at: '.6', opacity: '1', backgroundSize: '100% 100%', parentElement: null,
+      closest: selector => selector === '[data-scene="pin"]' ? state.pin : null,
+      getBoundingClientRect: () => ({ top: 100, bottom: 148 }),
+      checkVisibility: () => true
+    };
+    let child = step;
+    for (const properties of ancestors) {
+      const wrapper = { ...properties, parentElement: null };
+      child.parentElement = wrapper;
+      child = wrapper;
+    }
+    child.parentElement = state.pin;
+    state.pin.parentElement = outside ? { ...outside, parentElement: null } : null;
+    return { parentElement: step };
+  }
+  function select(node) { state.select(node); state.frame(); state.frame(); }
+
+  const clipped = anchor({ ancestors: [{ clipPath: 'inset(1px)' }] });
+  select(clipped);
+  assert.equal(state.scrolls.length, 1, 'A selection under a clipped scene ancestor scrolls to its readable position');
+  assert.equal(state.scrolls[0].top, 1500, 'Clipped selections use the computed --at position');
+  select(clipped);
+  assert.equal(state.scrolls.length, 1, 'A clipped selection scrolls only once while its anchor is unchanged');
+  for (const clipPath of ['inset(0)', 'none', 'inset(-1px)']) {
+    select(anchor({ ancestors: [{ clipPath }] }));
+    assert.equal(state.scrolls.length, 1, `${clipPath} does not hide an otherwise readable selection`);
+  }
+  select(anchor({ outside: { clipPath: 'inset(2px)' } }));
+  assert.equal(state.scrolls.length, 1, 'A clip outside the scene does not change its readable position');
+  select(anchor({ ancestors: [{ opacity: '.5' }] }));
+  assert.equal(state.scrolls.length, 2, 'An ancestor at opacity .5 reveals a found sentence');
+  select(anchor({ ancestors: [{ opacity: '1' }] }));
+  assert.equal(state.scrolls.length, 2, 'An ancestor at opacity 1 leaves readable text still');
+  select(anchor({ ancestors: [{ opacity: '.94' }, { opacity: '.94' }] }));
+  assert.equal(state.scrolls.length, 3, 'Ancestor opacities multiply before deciding that text is readable');
+}
+checkFoundVisibility();
+checkFoundVisibility(undefined, true);
+
+function checkPrintScenes(source, timelines = false) {
+  const state = runMotion({ source, timelines });
+  assert.ok(state.classes.has('scenes'), 'Scenes begin enabled when motion and height allow them');
+  assert.ok(state.listeners.beforeprint?.[0], 'beforeprint turns scenes off for paper');
+  assert.ok(state.listeners.afterprint?.[0], 'afterprint restores allowed scenes');
+  state.listeners.beforeprint[0].fn();
+  assert.ok(!state.classes.has('scenes'), 'beforeprint removes scenes so paper contains the still page');
+  state.listeners.resize?.[0]?.fn();
+  assert.ok(!state.classes.has('scenes'), 'A resize during printing cannot restore scenes');
+  state.media.matches = false; state.media.change();
+  assert.ok(!state.classes.has('scenes'), 'A media change to reduced motion during printing cannot restore scenes');
+  state.media.matches = true; state.media.change();
+  assert.ok(!state.classes.has('scenes'), 'A media change back to allowed motion during printing cannot restore scenes');
+  state.listeners.afterprint[0].fn();
+  assert.ok(state.classes.has('scenes'), 'afterprint restores scenes when motion and height allow them');
+
+  const restricted = runMotion({ source, timelines });
+  assert.ok(restricted.listeners.beforeprint?.[0], 'beforeprint turns restricted scenes off for paper');
+  assert.ok(restricted.listeners.afterprint?.[0], 'afterprint rechecks the restricted scene condition');
+  restricted.listeners.beforeprint[0].fn();
+  restricted.media.matches = false; restricted.media.change();
+  restricted.listeners.afterprint[0].fn();
+  assert.ok(!restricted.classes.has('scenes'), 'afterprint leaves scenes off when motion or height no longer allows them');
+}
+checkPrintScenes();
+checkPrintScenes(undefined, true);
 function checkSectionResize(source) {
   const state = runMotion({ source });
   assert.equal(state.resizeObservers.length, 1, 'Fallback scenes install a section ResizeObserver');
@@ -746,8 +819,12 @@ function rejectRuntimeMutation(source, needle, replacement, check, pattern, name
   rejectRuntimeMutation(siteSource, "if (!focused.matches(':focus-visible')) return;", '', checkFocusModality, /Pointer focus must not move/, 'Rev 2 break 1');
   rejectRuntimeMutation(siteSource, 'if (node === anchor) return;', '', checkFoundSelection, /same anchor never scrolls again/, 'Rev 2 break 2');
   rejectRuntimeMutation(siteSource, "if ('ResizeObserver' in window)", 'if (false)', checkSectionResize, /Fallback scenes install a section ResizeObserver/, 'Rev 2 break 4');
+  rejectRuntimeMutation(siteSource, "const clipped = (style.clipPath.match(/-?[\\d.]+/g) ?? []).some(inset => inset > 0);", 'const clipped = false;', checkFoundVisibility, /clipped scene ancestor scrolls/, 'Rev 3 break 6');
+  rejectRuntimeMutation(siteSource, 'opacity < .9', 'opacity === 0', checkFoundVisibility, /opacity \.5 reveals/, 'Rev 3 break 7');
+  rejectRuntimeMutation(siteSource, "addEventListener('beforeprint', () => { printing = true; setScenes(); });", '', checkPrintScenes, /beforeprint/, 'Rev 3 break 10');
+  rejectRuntimeMutation(siteSource, 'const wanted = scenesWanted.matches && !printing;', 'const wanted = scenesWanted.matches;', checkPrintScenes, /beforeprint removes scenes/, 'Rev 3 break 24');
   rejectRuntimeMutation(consentSource, 'event.key === null', 'false', checkClearedConsent, /Storage cleared in another tab reloads/, 'Rev 2 break 5');
   rejectRuntimeMutation(consentSource, 'if (event.persisted)', "if (event.persisted && getConsent() === 'denied')", checkRestoredConsent, /restored activated page reloads/, 'Rev 2 break 6');
 }
 console.log('Cookie runtime checks passed: consent activation, withdrawal, storage refusal, storage clear and restored-page reloads');
-console.log('Rev 2 runtime mutation checks passed: breaks 1, 2, 4, 5 and 6 rejected');
+console.log('Rev 2/3 runtime mutation checks passed: breaks 1, 2, 4–7, 10 and 24 rejected');

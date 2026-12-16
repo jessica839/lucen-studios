@@ -35,6 +35,14 @@ The five core pages enable `.scenes` before CSS only when native view timelines,
 
 The AI case list remains readable without script, with disabled checkboxes and a visible email fallback. Contact fields and their notes start hidden inside `#caseform-contact`; case names stay outside. The form uses POST; `site.js` attaches its preventing submit handler before enabling the controls and swapping the fallback for the contact fields. Keep `[hidden]` effective in CSS.
 
+On phones, the Words and Process introductions open their scenes in large type and leave before the first step enters.
+
+If `site.js` fails to load, its `onerror` sets `no-site-js`, clears scene mode and leaves the phone menu and language links open on the complete still page.
+
+Printing holds scenes off through resize and media changes, writes the edits, opens the closing headline and hides the booking bar and cookie notice.
+
+Every `sc-` animation ends fully shown and written (including the soft edge at `calc(100% + 2em) 100%`), except the literal list of intentional exits, each of which must hold an opaque readable interval.
+
 ## Internationalization
 
 `i18n.js` contains the EN/DE/FR dictionaries, plus dormant ES/IT data that no page uses. Since 2026-11-17 the root EN pages stay English: no browser-language detection, no in-place translation on load. The EN/DE/FR buttons navigate to the page's hreflang alternate, using the alternate's path on the current origin (so previews stay on the preview). Pages without DE/FR versions (`resources`) hide the switcher. In-place translation remains only as a fallback for pages without alternates.

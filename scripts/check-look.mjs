@@ -125,6 +125,12 @@ function checkCore(html, page, lang, dictionary = siteCopy) {
     for (const child of node.children ?? []) visit(child, ancestors);
   }
   visit(tree);
+  if (page === 'index' || page === 'websites') {
+    const scene = one(nodes, node => node.attrs.id === (page === 'index' ? 'words' : 'process'), 'phone introduction scene');
+    const introduction = one(elements(scene), node => cls(node, 'site-intro'), 'phone scene introduction');
+    const paragraph = one(elements(introduction), node => node.tag === 'p', 'phone scene introduction paragraph');
+    assert.ok(has(paragraph, 'data-move'), 'phone scene introduction moves with its scene');
+  }
   if (page === 'index') {
     const build = one(nodes, node => node.attrs.id === 'build', 'build scene');
     const stack = one(elements(build), node => cls(node, 'site-stack'), 'build stack');
@@ -251,9 +257,11 @@ const hidingAllowlist = [
   [condition('@media (max-width: 959px)'), '.site-header-row > .site-languages', 'display'],
   [condition('@media (max-width: 959px)'), '.site-menu', 'display'],
   [condition('@media (max-width: 959px)', '@media (scripting: none)'), '.site-menu-toggle', 'display'],
+  [condition('@media (max-width: 959px)'), '.no-site-js .site-menu-toggle', 'display'],
   [condition('@media (max-width: 559px)'), '.site-header .site-header-row > .site-button', 'display'],
   [condition('@media (prefers-reduced-motion: no-preference)'), 'body.site .site-close .pen-wait h2', 'clip-path'],
-  [condition('@media (max-width: 719px)'), '.scenes :is(.site-words, .site-process) .site-intro p', 'display'],
+  [condition('@media print'), '.site-bar', 'display'],
+  [condition('@media print'), '#gk-cb', 'display'],
   [condition('@media (max-width: 719px)'), '.scenes .site-layer svg', 'display']
 ].map(([context, selector, property]) => `${context}|${selector}|${property}`).sort();
 
@@ -266,7 +274,11 @@ function checkHidingRules(parsed) {
       const property = hidingProperty(declaration);
       if (property) {
         const entry = `${context}|${selector}|${property}`;
-        assert.ok(!/\s!important$/.test(declaration.value) || entry === '|body.site [hidden]|display', `${selector}: only [hidden] may force hidden content`);
+        const printHide = new Set([
+          `${condition('@media print')}|.site-bar|display`,
+          `${condition('@media print')}|#gk-cb|display`
+        ]);
+        assert.ok(!/\s!important$/.test(declaration.value) || entry === '|body.site [hidden]|display' || printHide.has(entry), `${selector}: only [hidden] and fixed print bars may force hidden content`);
         actual.push(entry);
       }
     }
@@ -282,9 +294,9 @@ function keyframeValue(frames, name, property, position) {
     const declaration = declarations(step.body).find(item => item.property === property);
     if (!declaration) continue;
     for (const percentage of step.selector.split(',')) {
-      const match = percentage.trim().match(/^(-?[\d.]+)%$/);
-      assert.ok(match, `${name}: percentage keyframe`);
-      const at = Number(match[1]) / 100;
+      const token = percentage.trim();
+      const at = token === 'from' ? 0 : token === 'to' ? 1 : Number(token.replace(/%$/, '')) / 100;
+      assert.ok(Number.isFinite(at), `${name}: percentage keyframe`);
       values.push({ at, value: declaration.value });
     }
   }
@@ -296,21 +308,38 @@ function keyframeValue(frames, name, property, position) {
   return before.at === position || before.value === after.value ? before.value : '';
 }
 
+const phoneContext = condition('@media (max-width: 719px)');
 const sceneAnchorSpecs = [
-  ['.scenes .site-words li:nth-child(1)', 'sc-say1', 'opacity', 'sc-new1'],
-  ['.scenes .site-words li:nth-child(2)', 'sc-say2', 'opacity', 'sc-new2'],
-  ['.scenes .site-words li:nth-child(3)', 'sc-say3', 'opacity', 'sc-new3'],
-  ['.scenes body.site .site-build-copy', 'sc-copy', 'opacity'],
-  ['.scenes .site-build-copy li:nth-child(1)', 'sc-step1', 'opacity'],
-  ['.scenes .site-build-copy li:nth-child(2)', 'sc-step2', 'opacity'],
-  ['.scenes .site-build-copy li:nth-child(3)', 'sc-step3', 'opacity'],
-  ['.scenes .site-build-copy li:nth-child(4)', 'sc-step4', 'opacity'],
-  ['.scenes body.site .site-build-done', 'sc-done', 'transform'],
-  ['.scenes .site-weeks li:nth-child(1)', 'sc-week1', 'opacity'],
-  ['.scenes .site-weeks li:nth-child(2)', 'sc-week2', 'opacity', 'sc-pnew', 'sc-stage2'],
-  ['.scenes .site-weeks li:nth-child(3)', 'sc-week3', 'opacity', undefined, 'sc-stage3'],
-  ['.scenes .site-weeks li:nth-child(4)', 'sc-week4', 'opacity', undefined, 'sc-stage4']
+  ['', '.scenes .site-words li:nth-child(1)', .27, 'sc-say1', 'opacity', 'sc-new1'],
+  ['', '.scenes .site-words li:nth-child(2)', .6, 'sc-say2', 'opacity', 'sc-new2'],
+  ['', '.scenes .site-words li:nth-child(3)', .95, 'sc-say3', 'opacity', 'sc-new3'],
+  ['', '.scenes body.site .site-build-copy', .08, 'sc-copy', 'opacity'],
+  ['', '.scenes .site-build-copy li:nth-child(1)', .08, 'sc-step1', 'opacity'],
+  ['', '.scenes .site-build-copy li:nth-child(2)', .21, 'sc-step2', 'opacity'],
+  ['', '.scenes .site-build-copy li:nth-child(3)', .35, 'sc-step3', 'opacity'],
+  ['', '.scenes .site-build-copy li:nth-child(4)', .48, 'sc-step4', 'opacity'],
+  ['', '.scenes body.site .site-build-done', .95, 'sc-done', 'transform'],
+  ['', '.scenes .site-weeks li:nth-child(1)', .12, 'sc-week1', 'opacity'],
+  ['', '.scenes .site-weeks li:nth-child(2)', .45, 'sc-week2', 'opacity', 'sc-pnew', 'sc-stage2'],
+  ['', '.scenes .site-weeks li:nth-child(3)', .71, 'sc-week3', 'opacity', undefined, 'sc-stage3'],
+  ['', '.scenes .site-weeks li:nth-child(4)', .97, 'sc-week4', 'opacity', undefined, 'sc-stage4'],
+  [phoneContext, '.scenes body.site :is(.site-words, .site-process) .site-intro p', .02, 'sc-lead', 'opacity'],
+  [phoneContext, '.scenes .site-weeks li:nth-child(1)', .14, 'sc-week1-phone', 'opacity', undefined, 'sc-stage1-phone']
 ];
+
+function propertyAt(frames, name, property, at, rule = 'scene property') {
+  const value = keyframeValue(frames, name, property, at);
+  assert.ok(value, `${name}: ${rule} rests on a keyframe plateau`);
+  return value.replace(/\s*!important$/, '');
+}
+
+function declarationAt(parsed, context, selector, property) {
+  const rule = parsed.find(item => item.context.map(cssSpace).join(' > ') === context && cssSpace(item.selector) === selector);
+  assert.ok(rule, `${selector}: rule exists in its media condition`);
+  const declaration = declarations(rule.body).find(item => item.property === property);
+  assert.ok(declaration, `${selector}: ${property} is declared`);
+  return declaration.value;
+}
 
 function checkSceneAnchors(parsed) {
   const frames = new Map(parsed.filter(rule => /^@keyframes sc-/.test(rule.selector)).map(rule => [rule.selector.split(/\s+/)[1], rule]));
@@ -320,25 +349,88 @@ function checkSceneAnchors(parsed) {
     const entry = declarations(rule.body).find(item => item.property === '--at');
     if (entry) anchors.push({ context: rule.context.map(cssSpace).join(' > '), selector: cssSpace(rule.selector), at: Number(entry.value) });
   }
-  const expected = sceneAnchorSpecs.map(([selector]) => selector).sort();
-  assert.deepEqual(anchors.map(anchor => anchor.selector).sort(), expected, 'scene anchors are the literal readable steps');
-  for (const [selector, animation, property, inserted, stage] of sceneAnchorSpecs) {
-    const anchor = anchors.find(item => item.selector === selector);
-    assert.equal(anchor.context, '', `${selector}: scene anchor has no conditional duplicate`);
-    assert.ok(Number.isFinite(anchor.at) && anchor.at > 0 && anchor.at < 1, `${selector}: scene anchor is a progress fraction`);
-    const shown = keyframeValue(frames, animation, property, anchor.at);
-    assert.equal(property === 'opacity' ? shown : shown.replace(/\s*!important$/, ''), property === 'opacity' ? '1' : 'none', `${selector}: step is fully shown at --at`);
+  const expected = sceneAnchorSpecs.map(([context, selector, at]) => `${context}|${selector}|${at}`).sort();
+  assert.deepEqual(anchors.map(anchor => `${anchor.context}|${anchor.selector}|${anchor.at}`).sort(), expected, 'scene anchors are the literal readable steps for desktop and phone');
+  for (const [context, selector, at, animation, property, inserted, stage] of sceneAnchorSpecs) {
+    assert.ok(Number.isFinite(at) && at > 0 && at < 1, `${selector}: scene anchor is a progress fraction`);
+    const shown = propertyAt(frames, animation, property, at, 'step');
+    assert.equal(shown, property === 'opacity' ? '1' : 'none', `${selector}: step is fully shown at --at`);
     if (selector.startsWith('.scenes .site-build-copy li')) {
-      assert.equal(keyframeValue(frames, 'sc-copy', 'opacity', anchor.at), '1', `${selector}: parent copy is fully shown at --at`);
+      assert.equal(propertyAt(frames, 'sc-copy', 'opacity', at, 'parent copy'), '1', `${selector}: parent copy is fully shown at --at`);
     }
-    if (inserted) {
-      const written = keyframeValue(frames, inserted, 'background-size', anchor.at);
-      const width = written.match(/^(?:calc\(\s*)?(\d+(?:\.\d+)?)%/);
-      assert.ok(width && Number(width[1]) >= 100, `${selector}: inserted text is complete at --at`);
+    if (inserted) assert.equal(propertyAt(frames, inserted, 'background-size', at, 'inserted text'), 'calc(100% + 2em) 100%', `${selector}: inserted text is complete at --at`);
+    if (stage) assert.equal(propertyAt(frames, stage, 'clip-path', at, 'stage'), 'inset(0)', `${selector}: stage is fully shown at --at`);
+  }
+  // The first sentence keeps its .27 readable anchor on phones, while its
+  // animation names change under the phone condition.
+  assert.equal(declarationAt(parsed, phoneContext, '.scenes .site-words li:nth-child(1)', '--m'), 'sc-say1-phone', 'phone first sentence uses its phone animation');
+  assert.equal(declarationAt(parsed, phoneContext, '.scenes .site-words li:nth-child(1) ins', '--m'), 'sc-new1-phone', 'phone first inserted sentence uses its phone animation');
+  assert.equal(propertyAt(frames, 'sc-say1-phone', 'opacity', .27, 'phone first sentence'), '1', 'phone first sentence is shown at .27');
+  assert.equal(propertyAt(frames, 'sc-cut1', 'background-size', .27, 'desktop first deletion'), '100% .4em', 'desktop first deletion is complete at .27');
+  assert.equal(propertyAt(frames, 'sc-cut1-phone', 'background-size', .27, 'phone first deletion'), '100% .4em', 'phone first deletion is complete at .27');
+  assert.equal(propertyAt(frames, 'sc-new1-phone', 'background-size', .27, 'phone first inserted sentence'), 'calc(100% + 2em) 100%', 'phone first inserted sentence is complete at .27');
+}
+
+const leavingAnimations = new Set(['sc-say1', 'sc-say1-phone', 'sc-say2', 'sc-lead', 'sc-copy', 'sc-step1', 'sc-step2', 'sc-step3', 'sc-grid', 'sc-week1', 'sc-week1-phone', 'sc-week2', 'sc-week3']);
+const stayingAnimations = new Set([
+  'sc-cut1', 'sc-cut1-phone', 'sc-cut2', 'sc-cut3', 'sc-done', 'sc-draw', 'sc-jess', 'sc-live', 'sc-name', 'sc-name-back', 'sc-new1', 'sc-new1-phone', 'sc-new2', 'sc-new3', 'sc-page', 'sc-parts', 'sc-pcut', 'sc-phone', 'sc-photo', 'sc-plan', 'sc-pnew', 'sc-price', 'sc-say3', 'sc-shot', 'sc-stack', 'sc-stage1-phone', 'sc-stage2', 'sc-stage3', 'sc-stage4', 'sc-step4', 'sc-swatch', 'sc-voice', 'sc-week4', 'sc-words'
+]);
+const writtenAnimations = new Set(['sc-new1', 'sc-new2', 'sc-new3', 'sc-new1-phone', 'sc-pnew']);
+const penAnimations = new Set(['sc-cut1', 'sc-cut2', 'sc-cut3', 'sc-cut1-phone', 'sc-pcut']);
+
+function keyframeDeclarations(frame) {
+  const values = [];
+  for (const step of rules(frame.body)) for (const percentage of step.selector.split(',')) {
+    const token = percentage.trim();
+    const at = token === 'from' ? 0 : token === 'to' ? 1 : Number(token.replace(/%$/, '')) / 100;
+    assert.ok(Number.isFinite(at), `${frame.selector}: keyframe percentage`);
+    for (const declaration of declarations(step.body)) values.push({ at, ...declaration });
+  }
+  return values;
+}
+
+function insetIsOpen(value) {
+  if (value === 'none') return true;
+  const match = value.match(/^inset\((.*)\)$/);
+  if (!match) return false;
+  return match[1].split('/')[0].trim().split(/\s+/).every(part => {
+    const number = Number(part.replace(/(?:px|%|em|rem|vh|vw|svh|svw)$/, ''));
+    return Number.isFinite(number) && number <= 0;
+  });
+}
+
+function checkKeyframeEnds(parsed) {
+  const frames = parsed.filter(rule => /^@keyframes sc-/.test(rule.selector));
+  assert.deepEqual(new Set(frames.map(frame => frame.selector.split(/\s+/)[1])), new Set([...leavingAnimations, ...stayingAnimations]), 'scroll animations are classified deliberately as leaving or staying');
+  for (const frame of frames) {
+    const name = frame.selector.split(/\s+/)[1];
+    const values = keyframeDeclarations(frame);
+    const properties = new Set(values.map(value => value.property));
+    const terminal = values.filter(value => value.at === 1);
+    assert.ok(terminal.length || (properties.size === 1 && properties.has('transform')), `${name}: non-transform animation has a 100% or to state`);
+    for (const property of ['opacity', 'clip-path', 'background-size', 'stroke-dashoffset']) {
+      if (!properties.has(property)) continue;
+      const end = terminal.filter(value => value.property === property);
+      assert.ok(end.length, `${name}: ${property} has a 100% or to state`);
+      for (const value of end) {
+        if (property === 'opacity') {
+          if (leavingAnimations.has(name)) continue;
+          assert.equal(value.value, '1', `${name}: opacity ends shown`);
+        } else if (property === 'clip-path') {
+          assert.ok(insetIsOpen(value.value), `${name}: clip-path ends open`);
+        } else if (property === 'background-size') {
+          if (writtenAnimations.has(name)) assert.equal(value.value, 'calc(100% + 2em) 100%', `${name}: written text ends at its full soft width`);
+          else if (name === 'sc-voice') assert.equal(value.value.split(',')[0], 'calc(100% + 2em) 100%', 'sc-voice: first text layer ends at its full soft width');
+          else {
+            assert.ok(penAnimations.has(name), `${name}: background-size end is classified deliberately`);
+            assert.equal(value.value, '100% .4em', `${name}: pen stroke ends fully drawn`);
+          }
+        } else assert.equal(value.value, '0', `${name}: stroke ends fully drawn`);
+      }
     }
-    if (stage) {
-      const revealed = keyframeValue(frames, stage, 'clip-path', anchor.at);
-      assert.equal(revealed, 'inset(0)', `${selector}: stage is fully shown at --at`);
+    if (leavingAnimations.has(name)) {
+      const opacity = values.filter(value => value.property === 'opacity').sort((left, right) => left.at - right.at);
+      assert.ok(opacity.some((value, index) => index > 0 && opacity[index - 1].value === '1' && value.value === '1' && opacity[index - 1].at < value.at), `${name}: leaving animation has an opaque interval`);
     }
   }
 }
@@ -347,6 +439,37 @@ function noticeCSS(source) {
   const array = source.match(/css\.textContent\s*=\s*(\[[\s\S]*?\])\.join\(''\)/)?.[1];
   assert.ok(array, 'cookie notice has a readable CSS literal');
   return runInNewContext(array, {}, { timeout: 1000 }).join('');
+}
+
+function checkPrintCSS(parsed) {
+  const printDeclaration = (selector, property, value) => {
+    const found = parsed.some(rule =>
+      rule.context.map(cssSpace).join(' > ') === condition('@media print') &&
+      selectorList(rule.selector).includes(selector) &&
+      declarations(rule.body).some(declaration => declaration.property === property && declaration.value === value)
+    );
+    assert.ok(found, `print: ${selector} keeps ${property}: ${value}`);
+  };
+  printDeclaration('.site-bar', 'display', 'none !important');
+  printDeclaration('#gk-cb', 'display', 'none !important');
+  for (const selector of ['body.site .site-edit :is(ins, del)', 'body.site .site-close h2']) {
+    printDeclaration(selector, 'transition', 'none !important');
+    printDeclaration(selector, 'animation', 'none !important');
+  }
+  printDeclaration('body.site .pen-wait del:not(.scenes [data-move])', 'background-size', '100% .4em');
+  printDeclaration('body.site .pen-wait ins:not(.scenes [data-move])', 'opacity', '1');
+  printDeclaration('body.site .site-close .pen-wait h2', 'clip-path', 'none');
+}
+
+function checkNoSiteJSCSS(parsed) {
+  const value = (selector, label) => {
+    const rule = parsed.find(item => item.context.map(cssSpace).join(' > ') === condition('@media (max-width: 959px)') && cssSpace(item.selector) === selector);
+    const declaration = rule && declarations(rule.body).find(item => item.property === 'display');
+    assert.ok(declaration, label);
+    return declaration.value;
+  };
+  assert.equal(value('.no-site-js .site-menu', 'no-site-js: phone menu stays open'), 'flex', 'no-site-js: phone menu stays open');
+  assert.equal(value('.no-site-js .site-menu-toggle', 'no-site-js: phone menu button is gone'), 'none', 'no-site-js: phone menu button is gone');
 }
 
 function checkMotionCSS(css, consentSource = read('cookie-consent.js')) {
@@ -362,7 +485,10 @@ function checkMotionCSS(css, consentSource = read('cookie-consent.js')) {
     }
   }
   checkHidingRules([...parsed, ...rules(noticeCSS(consentSource))]);
+  checkKeyframeEnds(parsed);
   checkSceneAnchors(parsed);
+  checkPrintCSS(parsed);
+  checkNoSiteJSCSS(parsed);
   assert.match(css, /body\.site\s+\[hidden\]\s*\{\s*display:\s*none\s*!important\s*;/, 'hidden attribute wins display rules');
 }
 
@@ -370,6 +496,11 @@ function checkFocus(css) {
   assert.match(css, /:where\(body\.site :focus-visible,[^{]+\{\s*outline: 3px solid var\(--teal\); outline-offset: 4px;/, 'teal focus ring on paper');
   assert.match(css, /:where\(body\.site \.site-deep :focus-visible, body\.site \.site-ink :focus-visible, \.site-header :focus-visible, \.site-footer :focus-visible, \.site-bar :focus-visible\)\s*\{\s*outline-color: var\(--gold-light\);/, 'light focus ring on dark fields');
   assert.match(css, /body\.site \.site-gold :focus-visible\s*\{\s*outline-color: var\(--ink\);/, 'ink focus ring on gold');
+}
+
+function checkSiteScriptFallback(html, name) {
+  const scripts = elements(parseHTML(html)).filter(node => node.tag === 'script' && /^\/site\.js(?:\?|$)/.test(node.attrs.src ?? ''));
+  for (const script of scripts) assert.equal(script.attrs.onerror, "document.documentElement.className='no-site-js'", `${name}: site.js has the no-script fallback handler`);
 }
 
 const localHosts = new Set(['www.gamperklimmek.com', 'gamperklimmek.com']);
@@ -431,17 +562,34 @@ export async function checkLook() {
   reject(checkMotionCSS, css, value => value.replace('@keyframes sc-price', '@keyframes sc-price-renamed'), /keyframes declared and used/);
   reject(checkMotionCSS, css, value => value.replace('@keyframes sc-price {', '@keyframes sc-price { 0% { width: 1px; }'), /only approved properties/);
   reject(checkMotionCSS, css, value => value.replace('@keyframes sc-copy {', '@keyframes sc-copy { 0% { visibility: hidden; }'), /only approved properties/);
+  reject(checkMotionCSS, css, value => value.replace('42%, 100% { clip-path: inset(-20% -6% -20% -6%); }', '42%, 100% { clip-path: inset(-20% 100% -20% -6%); }'), /sc-price: clip-path ends open/);
+  reject(checkMotionCSS, css, value => value.replace('90%, 100% { clip-path: inset(0); }', '90%, 100% { clip-path: inset(0 100% 0 0); }'), /sc-stage4: clip-path ends open/);
+  reject(checkMotionCSS, css, value => value.replace('58%, 100% { background-size: calc(100% + 2em) 100%, auto; }', '58%, 100% { background-size: 0 100%, auto; }'), /sc-voice: first text layer ends at its full soft width/);
+  reject(checkMotionCSS, css, value => value.replace('38%, 63% { opacity: 1; transform: none; }', '38%, 63% { opacity: .4; transform: none; }'), /sc-say2: leaving animation has an opaque interval/);
+  reject(checkMotionCSS, css, value => value.replace('42%, 100% { clip-path: inset(-20% -6% -20% -6%); }', '42% { clip-path: inset(-20% -6% -20% -6%); }'), /sc-price: non-transform animation has a 100% or to state/);
   reject(checkMotionCSS, css, value => value + '\nbody.site main { display: none; }', /literal allowlist/);
   reject(checkMotionCSS, css, value => value + '\n.scenes body.site main { opacity: 0; }', /literal allowlist/);
   reject(checkMotionCSS, css, value => value + '\nbody.site main p { color: transparent; }', /literal allowlist/);
   reject(checkMotionCSS, css, value => value + '\n.site-menu { display: none !important; }', /literal allowlist|only \[hidden\]/);
   reject(checkMotionCSS, css, value => value + '\nbody.site main p { visibility: hidden; }', /literal allowlist/);
   reject(checkMotionCSS, css, value => value + '\nbody.site main p { clip-path: inset(100%); }', /literal allowlist/);
-  reject(checkMotionCSS, css, value => value.replace(/(\.scenes \.site-words li:nth-child\(2\) \{ --m: sc-say2; --at: )\.6/, '$1.5'), /inserted text is complete/);
-  reject(checkMotionCSS, css, value => value.replace('--m: sc-step4; --at: .48;', '--m: sc-step4; --at: .8;'), /parent copy is fully shown at --at/);
-  reject(checkMotionCSS, css, value => value.replace('--at: .27;', '--at: .32;'), /step is fully shown at --at/);
-  reject(checkMotionCSS, css, value => value.replaceAll('background-size: calc(100% + 2em) 100%;', 'background-size: 40% 100%;'), /inserted text is complete at --at/);
+  reject(checkMotionCSS, css, value => value + '\n@media (max-width: 719px) { .scenes :is(.site-words, .site-process) .site-intro p { display: none; } }', /literal allowlist/);
+  reject(checkMotionCSS, css, value => value.replace(/(\.scenes \.site-words li:nth-child\(2\) \{ --m: sc-say2; --at: )\.6/, '$1.5'), /scene anchors|inserted text is complete/);
+  reject(checkMotionCSS, css, value => value.replace('--m: sc-step4; --at: .48;', '--m: sc-step4; --at: .8;'), /scene anchors|parent copy is fully shown at --at/);
+  reject(checkMotionCSS, css, value => value.replace('--at: .27;', '--at: .32;'), /scene anchors|step is fully shown at --at/);
+  reject(checkMotionCSS, css, value => value.replaceAll('background-size: calc(100% + 2em) 100%;', 'background-size: 40% 100%;'), /written text ends at its full soft width|inserted text is complete at --at/);
+  reject(checkMotionCSS, css, value => value.replace('25%, 100% { background-size: calc(100% + 2em) 100%; }', '25%, 100% { background-size: 100% 100%; }'), /sc-new1-phone: written text ends at its full soft width/);
+  reject(checkMotionCSS, css, value => value.replace('25%, 100% { background-size: calc(100% + 2em) 100%; }', '25%, 100% { background-size: calc(100% - 2em) 100%; }'), /sc-new1-phone: written text ends at its full soft width/);
   reject(checkMotionCSS, css, value => value.replace('display: none !important;', 'display: block !important;'), /hidden attribute wins|literal allowlist/);
+  const parseCSS = source => rules(source.replace(/\/\*[\s\S]*?\*\//g, ''));
+  const removeLast = (source, needle) => {
+    const index = source.lastIndexOf(needle);
+    assert.ok(index >= 0, 'print mutation fixture exists');
+    return source.slice(0, index) + source.slice(index + needle.length);
+  };
+  reject(source => checkNoSiteJSCSS(parseCSS(source)), css, value => value.replace('.no-site-js .site-menu { display: flex; min-height: 0; max-height: none; } ', ''), /no-site-js: phone menu stays open/);
+  reject(source => checkPrintCSS(parseCSS(source)), css, value => removeLast(value, 'body.site .pen-wait ins:not(.scenes [data-move]) { opacity: 1; }'), /pen-wait ins/);
+  reject(source => checkPrintCSS(parseCSS(source)), css, value => value.replace('.site-bar, #gk-cb { display: none !important; }', '#gk-cb { display: none !important; }'), /\.site-bar/);
   for (const file of coreFiles) {
     const html = read(file), page = file.split('/').at(-1).replace('.html', ''), lang = file.includes('/') ? file.split('/')[0] : 'en';
     const core = source => checkCore(source, page, lang);
@@ -468,6 +616,10 @@ export async function checkLook() {
     reject(core, html, mutateHTML(nodes => { nodes.find(node => cls(node, 'site-vh')).children = []; }), /introduction text/);
     reject(core, html, mutateHTML(nodes => { const struck = nodes.find(node => cls(node, 'site-struck')); const parent = nodes.find(node => node.children?.includes(struck)); parent.children = parent.children.filter(node => node !== struck); parent.children.push(struck); }), /struck before h1/);
     reject(core, html, mutateHTML(nodes => { nodes.find(node => node.tag === 'main').attrs['data-move'] = ''; }), /moving part inside scene/);
+    if (page === 'index' || page === 'websites') reject(core, html, mutateHTML(nodes => {
+      const scene = nodes.find(node => node.attrs.id === (page === 'index' ? 'words' : 'process'));
+      delete elements(scene).find(node => cls(node, 'site-intro') && node.tag === 'div').children.find(node => node.tag === 'p').attrs['data-move'];
+    }), /phone scene introduction moves/);
     const pin = elements(parseHTML(html)).find(node => node.attrs['data-scene'] === 'pin');
     if (pin) {
       reject(core, html, mutateHTML(nodes => { nodes.find(node => node.attrs['data-scene'] === 'pin').attrs['data-scene'] = 'unknown'; }), /known scene type/);
@@ -511,12 +663,13 @@ export async function checkLook() {
   const deployed = [...new Set(candidates)].filter(name => !deleted.has(name) && allowed.some(entry => name === entry || name.startsWith(entry + '/')));
   for (const name of deployed.filter(name => /\.(html|css|js)$/.test(name))) {
     const source = read(name); checkImages(source, name);
-    if (name.endsWith('.html')) { checkHead(source, coreFiles.includes(name)); checkFonts(source); }
+    if (name.endsWith('.html')) { checkHead(source, coreFiles.includes(name)); checkFonts(source); checkSiteScriptFallback(source, name); }
   }
   reject(source => checkImages(source, 'operators.html'), read('operators.html'), value => value + '<img src="https://images.unsplash.com/x">', /no outside images/);
   reject(source => checkImages(source, 'site.css'), css, value => value + '\np { background: url(https://outside.example/a.webp); }', /no outside images/);
   reject(source => checkImages(source, 'site.js'), read('site.js'), value => value + '\nimage.src = "https://outside.example/a.webp";', /no outside images/);
   reject(source => checkImages(source, 'work.html'), read('work.html'), value => value.replaceAll('planet-scuba-travel.com', 'planetscubatravel.com'), /wrong Planet Scuba/);
+  reject(source => checkSiteScriptFallback(source, 'legal.html'), read('legal.html'), value => value.replace(" onerror=\"document.documentElement.className='no-site-js'\"", ''), /site\.js has the no-script fallback handler/);
   const quiz = read('event-quiz.html');
   reject(checkFonts, quiz, value => value.replace(`/fonts.css?v=${fontHash()}`, '/fonts.css'), /fonts stylesheet version/);
   reject(source => checkHead(source, false), quiz, value => value.replace('</head>', `<script>document.documentElement.classList.add("scenes");</script></head>`), /bootstrap count/);

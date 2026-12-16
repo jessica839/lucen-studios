@@ -340,6 +340,8 @@ body.site .site-newsletter iframe { display: block; width: 100%; min-height: 420
   .site-menu .site-button { align-self: flex-start; background: var(--gold); color: var(--ink); min-height: 58px; padding-inline: 26px; font-size: 18px; }
   .site-menu.site-menu-open { display: flex; }
   @media (scripting: none) { .site-menu { display: flex; min-height: 0; } .site-menu-toggle { display: none; } }
+  /* site.js did not load: the menu stands open. */
+  .no-site-js .site-menu { display: flex; min-height: 0; max-height: none; } .no-site-js .site-menu-toggle { display: none; }
   body.site .site-intro, body.site .site-half, body.site .site-faq, body.site .site-ai-hero { grid-template-columns: minmax(0, 1fr); }
   body.site .site-weeks { grid-template-columns: 1fr 1fr; gap: 44px 24px; }
   .site-footer-grid { grid-template-columns: 1fr 1fr; }
@@ -402,7 +404,7 @@ body.site .site-mosaic > :nth-child(3) .site-shot { height: min(56vw, 88svh); }
 /* Phones in Safari show about 660 px: the booking button stays above the cookie notice. */
 @media (max-width: 719px) and (max-height: 720px) {
   body.site .site-hero-jess { padding-top: 6px; }
-  body.site .site-hero-jess .site-lead { margin-top: 12px; font-size: 18px; line-height: 1.38; }
+  body.site .site-hero-jess .site-lead { margin-top: 12px; line-height: 1.38; }
 }
 
 /* Scroll scenes. The head bootstrap enables native timelines; site.js enables the fallback driver. Both honor motion preference and viewport height. Every movement is a keyframe animation named in --m. --at is the scene position at which a step is fully written and shown; site.js goes there when the browser search selects a step that is not readable.
@@ -431,6 +433,10 @@ body.site .site-mosaic > :nth-child(3) .site-shot { height: min(56vw, 88svh); }
 .scenes .site-words li:nth-child(2) { --m: sc-say2; --at: .6; } .scenes .site-words li:nth-child(2) del { --m: sc-cut2; } .scenes .site-words li:nth-child(2) ins { --m: sc-new2; }
 .scenes .site-words li:nth-child(3) { --m: sc-say3; --at: .95; } .scenes .site-words li:nth-child(3) del { --m: sc-cut3; } .scenes .site-words li:nth-child(3) ins { --m: sc-new3; }
 @keyframes sc-say1 { 0%, 30% { opacity: 1; transform: none; } 35%, 100% { opacity: 0; transform: translateY(-12svh); } }
+@keyframes sc-lead { 0%, 3.5% { opacity: 1; transform: none; } 6.5%, 100% { opacity: 0; transform: translateY(-8svh); } }
+@keyframes sc-say1-phone { 0%, 5.5% { opacity: 0; transform: translateY(8svh); } 8.5%, 30% { opacity: 1; transform: none; } 35%, 100% { opacity: 0; transform: translateY(-12svh); } }
+@keyframes sc-cut1-phone { 0%, 8.5% { background-size: 0 .4em; } 14%, 100% { background-size: 100% .4em; } }
+@keyframes sc-new1-phone { 0%, 13% { background-size: 0 100%; } 25%, 100% { background-size: calc(100% + 2em) 100%; } }
 @keyframes sc-say2 { 0%, 33% { opacity: 0; transform: translateY(12svh); } 38%, 63% { opacity: 1; transform: none; } 68%, 100% { opacity: 0; transform: translateY(-12svh); } }
 @keyframes sc-say3 { 0%, 66% { opacity: 0; transform: translateY(12svh); } 71%, 100% { opacity: 1; transform: none; } }
 @keyframes sc-cut1 { 0%, 3% { background-size: 0 .4em; } 11%, 100% { background-size: 100% .4em; } }
@@ -523,9 +529,11 @@ body.site .site-mosaic > :nth-child(3) .site-shot { height: min(56vw, 88svh); }
 .scenes .site-swatches i { transform-origin: 0 50%; --m: sc-swatch; }
 .scenes .site-stage [data-moves] :is(rect, path) { stroke-dasharray: 1; --m: sc-plan; }
 @keyframes sc-week1 { 0%, 20% { opacity: 1; transform: none; } 24%, 100% { opacity: 0; transform: translateY(-8svh); } }
-@keyframes sc-week2 { 0%, 22% { opacity: 0; transform: translateY(8svh); } 27%, 46% { opacity: 1; transform: none; } 50%, 100% { opacity: 0; transform: translateY(-8svh); } }
-@keyframes sc-week3 { 0%, 48% { opacity: 0; transform: translateY(8svh); } 53%, 72% { opacity: 1; transform: none; } 76%, 100% { opacity: 0; transform: translateY(-8svh); } }
-@keyframes sc-week4 { 0%, 74% { opacity: 0; transform: translateY(8svh); } 79%, 100% { opacity: 1; transform: none; } }
+@keyframes sc-week1-phone { 0%, 5.5% { opacity: 0; transform: translateY(2svh); } 8.5%, 20% { opacity: 1; transform: none; } 24%, 100% { opacity: 0; transform: translateY(-8svh); } }
+@keyframes sc-stage1-phone { 0%, 6.5% { clip-path: inset(100% 0 0); } 12%, 100% { clip-path: inset(0); } }
+@keyframes sc-week2 { 0%, 22% { opacity: 0; transform: translateY(var(--rise, 8svh)); } 27%, 46% { opacity: 1; transform: none; } 50%, 100% { opacity: 0; transform: translateY(-8svh); } }
+@keyframes sc-week3 { 0%, 48% { opacity: 0; transform: translateY(var(--rise, 8svh)); } 53%, 72% { opacity: 1; transform: none; } 76%, 100% { opacity: 0; transform: translateY(-8svh); } }
+@keyframes sc-week4 { 0%, 74% { opacity: 0; transform: translateY(var(--rise, 8svh)); } 79%, 100% { opacity: 1; transform: none; } }
 @keyframes sc-stage2 { 0%, 19% { clip-path: inset(100% 0 0); } 28%, 100% { clip-path: inset(0); } }
 @keyframes sc-stage3 { 0%, 45% { clip-path: inset(100% 0 0); } 54%, 100% { clip-path: inset(0); } }
 @keyframes sc-stage4 { 0%, 73% { clip-path: inset(0 100% 0 0); } 90%, 100% { clip-path: inset(0); } }
@@ -558,12 +566,17 @@ body.site .site-mosaic > :nth-child(3) .site-shot { height: min(56vw, 88svh); }
 @keyframes site-cover { from { clip-path: inset(100% 0 0); transform: translateY(8vh); } to { clip-path: inset(0); transform: none; } }
 
 @media (max-width: 719px) {
-  .scenes body.site .site-words { height: 320svh; }
-  .scenes :is(.site-words, .site-process) .site-intro p { display: none; }
+  /* The introduction opens the scene in large type; the first step takes its place. */
+  .scenes body.site .site-words { height: 350svh; }
+  .scenes body.site :is(.site-words, .site-process) .site-intro { display: contents; }
+  .scenes body.site :is(.site-words, .site-process) .site-intro p { grid-area: 2 / 1; align-self: center; max-width: 18em; margin: 0; font-size: clamp(21px, 6.4vw, 34px); line-height: 1.3; --m: sc-lead; --at: .02; }
+  .scenes body.site :is(.site-edits, .site-weeks) { grid-area: 2 / 1; } .scenes body.site :is(.site-words, .site-process) .site-wrap > .site-note { grid-area: 3 / 1; }
+  .scenes .site-words li:nth-child(1) { --m: sc-say1-phone; } .scenes .site-words li:nth-child(1) del { --m: sc-cut1-phone; } .scenes .site-words li:nth-child(1) ins { --m: sc-new1-phone; }
+  .scenes .site-weeks li:nth-child(1) .site-week { --m: sc-week1-phone; } .scenes .site-weeks li:nth-child(1) .site-stage { --m: sc-stage1-phone; } .scenes .site-weeks li:nth-child(1) { --at: .14; }
   .scenes body.site :is(.site-words, .site-process) .site-wrap { padding-bottom: 84px; }
   .scenes body.site .site-words .site-edits p { font-size: clamp(30px, 10.4vw, 64px); }
   .scenes body.site:is(:lang(de), :lang(fr)) .site-words .site-edits p { font-size: clamp(27px, 9vw, 56px); }
-  .scenes body.site .site-process { height: 400svh; }
+  .scenes body.site .site-process { height: 440svh; --rise: 2svh; }
   .scenes body.site .site-process h2 { font-size: clamp(25px, 4.2svh, 36px); }
   .scenes body.site .site-process .site-weeks { margin-top: clamp(14px, 2.6svh, 32px); grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
   .scenes .site-weeks li { grid-area: 1 / 1 / -1 / 1; grid-template: subgrid / minmax(0, 1fr); }
@@ -593,3 +606,12 @@ body.site .site-mosaic > :nth-child(3) .site-shot { height: min(56vw, 88svh); }
   body.site *, .site-header *, .site-footer *, .site-bar * { animation: none !important; transition: none !important; }
 }
 body.site .site-not-found-links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+
+/* Paper: the still page, complete, without the fixed bars. */
+@media print {
+  .site-bar, #gk-cb { display: none !important; }
+  body.site .site-edit :is(ins, del), body.site .site-close h2 { transition: none !important; animation: none !important; }
+  body.site .pen-wait del:not(.scenes [data-move]) { background-size: 100% .4em; }
+  body.site .pen-wait ins:not(.scenes [data-move]) { opacity: 1; }
+  body.site .site-close .pen-wait h2 { clip-path: none; }
+}

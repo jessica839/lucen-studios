@@ -437,31 +437,56 @@ function checkNamedOfferPrices(nodes, page, note) {
     }
   }
 }
-function checkDescriptionPrices(nodes, page, note) {
-  if (!['websites', 'ai'].includes(page)) return;
-  const description = one(nodes, node => node.tag === 'meta' && node.attrs.name === 'description', `${note}: description`).attrs.content;
-  const openGraph = one(nodes, node => node.tag === 'meta' && node.attrs.property === 'og:description', `${note}: og description`).attrs.content;
-  const twitter = one(nodes, node => node.tag === 'meta' && node.attrs.name === 'twitter:description', `${note}: twitter description`).attrs.content;
-  const pageDescription = one(jsonLdObjects(nodes, note), item => {
-    const types = Array.isArray(item['@type']) ? item['@type'] : [item['@type']];
-    return types.includes('WebPage');
-  }, `${note}: WebPage JSON-LD`).description;
-  assert.equal(openGraph, description, `${note}: og description agrees`);
-  assert.equal(twitter, description, `${note}: twitter description agrees`);
-  assert.equal(pageDescription, description, `${note}: JSON-LD description agrees`);
-  if (page === 'websites') {
-    const packages = nodes.filter(node => cls(node, 'site-package'));
-    const namedOffers = [
-      ['Landing page', one(packages, node => node.attrs.id === 'landing-page', `${note}: description Landing page package`), 'site.offer.lp.name'],
-      ['Website Refresh', one(packages, node => node.attrs.id === 'website-refresh', `${note}: description Website Refresh package`), 'site.offer.wr.name']
-    ];
-    for (const [offer, packageNode, key] of namedOffers) {
-      const name = text(one(elements(packageNode), node => node.attrs['data-i18n'] === key, `${note}: description ${offer} name`));
-      const price = one(elements(packageNode), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: description ${offer} price`).attrs['data-price-chf'];
-      const formatted = Number(price).toLocaleString('en-US').replaceAll(',', '’');
-      const quoted = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const amount = description.match(new RegExp(`${quoted}[\\s\\S]{0,80}?CHF\\s+([\\d’]+(?:[.,]\\d+)?)`, 'u'))?.[1];
-      assert.equal(amount, formatted, `${note}: description ${offer} price agrees`);
+const descriptionOffers = {
+  websites: [
+    { price: '2900', names: { en: 'Landing page', de: 'Landingpage', fr: 'Landing page' }, shown(nodes, note) { return one(elements(one(nodes, node => node.attrs.id === 'landing-page', `${note}: description Landing page package`)), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: description Landing page price`).attrs['data-price-chf']; } },
+    { price: '4900', names: { en: 'Website Refresh', de: 'Website Refresh', fr: 'Website Refresh' }, shown(nodes, note) { return one(elements(one(nodes, node => node.attrs.id === 'website-refresh', `${note}: description Website Refresh package`)), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: description Website Refresh price`).attrs['data-price-chf']; } }
+  ],
+  ai: [
+    { price: '900', names: { en: 'Coaching', de: 'Coaching', fr: 'Coaching' }, shown(nodes, note) { return one(elements(one(nodes, node => node.attrs.id === 'coaching', `${note}: description coaching section`)), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: description coaching price`).attrs['data-price-chf']; } },
+    { price: '950', names: { en: 'systems review', de: 'Review', fr: 'Review' }, shown(nodes, note) { const integration = one(nodes, node => node.attrs.id === 'integration', `${note}: description integration section`); return one(elements(one(elements(integration).filter(node => cls(node, 'site-ai-offer')), node => text(one(children(node), child => child.tag === 'h3', `${note}: description systems-review name`)) === 'Business Systems Review', `${note}: description systems-review offer`)), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: description systems-review price`).attrs['data-price-chf']; } }
+  ]
+};
+function descriptionSources(nodes, note) {
+  const sources = [
+    ['description', one(nodes, node => node.tag === 'meta' && node.attrs.name === 'description', `${note}: description`).attrs.content],
+    ['og description', one(nodes, node => node.tag === 'meta' && node.attrs.property === 'og:description', `${note}: og description`).attrs.content],
+    ['twitter description', one(nodes, node => node.tag === 'meta' && node.attrs.name === 'twitter:description', `${note}: twitter description`).attrs.content]
+  ];
+  const webPage = one(jsonLdObjects(nodes, note), item => (Array.isArray(item['@type']) ? item['@type'] : [item['@type']]).includes('WebPage'), `${note}: WebPage JSON-LD`);
+  if (webPage.description !== undefined) sources.push(['JSON-LD description', webPage.description]);
+  return sources;
+}
+function chfAmounts(source) {
+  const amounts = [];
+  const expression = /\bCHF(?:\s|\u00a0)+([\d’',.]+)/gu;
+  for (const match of source.matchAll(expression)) {
+    const raw = match[1];
+    // A full stop or comma may finish the surrounding clause; separators within
+    // a number remain part of the amount and are consequently rejected below.
+    const value = raw.replace(/[,.]+$/u, '');
+    amounts.push({ value, start: match.index, end: match.index + match[0].length });
+  }
+  return amounts;
+}
+const literal = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function checkDescriptionPrices(nodes, page, lang, note) {
+  const offers = descriptionOffers[page] ?? [];
+  const sources = descriptionSources(nodes, note);
+  const description = sources[0][1];
+  assert.equal(sources[1][1], description, `${note}: og description agrees`);
+  assert.equal(sources[2][1], description, `${note}: twitter description agrees`);
+  if (sources[3]) assert.equal(sources[3][1], description, `${note}: JSON-LD description agrees`);
+  for (const [sourceName, source] of sources) {
+    const amounts = chfAmounts(source);
+    assert.equal((source.match(/\bCHF\b/gu) ?? []).length, amounts.length, `${note}: ${sourceName} reads every CHF amount`);
+    for (const amount of amounts) assert.match(amount.value, /^\d{1,3}(?:’\d{3})*$/u, `${note}: ${sourceName} CHF grouping`);
+    assert.deepEqual(amounts.map(amount => amount.value.replaceAll('’', '')), offers.map(offer => offer.price), `${note}: ${sourceName} CHF amounts and order`);
+    for (const [index, offer] of offers.entries()) {
+      const binding = source.slice(index ? amounts[index - 1].end : 0, amounts[index].start);
+      assert.match(binding, new RegExp(literal(offer.names[lang]), 'iu'), `${note}: ${sourceName} ${offer.names[lang]} precedes CHF ${offer.price}`);
+      for (const other of offers.filter((_, otherIndex) => otherIndex !== index)) assert.doesNotMatch(binding, new RegExp(literal(other.names[lang]), 'iu'), `${note}: ${sourceName} CHF ${offer.price} excludes ${other.names[lang]}`);
+      assert.equal(offer.shown(nodes, note), offer.price, `${note}: shown ${offer.names[lang]} price agrees with ${sourceName}`);
     }
   }
 }
@@ -490,7 +515,8 @@ export function checkPage(html, lang, page, expectedCopy = copy) {
   checkRevFour(html,nodes,sections,page,lang,note,expectedCopy);
   checkRoundTwo(nodes,page,lang,note);
   checkNamedOfferPrices(nodes,page,note);
-  checkDescriptionPrices(nodes,page,note);
+  checkDescriptionPrices(nodes,page,lang,note);
+  if (page === 'ai') { checkCaseformFallbackCopy(expectedCopy, note); checkFormRevFour(html, lang, expectedCopy); }
   for (const [id,key] of contracts[page].sections) assert.ok(elements(sections.find(n => n.attrs.id === id)).some(n => n.attrs['data-i18n'] === key),`${note}: ${id} key`);
   checkRevTwoPageText(nodes,sections,page,lang,note);
   for (const node of nodes.filter(n => Object.hasOwn(expectedCopy,n.attrs['data-i18n']))) { const key = node.attrs['data-i18n'], actual = node.attrs['data-i18n-attr'] ? node.attrs[node.attrs['data-i18n-attr']] : node.children.map(serialize).join(''); assert.equal(norm(actual),norm(expectedCopy[key][lang]),`${note}: exact ${key}`); }
@@ -559,10 +585,6 @@ function checkRoundTwo(nodes, page, lang, note) {
       assert.deepEqual(['chf', 'eur', 'usd'].map(currency => price.attrs[`data-price-${currency}`]), expectedPrice, `${note}: AI step price table`);
     }
     one(elements(children(offers[0])[2]), node => node.tag === 'small' && node.attrs['data-i18n'] === 'ai.bsr.note', `${note}: credit note in price`);
-    const description = one(nodes, node => node.tag === 'meta' && node.attrs.name === 'description', `${note}: description`).attrs.content;
-    const descriptionPrice = description.match(/\bCHF\s+([\d’]+)/)?.[1];
-    assert.ok(descriptionPrice, `${note}: description coaching CHF`);
-    assert.equal(Number(descriptionPrice.replaceAll('’', '')), Number(coachingPrice.attrs['data-price-chf']), `${note}: description coaching CHF agrees`);
     const services = jsonLdObjects(nodes, note).filter(object => (Array.isArray(object['@type']) ? object['@type'].includes('Service') : object['@type'] === 'Service'));
     const service = one(services, item => item.name === 'AI coaching', `${note}: AI coaching service`);
     const offer = one(Array.isArray(service.offers) ? service.offers : [service.offers], item => item?.['@type'] === 'Offer', `${note}: AI coaching offer`);
@@ -578,12 +600,25 @@ function checkRoundTwo(nodes, page, lang, note) {
   }
 }
 
-function checkFormRevFour(html, lang) {
+function checkCaseformFallbackCopy(expectedCopy, note = 'copy') {
+  const fallback = expectedCopy['caseform.fallback'];
+  assert.ok(fallback, `${note}: caseform fallback key`);
+  for (const lang of langs) assert.ok(fallback[lang]?.trim(), `${note}: caseform fallback ${lang}`);
+  assert.notEqual(fallback.en, fallback.de, `${note}: caseform fallback German differs from English`);
+  assert.notEqual(fallback.en, fallback.fr, `${note}: caseform fallback French differs from English`);
+  assert.notEqual(fallback.de, fallback.fr, `${note}: caseform fallback French differs from German`);
+}
+function checkFormRevFour(html, lang, expectedCopy = copy) {
   const nodes = elements(parseHTML(html)), note = `${lang}/ai`, form = one(nodes,n => n.tag === 'form' && n.attrs.id === 'case-study-form',`${note}: form`), fields = elements(form);
   assert.equal(form.attrs.method,'post',`${note}: form POST`); assert.equal(form.attrs.action,undefined,`${note}: no native action`);
   const fieldset = one(fields,n => n.tag === 'fieldset',`${note}: case list`), contact = one(fields,n => n.attrs.id === 'caseform-contact',`${note}: contact`), fallback = one(fields,n => n.attrs.id === 'caseform-fallback',`${note}: fallback`);
   assert.ok(Object.hasOwn(contact.attrs,'hidden'),`${note}: contact hidden`); assert.ok(!Object.hasOwn(fallback.attrs,'hidden'),`${note}: fallback visible`);
-  const copyText = {en:'Tell us by email which ones you would like:',de:'Schreiben Sie uns, welche Sie möchten:',fr:'Écrivez-nous lesquelles vous intéressent :'}, fallbackSpan=one(elements(fallback),n=>n.tag==='span'&&n.attrs['data-i18n']==='caseform.fallback',`${note}: fallback span`); assert.equal(norm(text(fallback)),norm(`${copyText[lang]} hello@gamperklimmek.com`),`${note}: fallback text`); if(lang==='fr')assert.ok(text(fallbackSpan).includes(' :'),`${note}: French no-break space`); assert.equal(one(elements(fallback),n => n.tag === 'a',`${note}: fallback mail`).attrs.href,'mailto:hello@gamperklimmek.com',`${note}: fallback destination`);
+  const fallbackSpan=one(children(fallback),n=>n.tag==='span'&&n.attrs['data-i18n']==='caseform.fallback',`${note}: fallback span`), fallbackMail=one(children(fallback),n => n.tag === 'a',`${note}: fallback mail`);
+  assert.equal(text(fallbackSpan),expectedCopy['caseform.fallback'][lang],`${note}: fallback agrees with copy`);
+  assert.ok(text(fallbackSpan).trim().length > 0, `${note}: fallback text before mail`);
+  assert.ok(fallback.children.indexOf(fallbackSpan) < fallback.children.indexOf(fallbackMail), `${note}: fallback span precedes mail`);
+  assert.equal(fallbackMail.attrs.href,'mailto:hello@gamperklimmek.com',`${note}: fallback destination`);
+  assert.equal(norm(text(fallbackMail)),'hello@gamperklimmek.com',`${note}: fallback visible address`);
   one(elements(fieldset),n => n.tag === 'legend' && n.attrs['data-i18n'] === 'ai.cases.legend',`${note}: legend`);
   const selectionError=one(elements(fieldset),n=>n.attrs.id==='caseform-cases-error'&&n.attrs['data-i18n']==='caseform.pick',`${note}: selection error`); const fieldsetChildren=children(fieldset); assert.equal(fieldsetChildren[0].tag,'legend',`${note}: legend first`);assert.equal(fieldsetChildren[1],selectionError,`${note}: selection error after legend`);
   for (const value of ['cs1','cs2','cs3']) { const input = one(elements(fieldset),n => n.tag === 'input' && n.attrs.type === 'checkbox' && n.attrs.value === value,`${note}: ${value}`); assert.ok(Object.hasOwn(input.attrs,'disabled'),`${note}: ${value} disabled`); assert.ok(!elements(contact).includes(input),`${note}: ${value} outside hidden contact`); }
@@ -619,8 +654,11 @@ function checkResources(html) {
   }
   const fallback = one(nodes, node => node.attrs.id === 'resources-form-fallback', 'resources: form fallback');
   assert.equal(fallback.tag, 'p', 'resources: fallback paragraph');
-  assert.equal(norm(text(fallback)), 'Tell us by email which ones you would like: hello@gamperklimmek.com', 'resources: fallback wording');
-  assert.equal(one(elements(fallback), node => node.tag === 'a', 'resources: fallback mail link').attrs.href, 'mailto:hello@gamperklimmek.com', 'resources: fallback mail destination');
+  const fallbackMail = one(children(fallback), node => node.tag === 'a', 'resources: fallback mail link');
+  const mailIndex = fallback.children.indexOf(fallbackMail);
+  assert.ok(mailIndex > 0 && norm(fallback.children.slice(0, mailIndex).map(text).join('')).length > 0, 'resources: fallback text before mail');
+  assert.equal(fallbackMail.attrs.href, 'mailto:hello@gamperklimmek.com', 'resources: fallback mail destination');
+  assert.equal(norm(text(fallbackMail)), 'hello@gamperklimmek.com', 'resources: fallback visible address');
   const hide = /document\.getElementById\(['"]resources-form-fallback['"]\)\.hidden\s*=\s*true\s*;?/g;
   const match = [...html.matchAll(hide)].at(-1);
   assert.ok(match, 'resources: script hides fallback after starting');
@@ -633,6 +671,7 @@ function checkQuiz(html) {
   assert.match(html,/\.serif-h1 em\s*\{[^}]*color:\s*#1a6b7a/i,'event quiz: headline teal');
 }
 checkEditorialCopy(copy);
+checkCaseformFallbackCopy(copy);
 for (const page of pages) for (const lang of langs) checkPage(docs.get(route(page,lang)),lang,page);
 for (const lang of langs) checkFormRevFour(docs.get(route('ai',lang)),lang);
 const resourcesHtml = await read('resources.html'); checkResources(resourcesHtml);
@@ -652,15 +691,16 @@ function withJsonLdOfferPrice(html, serviceName, price) {
   script.children = [{type: 'text', value: JSON.stringify(value)}];
   return serialize(tree);
 }
-function withDescriptionPrice(html, from, to) {
+function withDescriptions(html, change) {
   const tree = parseHTML(html), nodes = elements(tree);
-  for (const node of nodes.filter(node => node.tag === 'meta' && (node.attrs.name === 'description' || node.attrs.property === 'og:description' || node.attrs.name === 'twitter:description'))) node.attrs.content = node.attrs.content.replace(from, to);
+  for (const node of nodes.filter(node => node.tag === 'meta' && (node.attrs.name === 'description' || node.attrs.property === 'og:description' || node.attrs.name === 'twitter:description'))) node.attrs.content = change(node.attrs.content);
   const script = one(nodes, node => node.tag === 'script' && node.attrs.type === 'application/ld+json', 'description mutation JSON-LD script');
   const value = JSON.parse(script.children.map(child => child.value ?? serialize(child)).join(''));
-  for (const item of value['@graph'] ?? [value]) if ((Array.isArray(item['@type']) ? item['@type'] : [item['@type']]).includes('WebPage')) item.description = item.description.replace(from, to);
+  for (const item of value['@graph'] ?? [value]) if ((Array.isArray(item['@type']) ? item['@type'] : [item['@type']]).includes('WebPage') && item.description !== undefined) item.description = change(item.description);
   script.children = [{type:'text', value:JSON.stringify(value)}];
   return serialize(tree);
 }
+const withDescriptionPrice = (html, from, to) => withDescriptions(html, description => description.replace(from, to));
 for (const page of ['calculator','legal','operators','resources']) for (const lang of page === 'resources' ? ['en'] : langs) {
   const source = await read(file(page,lang));
   checkStructuredData(elements(parseHTML(source)),page,`${lang}/${page}`);
@@ -687,6 +727,12 @@ assert.throws(() => checkResources(resourcesHtml.replace('Estimated 5-15 hrs of 
   parent.children.splice(parent.children.indexOf(fallback), 1);
   assert.throws(() => checkResources(serialize(tree)), /form fallback/, 'resources: removed fallback mutation'); mutations++;
 }
+{
+  const tree = parseHTML(resourcesHtml), fallback = one(elements(tree), node => node.attrs.id === 'resources-form-fallback', 'resources: fallback mail mutation target');
+  fallback.children = fallback.children.filter(node => node.tag !== 'a');
+  assert.throws(() => checkResources(serialize(tree)), /fallback mail link/, 'resources: removed fallback mail mutation'); mutations++;
+}
+for (const lang of langs) assert.throws(() => checkPage(withDescriptions(docs.get(route('index', lang)), description => `${description} CHF 900`), lang, 'index'), /CHF amounts and order/, `${lang}/index: description price mutation`), mutations++;
 assert.throws(() => checkQuiz(quizHtml.replace('event-quiz-de','event-quiz-en')),/German booking URL/,'quiz booking mutation'); mutations++;
 assert.throws(() => checkQuiz(quizHtml.replace(`/fonts.css?v=${hashes['fonts.css']}`,'/fonts.css')),/fonts cache version/,'quiz fonts version mutation'); mutations++;
 for (const lang of langs) {
@@ -735,15 +781,23 @@ for (const lang of langs) {
   const landingPrice = one(elements(one(swappedOfferNodes, node => node.attrs.id === 'landing-page', `${lang}/websites: landing swap target`)), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${lang}/websites: landing price swap target`);
   for (const currency of ['chf', 'eur', 'usd']) [refreshPrice.attrs[`data-price-${currency}`], landingPrice.attrs[`data-price-${currency}`]] = [landingPrice.attrs[`data-price-${currency}`], refreshPrice.attrs[`data-price-${currency}`]];
   assert.throws(() => checkRoundTwo(elements(swappedOfferTree), 'websites', lang, `${lang}/websites`), /Website Refresh page and JSON-LD CHF agree/, `${lang}/websites: named offer price swap mutation`); mutations++;
-  assert.throws(() => checkPage(withDescriptionPrice(websites, 'CHF 4’900', 'CHF 4’800'), lang, 'websites'), /description Website Refresh price agrees/, `${lang}/websites: all descriptions refresh price mutation`); mutations++;
+  assert.throws(() => checkPage(withDescriptionPrice(websites, 'CHF 4’900', 'CHF 4’800'), lang, 'websites'), /CHF amounts and order/, `${lang}/websites: all descriptions refresh price mutation`); mutations++;
   for (const wrong of ['CHF 4’9000', 'CHF 4’900.50']) {
-    assert.throws(() => checkPage(withDescriptionPrice(websites, 'CHF 4’900', wrong), lang, 'websites'), /description Website Refresh price agrees/, `${lang}/websites: complete metadata amount mutation`); mutations++;
+    assert.throws(() => checkPage(withDescriptionPrice(websites, 'CHF 4’900', wrong), lang, 'websites'), /CHF grouping/, `${lang}/websites: complete metadata amount mutation`); mutations++;
   }
+  const landingName = descriptionOffers.websites[0].names[lang], refreshName = descriptionOffers.websites[1].names[lang];
+  const swappedDescriptionNames = withDescriptions(websites, description => description.replace(landingName, '__landing__').replace(refreshName, landingName).replace('__landing__', refreshName));
+  assert.throws(() => checkPage(swappedDescriptionNames, lang, 'websites'), /precedes CHF/, `${lang}/websites: description offer-name swap mutation`); mutations++;
   assert.throws(() => checkPage(websites.replace('CHF 4’900', 'CHF 4’800'), lang, 'websites'), /og description agrees/, `${lang}/websites: description-only refresh price mutation`); mutations++;
   const ogTree = parseHTML(websites), og = one(elements(ogTree), node => node.tag === 'meta' && node.attrs.property === 'og:description', `${lang}/websites: og description mutation target`);
   og.attrs.content = og.attrs.content.replace('CHF 4’900', 'CHF 4’800');
   assert.throws(() => checkPage(serialize(ogTree), lang, 'websites'), /og description agrees/, `${lang}/websites: og-only refresh price mutation`); mutations++;
   const ai = docs.get(route('ai', lang));
+  for (const wrong of ['CHF 900.50', 'CHF 900,000', 'CHF 900’000']) {
+    assert.throws(() => checkPage(withDescriptionPrice(ai, 'CHF 900', wrong), lang, 'ai'), /CHF grouping|CHF amounts and order/, `${lang}/ai: invalid coaching description amount mutation`); mutations++;
+  }
+  assert.throws(() => checkPage(withDescriptionPrice(ai, 'CHF 950', 'CHF 1'), lang, 'ai'), /CHF amounts and order/, `${lang}/ai: systems-review description amount mutation`); mutations++;
+  assert.throws(() => checkPage(withDescriptionPrice(ai, 'CHF 950', 'CHF 950, CHF 950'), lang, 'ai'), /CHF amounts and order/, `${lang}/ai: extra description amount mutation`); mutations++;
   assert.throws(() => checkPage(ai.replace('data-price-usd="940"', 'data-price-usd="941"'), lang, 'ai'), /coaching price table|prices/, `${lang}/ai: coaching price mutation`); mutations++;
   assert.throws(() => checkRoundTwo(elements(parseHTML(withJsonLdOfferPrice(ai, 'AI coaching', '800'))), 'ai', lang, `${lang}/ai`), /coaching page and JSON-LD CHF agree/, `${lang}/ai: coaching JSON-LD mutation`); mutations++;
   assert.throws(() => checkRoundTwo(elements(parseHTML(withJsonLdOfferPrice(ai, 'Business Systems Review', '951'))), 'ai', lang, `${lang}/ai`), /systems-review page and JSON-LD CHF agree/, `${lang}/ai: systems-review JSON-LD mutation`); mutations++;
@@ -801,6 +855,10 @@ for (const lang of langs) {
   reject(nodes => { const contact = nodes.find(n => n.attrs.id === 'caseform-contact'), paragraph = children(contact).find(n => elements(n).some(n => n.attrs['data-i18n'] === 'caseform.privacy')); contact.children.push(...contact.children.splice(contact.children.indexOf(paragraph), 1)); }, 'privacy directly above submit');
 }
 const changed = structuredClone(copy); changed['home.h1'].en = 'Changed'; assert.throws(() => checkPage(docs.get('/'),'en','index',changed),/exact|drift/,'copy mutation fails'); mutations++;
+const changedFallback = structuredClone(copy); changedFallback['caseform.fallback'].en = 'Email us the case studies you would like:';
+assert.doesNotThrow(() => checkPage(docs.get('/ai').replace(copy['caseform.fallback'].en, changedFallback['caseform.fallback'].en), 'en', 'ai', changedFallback), 'caseform fallback may change with its dictionary entry');
+const duplicatedFallback = structuredClone(copy); duplicatedFallback['caseform.fallback'].de = duplicatedFallback['caseform.fallback'].en;
+assert.throws(() => checkPage(docs.get('/de/ai').replace(copy['caseform.fallback'].de, duplicatedFallback['caseform.fallback'].de), 'de', 'ai', duplicatedFallback), /caseform fallback German differs from English/, 'German caseform fallback copied from English'); mutations++;
 const editorialEdit = structuredClone(copy); editorialEdit['home.struck'].en = 'A changed struck sentence.';
 assert.doesNotThrow(() => checkPage(docs.get('/').replace(copy['home.struck'].en, editorialEdit['home.struck'].en), 'en', 'index', editorialEdit), 'copy and English editorial sentence may change together');
 const untranslatedEditorial = structuredClone(copy); untranslatedEditorial['home.struck'].de = untranslatedEditorial['home.struck'].en;
