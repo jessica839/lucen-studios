@@ -502,6 +502,17 @@ const stayingAnimations = new Set([
 ]);
 const writtenAnimations = new Set(['sc-new1', 'sc-new2', 'sc-new3', 'sc-new1-phone', 'sc-pnew']);
 const penAnimations = new Set(['sc-cut1', 'sc-cut2', 'sc-cut3', 'sc-cut1-phone', 'sc-pcut']);
+// These motions intentionally finish away from `none`: the last value is the
+// settled position within its own frame or the visual depth of its layer.
+const stayingTransformEndValues = new Map([
+  ['sc-jess', 'translateY(9%) scale(1.05)'],
+  ['sc-page', 'translateY(-44%)'],
+  ['sc-phone', 'translateY(-26%)'],
+  ['sc-shot', 'translateY(calc(-58% + 58cqh))'],
+  ['sc-words', 'translateZ(2px)'],
+  ['sc-parts', 'translateZ(3px)'],
+  ['sc-x-page', 'translateY(min(0px, calc(-100% + 100svh)))']
+]);
 
 function keyframeDeclarations(frame) {
   const values = [];
@@ -524,6 +535,15 @@ function insetIsOpen(value) {
   });
 }
 
+function isZeroTranslation(value) {
+  const number = String.raw`[+-]?(?:0(?:\.0+)?|\.0+)`;
+  const length = String.raw`${number}(?:px|cm|mm|q|in|pt|pc|em|ex|cap|ch|ic|rem|rex|rcap|rch|ric|lh|rlh|(?:s|l|d)?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max))?`;
+  const distance = String.raw`(?:${length}|${number}%)`;
+  return new RegExp(
+    String.raw`^translate(?:x|y)\(\s*${distance}\s*\)$|^translatez\(\s*${length}\s*\)$|^translate\(\s*${distance}\s*(?:,\s*${distance}\s*)?\)$|^translate3d\(\s*${distance}\s*,\s*${distance}\s*,\s*${length}\s*\)$`
+  ).test(value);
+}
+
 function checkKeyframeEnds(parsed) {
   const frames = parsed.filter(rule => /^@keyframes sc-/.test(rule.selector));
   assert.deepEqual(new Set(frames.map(frame => frame.selector.split(/\s+/)[1])), new Set([...leavingAnimations, ...stayingAnimations]), 'scroll animations are classified deliberately as leaving or staying');
@@ -532,6 +552,12 @@ function checkKeyframeEnds(parsed) {
     const values = keyframeDeclarations(frame);
     const properties = new Set(values.map(value => value.property));
     const terminal = values.filter(value => value.at === 1);
+    if (stayingAnimations.has(name) && properties.has('transform')) {
+      const transformEnd = terminal.filter(value => value.property === 'transform');
+      assert.equal(transformEnd.length, 1, `${name}: transform has exactly one 100% or to state`);
+      const end = transformEnd[0].value;
+      assert.ok(end === 'none' || isZeroTranslation(end) || stayingTransformEndValues.get(name)?.toLowerCase() === end, `${name}: transform ends in place`);
+    }
     assert.ok(terminal.length || (properties.size === 1 && properties.has('transform')), `${name}: non-transform animation has a 100% or to state`);
     for (const property of ['opacity', 'clip-path', 'background-size', 'stroke-dashoffset']) {
       if (!properties.has(property)) continue;
@@ -679,6 +705,12 @@ export async function checkLook() {
     assert.throws(() => validate(after), pattern);
     mutations++;
   };
+  const accept = (validate, before, mutate) => {
+    validate(before);
+    const after = mutate(before);
+    assert.notEqual(after, before, 'positive mutation changes its fixture');
+    validate(after);
+  };
   const mutateHTML = change => html => {
     const tree = parseHTML(html);
     change(elements(tree), tree);
@@ -691,6 +723,15 @@ export async function checkLook() {
   reject(checkXoloSpanishSize, css, value => value + '\n' + spanishSize, /XOLO Spanish: exactly one font-size rule/);
   reject(checkXoloSpanishSize, css, value => value.replace(spanishSize, spanishSize.replace('.88em', '1em')), /XOLO Spanish: font-size is .88em/);
   checkMotionCSS(css);
+  const motionFrames = rules(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  const draw = one(motionFrames, frame => frame.selector === '@keyframes sc-draw', 'sc-draw keyframes');
+  assert.ok(!keyframeDeclarations(draw).some(value => value.property === 'transform'), 'sc-draw: staying motion without a transform is unaffected');
+  const xLive = '@keyframes sc-x-live { 0%, 66% { transform: translateY(101%); animation-timing-function: cubic-bezier(.3, .7, .2, 1); } 80%, 100% { transform: none; } }';
+  accept(checkMotionCSS, css, value => value.replace(xLive, '@keyframes sc-x-live { 100% { transform: none; } 0%, 66% { transform: translateY(101%); animation-timing-function: cubic-bezier(.3, .7, .2, 1); } 80% { transform: none; } }'));
+  accept(checkMotionCSS, css, value => value.replace('80%, 100% { transform: none; }', '80%, to { transform: none; }'));
+  for (const end of ['translateY(0)', 'translateX(.0%)', 'translate(0px, 0%)', 'translate3d(0%, 0px, 0)']) {
+    accept(checkMotionCSS, css, value => value.replace('80%, 100% { transform: none; }', `80%, 100% { transform: ${end}; }`));
+  }
   const noticeSource = read('cookie-consent.js');
   reject(source => checkMotionCSS(css, source), noticeSource, value => value.replace('@media(max-width:560px)', '@media(max-width:561px)'), /literal allowlist/);
   reject(source => checkMotionCSS(css, source), noticeSource, value => value.replace('css.textContent = [', "css.textContent = ['body.site main { display: none; }',"), /literal allowlist/);
@@ -712,6 +753,10 @@ export async function checkLook() {
   reject(checkMotionCSS, css, value => value.replace('58%, 100% { background-size: calc(100% + 2em) 100%, auto; }', '58%, 100% { background-size: 0 100%, auto; }'), /sc-voice: first text layer ends at its full soft width/);
   reject(checkMotionCSS, css, value => value.replace('38%, 63% { opacity: 1; transform: none; }', '38%, 63% { opacity: .4; transform: none; }'), /sc-say2: leaving animation has an opaque interval/);
   reject(checkMotionCSS, css, value => value.replace('42%, 100% { clip-path: inset(-20% -6% -20% -6%); }', '42% { clip-path: inset(-20% -6% -20% -6%); }'), /sc-price: non-transform animation has a 100% or to state/);
+  reject(checkMotionCSS, css, value => value.replace('80%, 100% { transform: none; }', '80%, 100% { transform: translateY(101%); }'), /sc-x-live: transform ends in place/);
+  reject(checkMotionCSS, css, value => value.replace('80%, 100% { transform: none; }', '80%, 100% { transform: translateY(0foo); }'), /sc-x-live: transform ends in place/);
+  reject(checkMotionCSS, css, value => value.replace('80%, 100% { transform: none; }', '80% { transform: none; }'), /sc-x-live: transform has exactly one 100% or to state/);
+  reject(checkMotionCSS, css, value => value.replace('80%, 100% { transform: none; }', '80%, 100% { transform: none; } to { transform: none; }'), /sc-x-live: transform has exactly one 100% or to state/);
   reject(checkMotionCSS, css, value => value + '\nbody.site main { display: none; }', /literal allowlist/);
   reject(checkMotionCSS, css, value => value + '\n.scenes body.site main { opacity: 0; }', /literal allowlist/);
   reject(checkMotionCSS, css, value => value + '\nbody.site main p { color: transparent; }', /literal allowlist/);

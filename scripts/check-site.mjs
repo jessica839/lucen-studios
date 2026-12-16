@@ -4,14 +4,35 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 import { parseHTML, serialize, decode, localizeAction, loadSiteCopy, assertEnglishCopyDrift, patchPartial, stampLocalAssetVersions } from './build-lang-pages.mjs';
-import { publishedNoteRoutes } from './build-notes.mjs';
+import { renderNotes } from './build-notes.mjs';
 import { checkLook, scrollKeyframeProperties } from './check-look.mjs';
 
 const root = new URL('../', import.meta.url), origin = 'https://www.gamperklimmek.com';
+const rootPath = fileURLToPath(root);
 const read = name => readFile(new URL(name, root), 'utf8');
 const copy = JSON.parse(await read('scripts/site-copy.json')).copy;
-const noteRoutes = publishedNoteRoutes(JSON.parse(await read('scripts/notes/index.json')));
+const notesRenderContext = await (async () => {
+  const meta = JSON.parse(await read('scripts/lang-meta.json')), bindings = JSON.parse(await read('scripts/lang-bindings.json'));
+  const source = await read('i18n.js'), engine = source.indexOf('/* ── ENGINE');
+  assert.ok(engine >= 0, 'Notes fixture translations engine boundary');
+  const translations = vm.runInNewContext(source.slice(0, engine) + '\ntranslations;', {}, { timeout: 1000 }); await loadSiteCopy(translations);
+  return { meta, bindings, translations, header: await read('scripts/partials/header.html'), footer: await read('scripts/partials/footer.html') };
+})();
+// This checker deliberately has its own, small Notes inventory.  It tests the
+// published content rather than agreeing with the generator about what it did.
+let notesIndex = JSON.parse(await read('scripts/notes/index.json'));
+const noteDate = value => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number), date = new Date(`${value}T00:00:00Z`);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+};
+let publishedNotes = (notesIndex.articles ?? []).filter(article => noteDate(article.date)).sort((a, b) => b.date.localeCompare(a.date));
+const noteRoute = (article, lang) => lang === 'de' ? `/de/notes/${article.de.slug}` : `/notes/${article.en.slug}`;
+let notesPresent = publishedNotes.length > 0;
+function setNotesContent(value) { notesIndex = value; publishedNotes = (notesIndex.articles ?? []).filter(article => noteDate(article.date)).sort((a, b) => b.date.localeCompare(a.date)); notesPresent = publishedNotes.length > 0; }
 const langs = ['en', 'de', 'fr'], pages = ['index', 'websites', 'work', 'story', 'ai'];
 const label = page => page === 'index' ? 'home' : page;
 const route = (page, lang) => (lang === 'en' ? '' : `/${lang}`) + (page === 'index' ? (lang === 'en' ? '/' : '') : `/${page}`);
@@ -398,14 +419,22 @@ function linkAddress(node) {
   const url = new URL(node.attrs.href, origin);
   return [node.attrs['data-i18n'] ?? null, url.hostname, `${url.pathname}${url.hash}`];
 }
+function navigationFor(lang) {
+  return notesPresent ? literalNavigationLinks[lang] : literalNavigationLinks[lang].filter(([key]) => key !== 'site.nav.notes');
+}
+function footerFor(lang) {
+  return notesPresent ? literalFooterLinks[lang] : literalFooterLinks[lang].filter(([key]) => key !== 'site.nav.notes');
+}
 function checkSharedDestinations(header, footer, page, lang, note) {
+  const navigation = navigationFor(lang), footerExpected = footerFor(lang);
   for (const name of ['site-nav', 'site-menu']) {
     const nav = one(elements(header), node => cls(node, name), `${note}: ${name}`);
-    const links = elements(nav).filter(node => node.tag === 'a' && literalNavigationLinks[lang].some(([key]) => node.attrs['data-i18n'] === key));
-    assert.deepEqual(links.map(linkAddress), literalNavigationLinks[lang], `${note}: ${name} ordered destinations`);
+    const links = elements(nav).filter(node => node.tag === 'a' && navigation.some(([key]) => node.attrs['data-i18n'] === key));
+    assert.deepEqual(links.map(linkAddress), navigation, `${note}: ${name} ordered destinations`);
   }
   const footerLinks = elements(footer).filter(node => node.tag === 'a');
-  assert.deepEqual(footerLinks.map(linkAddress), literalFooterLinks[lang], `${note}: footer ordered destinations`);
+  assert.deepEqual(footerLinks.map(linkAddress), footerExpected, `${note}: footer ordered destinations`);
+  if (!notesPresent) assert.ok(![...elements(header), ...footerLinks].some(node => node.tag === 'a' && node.attrs['data-i18n'] === 'site.nav.notes'), `${note}: no Notes link without published articles`);
   const label = literalFooterLabels[page];
   assert.ok(label, `${note}: literal footer label`);
   for (const [key, host] of [['check.self.h3', 'check.gamperklimmek.com'], ['check.site.h3', 'audit.gamperklimmek.com']]) {
@@ -440,79 +469,68 @@ function checkChecksFacts(nodes, lang, note) {
   assert.doesNotMatch(selfText, /(?:email|e-mail|courriel).{0,50}(?:report|bericht|rapport)|(?:report|bericht|rapport).{0,50}(?:email|e-mail|courriel)/i, `${note}: self-check promises no emailed report`);
 }
 
-const sentenceBlocks = new Set(['p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'dd', 'dt', 'div', 'section', 'article', 'figcaption', 'button', 'summary', 'blockquote']);
-const wantedDenials = {
+const sentenceBlocks = new Set(['p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'dd', 'dt', 'div', 'section', 'article', 'figcaption', 'button', 'summary', 'blockquote', 'td', 'th', 'legend', 'main', 'header', 'footer', 'nav', 'ul', 'ol', 'form', 'fieldset']);
+// Every occurrence is reviewed text, not a guessed outcome.  Notes entries are
+// allowed to go unused because an owner may unpublish an article.
+const reviewedPromiseBlocks = {
   en: new Set([
-    'We don’t guarantee traffic, leads or revenue',
-    'It’s a strong foundation, not a full search campaign, and we don’t guarantee rankings, AI recommendations or traffic',
-    'We can’t guarantee a number of inquiries',
-    'I’m not going to promise that fixing these things will automatically bring you more traffic, leads or sales'
+    'The content of this website has been compiled with the utmost care and to the best of our knowledge. However, we cannot guarantee the accuracy, completeness, or timeliness of the content. As a service provider, we are responsible for our own content on these pages in accordance with Swiss law.',
+    'We can’t guarantee a number of inquiries. We agree beforehand what we measure.',
+    'We don’t guarantee traffic, leads or revenue. We stand behind everything we agree to deliver.',
+    'We build your pages with a clear structure, search-friendly content and the technical basics in place, so search engines and AI tools can understand what you do and who you help. It’s a strong foundation, not a full search campaign, and we don’t guarantee rankings, AI recommendations or traffic.',
+    'I’m not going to promise that fixing these things will automatically bring you more traffic, leads or sales. But a website that’s current, clear and easy to use is a much better thing to share than one that needs an apology attached.',
+    'If you’re interested in a January project, ask about availability. We’ll confirm the timing and whether the offer is a good fit before making any promises.'
   ]),
   de: new Set([
-    'Wir garantieren keine Besucherzahlen, Anfragen oder Umsätze',
-    'Das ist eine solide Grundlage, keine umfassende Kampagne für Suchmaschinen, und wir garantieren weder Rankings noch KI-Empfehlungen noch Besucherzahlen',
-    'Eine bestimmte Zahl an Anfragen können wir nicht garantieren',
-    'Ich verspreche Ihnen nicht, dass diese Korrekturen automatisch mehr Besuche, Anfragen oder Umsatz bringen'
+    'Rechtsgrundlage & Übermittlung. Die Verarbeitung erfolgt auf Grundlage Ihrer Einwilligung (Art. 6 revDSG). Google LLC ist unter dem Swiss–US und EU–US Data Privacy Framework zertifiziert, was eine angemessene Garantie für die Übermittlung in die USA bietet. Mit Google besteht ein Auftragsverarbeitungsvertrag.',
+    'Einige Auftragsverarbeiter haben ihren Sitz in den USA. Der Bundesrat entscheidet gemäss Anhang 1 der Datenschutzverordnung, welche Länder einen angemessenen Datenschutz gewährleisten. Wo kein Angemessenheitsbeschluss gilt, verwenden wir geeignete Garantien wie Standardvertragsklauseln. Unsere Buchungs-, CRM- und Newsletter-Plattform (GoHighLevel / LeadConnector, USA) stützt sich auf solche Garantien. Unsere Schriften werden selbst gehostet, sodass keine Schriftdaten unseren Server verlassen. Wir übermitteln nur, was für die Funktion des jeweiligen Dienstes notwendig ist.',
+    'Eine bestimmte Zahl an Anfragen können wir nicht garantieren. Was wir messen, vereinbaren wir vorher.',
+    'Wir garantieren keine Besucherzahlen, Anfragen oder Umsätze. Für die vereinbarten Leistungen stehen wir ein.',
+    'Wir bauen Ihre Seiten mit klarer Struktur, suchmaschinenfreundlichen Inhalten und den technischen Grundlagen, damit Suchmaschinen und KI-Tools verstehen, was Sie tun und wem Sie helfen. Das ist eine solide Grundlage, keine umfassende Kampagne für Suchmaschinen, und wir garantieren weder Rankings noch KI-Empfehlungen noch Besucherzahlen.',
+    'Ich verspreche Ihnen nicht, dass diese Korrekturen automatisch mehr Besuche, Anfragen oder Umsatz bringen. Aber eine Website, die aktuell, klar und leicht zu nutzen ist, teilt man viel lieber als eine, für die man sich vorher entschuldigen muss.',
+    'Wenn Sie sich für ein Projekt im Januar interessieren, fragen Sie nach der Verfügbarkeit. Wir bestätigen den Zeitplan und ob das Angebot zu Ihnen passt, bevor wir etwas versprechen.'
   ]),
   fr: new Set([
-    'Nous ne garantissons ni trafic, ni demandes, ni chiffre d’affaires',
-    'C’est une base solide, pas une campagne de référencement complète, et nous ne garantissons ni classement, ni recommandations par l’IA, ni trafic',
-    'Nous ne pouvons pas garantir un nombre de demandes'
+    "Le contenu de ce site web a été élaboré avec le plus grand soin et au mieux de nos connaissances. Nous ne pouvons toutefois garantir l'exactitude, l'exhaustivité ou l'actualité du contenu. En tant que prestataire de services, nous sommes responsables de nos propres contenus sur ces pages conformément au droit suisse.",
+    'Base légale & transferts. Le traitement repose sur votre consentement (art. 6 nLPD). Google LLC est certifié au titre des cadres Swiss–US et EU–US Data Privacy Framework, ce qui constitue une garantie adéquate pour le transfert vers les États-Unis. Un contrat de sous-traitance est en place avec Google.',
+    'Certains sous-traitants sont basés aux États-Unis. Le Conseil fédéral détermine, conformément à l’annexe 1 de l’ordonnance sur la protection des données, quels pays assurent une protection adéquate. Lorsqu’aucune décision d’adéquation ne s’applique, nous utilisons des garanties appropriées, telles que les clauses contractuelles types. Notre plateforme de réservation, de CRM et de newsletter (GoHighLevel / LeadConnector, États-Unis) s’appuie sur ces garanties. Nos polices sont auto-hébergées, de sorte qu’aucune donnée de police ne quitte notre serveur. Nous ne transférons que ce qui est nécessaire au fonctionnement de chaque service.',
+    'Nous ne pouvons pas garantir un nombre de demandes. Nous convenons au préalable de ce que nous mesurons.',
+    'Nous ne garantissons ni trafic, ni demandes, ni chiffre d’affaires. Nous répondons de tout ce que nous nous engageons à livrer.',
+    'Nous construisons vos pages avec une structure claire, des contenus adaptés aux moteurs de recherche et les bases techniques nécessaires, pour que ces moteurs et les outils d’IA comprennent ce que vous faites et pour qui. C’est une base solide, pas une campagne de référencement complète, et nous ne garantissons ni classement, ni recommandations par l’IA, ni trafic.'
   ])
 };
-const wantedNonPromiseSentences = {
-  en: new Set(),
-  de: new Set(),
-  fr: new Set([
-    'Notre plateforme de réservation, de CRM et de newsletter (GoHighLevel / LeadConnector, États-Unis) s’appuie sur ces garanties'
-  ])
-};
-const whole = source => new RegExp(`(?<![\\p{L}\\p{N}])(?:${source})(?![\\p{L}\\p{N}])`, 'iu');
-const promiseWords = [
-  whole('guarantee(?:s|d)?'), whole('guaranteeing'), whole('promis(?:e|es|ed|ing)?'),
-  whole('garantier(?:en|t|te|ten|e)'), whole('garantie'), whole('versprechen'), whole('verspricht'), whole('versprochen'), whole('zusichern'), whole('zugesichert'), /(?<![\p{L}\p{N}])sichern(?![\p{L}\p{N}])(?:(?![.!?])[\s\S])*?\szu(?![\p{L}\p{N}])/iu,
-  whole('garantir'), whole('garanti(?:e|es|s)?'), whole('garantissons'), whole('garantit'), whole('promettre'), whole('promettons'), whole('promis'), whole('promet')
-];
-const outcomeWords = [
-  whole('inquir(?:y|ies)'), whole('customers?'), whole('clients?'), whole('visitors?'), whole('sales?'), whole('bookings?'), whole('leads?'), whole('traffic'), whole('revenues?'), whole('rankings?'),
-  whole('anfragen?'), whole('kunden?'), whole('kundin(?:nen)?'), whole('kundschaft'), whole('besucher(?:innen)?'), whole('verkauf'), whole('verkäufe(?:n)?'), whole('buchung(?:en)?'), whole('besucherzahl(?:en)?'), whole('umsatz'), whole('umsätze(?:n)?'), whole('rankings?'), whole('traffic'),
-  whole('demandes?'), whole('clients?'), whole('clientes?'), whole('clientèle'), whole('visiteurs?'), whole('ventes?'), whole('réservations?'), whole('trafic'), whole("chiffre d['’]affaires"), whole('classements?'), whole('revenus?')
-];
-function pageSentences(tree) {
-  const sentences = [], pending = [];
-  const flush = () => {
-    const value = pending.join('').replace(/\s+/g, ' ').trim();
-    pending.length = 0;
-    if (value) sentences.push(value);
-  };
-  const append = value => {
-    const decoded = decode(value);
-    let start = 0;
-    for (let index = 0; index < decoded.length; index++) if ('.!?'.includes(decoded[index])) {
-      pending.push(decoded.slice(start, index));
-      flush();
-      start = index + 1;
-    }
-    pending.push(decoded.slice(start));
-  };
-  const walk = node => {
-    if (node.type === 'text') { append(node.value); return; }
+const notePromiseBlocks = new Set([
+  ...reviewedPromiseBlocks.en.values(), ...reviewedPromiseBlocks.de.values()
+].filter(value => /(?:I’m not going|If you’re interested|Ich verspreche|Wenn Sie sich)/u.test(value)));
+const usedReviewedPromiseBlocks = new Set();
+const atWordStart = source => new RegExp(`(?<![\\p{L}\\p{N}])${source}`, 'iu');
+const promiseWords = [atWordStart('guarant'), atWordStart('promis'), atWordStart('garant'), atWordStart('versprech'), atWordStart('versprich'), atWordStart('versproch'), atWordStart('zusicher'), atWordStart('zugesichert'), atWordStart('promet')];
+function textBlocks(tree) {
+  const found = [];
+  const clean = value => value.replace(/\s+/g, ' ').trim();
+  const buffer = record => { let value = ''; return { add: text => { value += text; }, flush: () => { const result = clean(value); value = ''; if (result && record) found.push(result); } }; };
+  const walk = (node, current) => {
+    if (node.type === 'text') { current.add(decode(node.value)); return; }
     if (node.type !== 'element' && node.type !== 'root') return;
-    if (['script', 'style', 'noscript'].includes(node.tag)) return;
-    if (node.type === 'element' && sentenceBlocks.has(node.tag)) flush();
-    for (const child of node.children ?? []) walk(child);
-    if (node.type === 'element' && sentenceBlocks.has(node.tag)) flush();
+    if (node.type === 'element' && ['script', 'style', 'noscript'].includes(node.tag)) return;
+    if (node.type === 'element' && node.tag === 'br') { current.add(' '); return; }
+    if (node.type === 'element' && sentenceBlocks.has(node.tag)) {
+      current.flush(); const local = buffer(true); for (const child of node.children ?? []) walk(child, local); local.flush(); current.flush(); return;
+    }
+    for (const child of node.children ?? []) walk(child, current);
   };
-  walk(tree); flush();
-  return sentences;
+  walk(tree, buffer(false));
+  return found;
 }
-function checkNoOutcomeGuarantees(tree, lang, note) {
-  const sentences = pageSentences(tree);
-  const findings = sentences.filter(sentence => !wantedDenials[lang].has(sentence) && !wantedNonPromiseSentences[lang].has(sentence) && promiseWords.some(pattern => pattern.test(sentence)) && outcomeWords.some(pattern => pattern.test(sentence)));
-  assert.deepEqual(findings, [], `${note}: no promised customer outcome: ${findings.join(' | ')}`);
-  const numericClaims = /(?:will|shall|you['’]ll|vous\s+(?:aurez|obtiendrez)|sie\s+(?:erhalten|bekommen)|wir\s+(?:bringen|liefern)).{0,55}\b\d+[\d ,.’']*\s*(?:inquir|lead|visitor|sales|revenue|anfrag|besucher|umsatz|demand|visiteur|vente|chiffre)/i;
-  const numericFindings = sentences.filter(sentence => numericClaims.test(sentence));
-  assert.deepEqual(numericFindings, [], `${note}: no numbered customer outcome: ${numericFindings.join(' | ')}`);
+const sentencesOf = block => block.split(/(?<=[.!?])(?:\s+|$)/u).map(value => value.trim()).filter(Boolean);
+function checkNoOutcomeGuarantees(tree, lang, note, usedPromiseBlocks = new Set()) {
+  const blocks = textBlocks(tree), promised = blocks.filter(block => promiseWords.some(pattern => pattern.test(block)) || sentencesOf(block).some(sentence => /(?<![\p{L}\p{N}])sicher(?:n|e|t|te|ten)(?![\p{L}\p{N}]).*?(?<![\p{L}\p{N}])zu(?![\p{L}\p{N}])/iu.test(sentence)));
+  const unreviewed = promised.filter(block => !reviewedPromiseBlocks[lang].has(block));
+  assert.deepEqual(unreviewed, [], `${note}: every text with a promise word must be on the reviewed list; read it and add it only if it promises no customer outcome: ${unreviewed.join(' | ')}`);
+  for (const block of promised) usedPromiseBlocks.add(block);
+  const numericClaims = /(?:will|shall|you['’]ll|vous\s+(?:aurez|obtiendrez)|sie\s+(?:erhalten|bekommen)|wir\s+(?:bringen|liefern)).{0,55}\b\d+[\d ,.’']*\s*(?:inquir|lead|visitor|sales|revenue|anfrag|besucher|umsatz|demand|visiteur|vente|chiffre)/iu;
+  const numericFindings = blocks.flatMap(sentencesOf).filter(sentence => numericClaims.test(sentence));
+  assert.deepEqual(numericFindings, [], `${note}: no numbered customer outcome is announced: ${numericFindings.join(' | ')}`);
 }
 function checkActions(nodes, page, lang, note) {
   const links = nodes.filter(n => n.tag === 'a' && n.attrs.href);
@@ -523,19 +541,26 @@ function checkActions(nodes, page, lang, note) {
   }
 }
 
-// This is intentionally a literal inventory.  It keeps the shared partials
-// honest on pages outside the five large page contracts, and makes Notes an
-// explicit EN/DE surface rather than an accidental by-product of the build.
-const shippedNoteRoutes = [
-  { en: '/notes', de: '/de/notes' },
-  { en: '/notes/five-minute-website-check-before-january', de: '/de/notes/5-minuten-website-check-vor-dem-neuen-jahr' }
-];
-assert.deepEqual(noteRoutes, shippedNoteRoutes, 'published Notes routes are the literal shipped set');
-const inventory = [
+// Notes are content inventory, not a frozen release inventory.  Retain the
+// published address of the first article while it remains published.
+const historicalNoteAddresses = {
+  'five-minute-check': { en: '/notes/five-minute-website-check-before-january', de: '/de/notes/5-minuten-website-check-vor-dem-neuen-jahr' }
+};
+const noteIndexPath = lang => lang === 'de' ? 'de/notes.html' : 'notes.html';
+for (const article of notesIndex.articles ?? []) if (noteDate(article.date) && historicalNoteAddresses[article.id]) {
+  assert.equal(noteRoute(article, 'en'), historicalNoteAddresses[article.id].en, `${article.id}: published English address stays stable`);
+  assert.equal(noteRoute(article, 'de'), historicalNoteAddresses[article.id].de, `${article.id}: published German address stays stable`);
+}
+const makeInventory = () => [
   ...['index', 'websites', 'work', 'story', 'ai', 'operators', 'calculator', 'legal'].flatMap(page => langs.map(lang => ({ page, lang, path: file(page, lang) }))),
   ...['resources', '404'].map(page => ({ page, lang: 'en', path: `${page}.html` })),
-  ...shippedNoteRoutes.flatMap((pair, index) => [['en', pair.en], ['de', pair.de]].map(([lang, routePath]) => ({ page: index ? 'notes-article' : 'notes', lang, path: `${routePath.replace(/^\//, '')}.html` })))
+  ...(notesPresent ? ['en', 'de'].flatMap(lang => [
+    { page: 'notes', lang, path: noteIndexPath(lang) },
+    ...publishedNotes.map(article => ({ page: 'notes-article', lang, article, path: `${noteRoute(article, lang).slice(1)}.html` }))
+  ]) : [])
 ];
+let inventory = makeInventory();
+if (!notesPresent) for (const path of ['notes.html', 'de/notes.html']) assert.ok(!existsSync(new URL(path, root)), `no published Notes means no ${path}`);
 function inventoryPosition(node, ancestors) {
   if (ancestors.some(parent => cls(parent, 'site-footer'))) return 'footer';
   if (ancestors.some(parent => cls(parent, 'site-bar'))) return 'bar';
@@ -566,22 +591,70 @@ function descendantsWithAncestors(node, ancestors = [], result = []) {
   for (const child of node.children ?? []) descendantsWithAncestors(child, node.type === 'element' ? [...ancestors, node] : ancestors, result);
   return result;
 }
+function actionsForInventoryEntry(entry) {
+  const actions = actionOrder(entry.page, entry.lang) ?? [];
+  return entry.page === 'notes-article'
+    ? actions.filter(([, position]) => position !== 'notes-article') : actions;
+}
+const noteMonths = { en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] };
+function noteVisibleDate(date, lang) { const [year, month, day] = date.split('-').map(Number); return lang === 'de' ? `${day}. ${noteMonths.de[month - 1]} ${year}` : `${day} ${noteMonths.en[month - 1]} ${year}`; }
+assert.equal(noteVisibleDate('2026-12-17', 'en'), '17 December 2026', 'Notes date formatter English fixture');
+assert.equal(noteVisibleDate('2026-12-17', 'de'), '17. Dezember 2026', 'Notes date formatter German fixture');
+function noteMeta(nodes, predicate, note) { return one(nodes, node => node.tag === 'meta' && predicate(node), note).attrs.content; }
+function noteJSONLD(nodes, note) { const script = one(nodes, node => node.tag === 'script' && node.attrs.type === 'application/ld+json', `${note}: JSON-LD`); return JSON.parse(script.children.map(node => node.value ?? serialize(node)).join('')); }
+function checkNotesContent(html, entry) {
+  const note = `${entry.path}: Notes content`, nodes = elements(parseHTML(html)), lang = entry.lang, article = entry.article;
+  const current = article ? noteRoute(article, lang) : (lang === 'de' ? '/de/notes' : '/notes');
+  const alternates = article ? { en: noteRoute(article, 'en'), de: noteRoute(article, 'de') } : { en: '/notes', de: '/de/notes' };
+  assert.equal(one(nodes, node => node.tag === 'html', `${note}: html`).attrs.lang, lang, `${note}: language`);
+  assert.equal(one(nodes, node => node.tag === 'link' && node.attrs.rel === 'canonical', `${note}: canonical`).attrs.href, `${origin}${current}`, `${note}: canonical address`);
+  assert.deepEqual(nodes.filter(node => node.tag === 'link' && node.attrs.rel === 'alternate').map(node => [node.attrs.hreflang, node.attrs.href]), [['en', `${origin}${alternates.en}`], ['de', `${origin}${alternates.de}`], ['x-default', `${origin}${alternates.en}`]], `${note}: exact alternates`);
+  const h1 = one(nodes, node => node.tag === 'h1', `${note}: h1`), imageArticle = article ?? publishedNotes[0], share = `${origin}/assets/img/site/${imageArticle.image}-share-${lang}.jpg`;
+  assert.equal(noteMeta(nodes, node => node.attrs.property === 'og:image', `${note}: share picture`), share, `${note}: share picture`);
+  if (article) {
+    assert.equal(norm(text(h1)), article[lang].title, `${note}: title h1`);
+    const time = one(nodes, node => node.tag === 'time', `${note}: date`); assert.equal(time.attrs.datetime, article.date, `${note}: datetime`); assert.equal(norm(text(time)), noteVisibleDate(article.date, lang), `${note}: visible date`);
+    assert.ok(nodes.some(node => norm(text(node)) === article.author), `${note}: author`);
+    const graph = (noteJSONLD(nodes, note)['@graph'] ?? []), post = one(graph, node => node['@type'] === 'BlogPosting', `${note}: BlogPosting`);
+    assert.equal(post.headline, article[lang].title, `${note}: JSON-LD title`); assert.equal(post.datePublished, article.date, `${note}: JSON-LD date`); assert.equal(post.author?.name, article.author, `${note}: JSON-LD author`); assert.equal(post.image, share, `${note}: JSON-LD image`);
+    if (article.id === 'five-minute-check') {
+      const links = elements(one(nodes, node => cls(node, 'site-prose'), `${note}: first article body`)).filter(node => node.tag === 'a');
+      assert.ok(links.some(node => ['check.gamperklimmek.com', 'audit.gamperklimmek.com'].includes(new URL(node.attrs.href, origin).hostname)), `${note}: first article check link`);
+    }
+  } else {
+    assert.equal(norm(text(h1)), notesIndex.ui[lang].h1, `${note}: index h1`);
+    const articles = nodes.filter(node => node.tag === 'article');
+    assert.equal(articles.length, publishedNotes.length, `${note}: every published article once`);
+    assert.deepEqual(articles.map(node => one(elements(node), child => child.tag === 'a', `${note}: article link`).attrs.href), publishedNotes.map(value => noteRoute(value, lang)), `${note}: newest-first article routes`);
+    assert.ok(cls(articles[0], 'site-note-first'), `${note}: newest opening`); assert.ok(articles.slice(1).every(node => cls(node, 'site-note-row')), `${note}: older article rows`);
+    for (const [index, value] of publishedNotes.entries()) { const time = one(elements(articles[index]), node => node.tag === 'time', `${note}: ${value.id} date`); assert.equal(time.attrs.datetime, value.date, `${note}: ${value.id} datetime`); assert.equal(norm(text(time)), noteVisibleDate(value.date, lang), `${note}: ${value.id} visible date`); }
+    const graph = noteJSONLD(nodes, note)['@graph'] ?? [], blog = one(graph, node => node['@type'] === 'Blog', `${note}: Blog JSON-LD`);
+    assert.deepEqual(blog.blogPost.map(post => post.mainEntityOfPage['@id']), publishedNotes.map(value => `${origin}${noteRoute(value, lang)}`), `${note}: Blog JSON-LD order`);
+  }
+  const gates = nodes.filter(node => cls(node, 'gk-consent-gate'));
+  if (!notesIndex.signup) { assert.equal(gates.length, 0, `${note}: no signup gate`); assert.ok(!html.includes(notesIndex.forms[lang]), `${note}: no signup address`); }
+  else { assert.equal(gates.length, 1, `${note}: one signup gate`); const address = `https://link.gamperklimmek.com/widget/form/${notesIndex.forms[lang]}`; assert.equal(gates[0].attrs['data-consent-src'], address, `${note}: localized signup address behind gate`); assert.equal(nodes.filter(node => node.tag === 'iframe').length, 0, `${note}: no live signup iframe`); assert.equal((html.match(new RegExp(address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) ?? []).length, 1, `${note}: signup address only in consent gate`); }
+}
 function checkInventoryPage(html, entry) {
   const note = `${entry.path}: inventory`, tree = parseHTML(html), listed = descendantsWithAncestors(tree), nodes = listed.map(item => item.node);
-  checkNoOutcomeGuarantees(tree, entry.lang, note);
+  checkNoOutcomeGuarantees(tree, entry.lang, note, usedReviewedPromiseBlocks);
   assert.equal(nodes.filter(node => node.tag === 'h1').length, 1, `${note}: one h1`);
   const header = one(nodes, node => cls(node, 'site-header'), `${note}: header`), footer = one(nodes, node => cls(node, 'site-footer'), `${note}: footer`);
   checkSharedDestinations(header, footer, entry.page, entry.lang, note);
-  const allActions = actionOrder(entry.page, entry.lang);
+  const allActions = actionsForInventoryEntry(entry);
   assert.ok(allActions?.length, `${note}: literal action order`);
   const actionNodes = listed.filter(({ node }) => node.tag === 'a' && node.attrs.href && ['link.gamperklimmek.com', 'check.gamperklimmek.com', 'audit.gamperklimmek.com'].includes(new URL(node.attrs.href, origin).hostname));
-  assert.deepEqual(actionNodes.map(({ node }) => node.attrs.href), allActions.map(([, , href]) => href), `${note}: all action addresses in document order`);
-  assert.deepEqual(actionNodes.map(({ node, ancestors }) => inventoryPosition(node, ancestors)), allActions.map(([, position]) => position), `${note}: all action positions`);
+  const optionalBodyActions = entry.page === 'notes-article' ? actionNodes.filter(({ node, ancestors }) => inventoryPosition(node, ancestors) === 'notes-article') : [];
+  for (const { node } of optionalBodyActions) { const url = new URL(node.attrs.href, origin), kind = url.hostname === 'check.gamperklimmek.com' ? 'self' : 'check', expectedOptional = kind === 'self' ? expectedAt(kind, 'notes-article', entry.lang, 'notes-article') : `https://audit.gamperklimmek.com/${entry.lang === 'de' ? 'de/' : ''}?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article${entry.lang === 'de' ? '-de' : ''}`; assert.equal(node.attrs.href, expectedOptional, `${note}: optional article ${kind} address`); }
+  const shellActions = actionNodes.filter(item => !optionalBodyActions.includes(item));
+  assert.deepEqual(shellActions.map(({ node }) => node.attrs.href), allActions.map(([, , href]) => href), `${note}: all action addresses in document order`);
+  assert.deepEqual(shellActions.map(({ node, ancestors }) => inventoryPosition(node, ancestors)), allActions.map(([, position]) => position), `${note}: all action positions`);
   for (const [kind, host] of [['book', 'link.gamperklimmek.com'], ['self', 'check.gamperklimmek.com'], ['check', 'audit.gamperklimmek.com']]) {
-    const found = actionNodes.filter(({ node }) => new URL(node.attrs.href, origin).hostname === host), actions = actionExpect(entry.page, entry.lang, kind);
+    const found = shellActions.filter(({ node }) => new URL(node.attrs.href, origin).hostname === host), actions = allActions.filter(([type]) => type === kind);
     assert.deepEqual(found.map(({ node }) => node.attrs.href), actions.map(([, , href]) => href), `${note}: ${kind} addresses in document order`);
     assert.deepEqual(found.map(({ node, ancestors }) => inventoryPosition(node, ancestors)), actions.map(([, position]) => position), `${note}: ${kind} positions`);
   }
+  if (entry.page === 'notes' || entry.page === 'notes-article') checkNotesContent(html, entry);
 }
 function checkRevFour(html,nodes,sections,page,lang,note,expectedCopy) {
   const toggle=one(nodes,n=>cls(n,'site-menu-toggle'),`${note}: menu toggle`); for(const key of ['site.nav.menu','site.nav.close'])one((toggle.children??[]).filter(n=>n.type==='element'),n=>n.tag==='span'&&n.attrs['data-i18n']===key,`${note}: ${key} label`);
@@ -817,7 +890,7 @@ export function checkPage(html, lang, page, expectedCopy = copy) {
   for (const [id,key] of contracts[page].sections) assert.ok(elements(sections.find(n => n.attrs.id === id)).some(n => n.attrs['data-i18n'] === key),`${note}: ${id} key`);
   checkRevTwoPageText(nodes,sections,page,lang,note);
   if (page === 'index') checkChecksFacts(nodes,lang,note);
-  checkNoOutcomeGuarantees(parseHTML(html),lang,note);
+  checkNoOutcomeGuarantees(parseHTML(html),lang,note,usedReviewedPromiseBlocks);
   for (const node of nodes.filter(n => Object.hasOwn(expectedCopy,n.attrs['data-i18n']))) { const key = node.attrs['data-i18n'], actual = node.attrs['data-i18n-attr'] ? node.attrs[node.attrs['data-i18n-attr']] : node.children.map(serialize).join(''); assert.equal(norm(actual),norm(expectedCopy[key][lang]),`${note}: exact ${key}`); }
   if (lang === 'en') assertEnglishCopyDrift(html,page,expectedCopy);
   const prices = nodes.filter(n => Object.hasOwn(n.attrs,'data-price-chf')); assert.deepEqual(prices.map(n => ['chf','eur','usd'].map(c => n.attrs[`data-price-${c}`])).sort(),contracts[page].prices.slice().sort(),`${note}: prices`);
@@ -980,13 +1053,119 @@ for (const [path, html] of docs) {
 }
 for (const page of pages) for (const lang of langs) checkPage(docs.get(route(page,lang)),lang,page);
 const inventoryErrors = [];
+let mutations = 0;
 for (const entry of inventory) {
   try { checkInventoryPage(await read(entry.path), entry); }
   catch (error) { inventoryErrors.push(error); }
 }
+// Report page defects before auditing list maintenance: an obsolete entry must
+// never mask the unreviewed block (or another page contract) that caused it.
+assert.deepEqual(inventoryErrors, [], `inventory checks:\n${inventoryErrors.map(error => error.message).join('\n\n')}`);
+function checkReviewedUsage(reviewed, used) {
+  for (const [lang, blocks] of Object.entries(reviewed)) for (const block of blocks) {
+    if (!notePromiseBlocks.has(block)) assert.ok(used.has(block), `reviewed ${lang} promise text is still used: ${block}`);
+  }
+}
+checkReviewedUsage(reviewedPromiseBlocks, usedReviewedPromiseBlocks);
+const unusedReview = { ...reviewedPromiseBlocks, en: new Set([...reviewedPromiseBlocks.en, 'We promise nothing.']) };
+assert.notDeepEqual(unusedReview.en, reviewedPromiseBlocks.en, 'unused reviewed entry: mutation adds its target');
+assert.throws(() => checkReviewedUsage(unusedReview, usedReviewedPromiseBlocks), error => {
+  assert.ok(error instanceof assert.AssertionError);
+  assert.match(error.message.split('\n')[0], /reviewed en promise text is still used: We promise nothing\./);
+  return true;
+}); mutations++;
+checkReviewedUsage(reviewedPromiseBlocks, new Set([...usedReviewedPromiseBlocks].filter(block => !notePromiseBlocks.has(block))));
+// Render changing real-index content in memory.  The page contract above owns
+// the inventory; rendering merely supplies the pages a build would produce.
+const realNoteBodies = new Map(await Promise.all((notesIndex.articles ?? []).flatMap(article => ['en', 'de'].map(async lang => [`${article.id}.${lang}`, await read(`scripts/notes/${article.id}.${lang}.html`)]))));
+function fixtureArticle(id, date) {
+  return { id, date, author: `${id} Author`, image: `note-${id}`, en: { slug: `${id}-en`, title: `${id} English title`, metaTitle: `${id} English title | GKC`, description: `A practical ${id} article with enough words to be a valid Notes description.`, imageAlt: `${id} English image` }, de: { slug: `${id}-de`, title: `${id} deutscher Titel`, metaTitle: `${id} deutscher Titel | GKC`, description: `Ein praktischer ${id} Artikel mit genügend Wörtern für die Notes-Beschreibung.`, imageAlt: `${id} deutsches Bild` } };
+}
+async function renderedNoteVariant(name, data, bodies) {
+  const assets = new Set(data.articles.flatMap(article => ['-2000.webp', '-900.webp', '-share-en.jpg', '-share-de.jpg'].map(suffix => `assets/img/site/${article.image}${suffix}`)));
+  const result = await renderNotes({ root: rootPath, notes: structuredClone(data), bodies, assets, ...notesRenderContext, write: false });
+  setNotesContent(data); inventory = makeInventory();
+  checkRenderedNotesInventory(result.outputs, inventory, name);
+  if (!notesPresent) for (const page of ['index', 'websites', 'work', 'story', 'ai', 'operators', 'calculator', 'legal', 'resources', '404']) {
+    const shell = await read(`${page}.html`), patched = patchPartial(patchPartial(shell, 'header', notesRenderContext.header, page, []), 'footer', notesRenderContext.footer, page, []), nodes = elements(parseHTML(patched));
+    checkSharedDestinations(one(nodes, node => cls(node, 'site-header'), `${name}: ${page} header`), one(nodes, node => cls(node, 'site-footer'), `${name}: ${page} footer`), page, 'en', `${name}: ${page}`);
+  }
+  return result;
+}
+function checkRenderedNotesInventory(outputs, entries, name) {
+  const expected = entries.filter(entry => entry.page === 'notes' || entry.page === 'notes-article');
+  assert.equal(outputs.size, expected.length, `${name}: output inventory size`);
+  for (const entry of expected) { const html = outputs.get(entry.path); assert.ok(html, `${name}: missing ${entry.path}`); checkInventoryPage(html, entry); }
+}
+const savedNotesContent = notesIndex, savedInventory = inventory;
+try {
+  const baseVariant = structuredClone(savedNotesContent);
+  const fixtureId = prefix => {
+    let suffix = 0, id;
+    do { id = `${prefix}-${suffix++}`; } while (baseVariant.articles.some(article => article.id === id || ['en', 'de'].some(lang => article[lang].slug === `${id}-${lang}`)));
+    return id;
+  };
+  const seed = structuredClone(baseVariant.articles[0] ?? fixtureArticle(fixtureId('round3-seed'), '2026-12-17'));
+  seed.date ??= '2026-12-17';
+  const shiftDate = (date, days) => { const value = new Date(`${date}T00:00:00Z`); value.setUTCDate(value.getUTCDate() + days); return value.toISOString().slice(0, 10); };
+  const secondNewer = fixtureArticle(fixtureId('round3-second'), shiftDate(seed.date, 1));
+  const secondOlder = fixtureArticle(fixtureId('round3-third'), shiftDate(seed.date, -1));
+  const variantBodies = new Map(realNoteBodies);
+  for (const article of [seed, secondNewer, secondOlder]) for (const lang of ['en', 'de']) if (!variantBodies.has(`${article.id}.${lang}`)) {
+    variantBodies.set(`${article.id}.${lang}`, lang === 'en' ? `<p>${article.en.title}: a separate practical article without a check link.</p>` : `<p>${article.de.title}: ein eigener praktischer Artikel ohne Check-Link.</p>`);
+  }
+  const variant = (articles, signup = baseVariant.signup) => ({ ...structuredClone(baseVariant), signup, articles: structuredClone(articles) });
+  for (const [name, data] of [
+    ['date moved', variant([{ ...seed, date: '2027-01-05' }])],
+    ['second newer', variant([seed, secondNewer])], ['second older', variant([seed, secondOlder])],
+    ['signup on', variant([seed], true)], ['second newer signup on', variant([seed, secondNewer], true)],
+    ['three shared date', variant([seed, { ...secondNewer, date: seed.date }, secondOlder])],
+    ['first unpublished', variant([{ ...seed, date: null }, secondNewer])],
+    ['nothing published', variant([{ ...seed, date: null }])],
+    ['all unpublished', variant(baseVariant.articles.map(article => ({ ...article, date: null })))],
+    ['empty Notes index', variant([])]
+  ]) await renderedNoteVariant(name, data, variantBodies);
+  // Optional check links on later articles are valid; each address still has a contract.
+  const optionalBodies = new Map(variantBodies);
+  for (const lang of ['en', 'de']) optionalBodies.set(`${secondNewer.id}.${lang}`, variantBodies.get(`${secondNewer.id}.${lang}`) + `<p><a href="${expectedAt('self', 'notes-article', lang, 'notes-article')}">Self-Check</a> <a href="https://audit.gamperklimmek.com/${lang === 'de' ? 'de/' : ''}?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article${lang === 'de' ? '-de' : ''}">Website and AI check</a></p>`);
+  await renderedNoteVariant('later optional check links', variant([seed, secondNewer]), optionalBodies);
+  const brokenData = variant([{ ...seed, date: '2027-01-05' }, { ...secondNewer, date: '2027-01-06' }], true);
+  const broken = await renderedNoteVariant('rendered mutation baseline', brokenData, variantBodies), brokenEntries = makeInventory();
+  const englishIndex = brokenEntries.find(entry => entry.page === 'notes' && entry.lang === 'en');
+  const englishArticle = brokenEntries.find(entry => entry.article?.id === seed.id && entry.lang === 'en');
+  const germanSecond = brokenEntries.find(entry => entry.article?.id === secondNewer.id && entry.lang === 'de');
+  const namedFailure = (run, pattern, name) => assert.throws(run, error => {
+    assert.ok(error instanceof assert.AssertionError, `${name}: assertion, not a runtime error`);
+    assert.match(error.message.split('\n')[0], pattern, `${name}: named failure`); return true;
+  });
+  const rejectRendered = (entry, mutate, pattern, name) => {
+    const original = broken.outputs.get(entry.path); checkInventoryPage(original, entry);
+    const changed = mutate(original); assert.notEqual(changed, original, `${name}: mutation changes target`);
+    namedFailure(() => checkInventoryPage(changed, entry), pattern, name); mutations++;
+  };
+  rejectRendered(englishArticle, html => html.replace('datetime="2027-01-05"', 'datetime="2026-12-17"'), /datetime/, 'old article date');
+  checkRenderedNotesInventory(broken.outputs, brokenEntries, 'missing German page unchanged input');
+  const withoutGerman = new Map(broken.outputs); assert.ok(withoutGerman.delete(germanSecond.path), 'missing German page: target removed');
+  namedFailure(() => checkRenderedNotesInventory(withoutGerman, brokenEntries, 'missing German page'), /output inventory size/, 'missing German page'); mutations++;
+  rejectRendered(englishIndex, html => html.replace(`widget/form/${brokenData.forms.en}`, `widget/form/${brokenData.forms.de}`), /localized signup address behind gate/, 'German form address on English page');
+  rejectRendered(englishIndex, html => html.replace('</main>', `<iframe src="https://link.gamperklimmek.com/widget/form/${brokenData.forms.en}"></iframe></main>`), /no live signup iframe/, 'live form iframe beside gate');
+  for (const lang of ['en', 'de']) {
+    const entry = brokenEntries.find(value => value.page === 'notes' && value.lang === lang);
+    const cardsOf = html => html.match(/<article class="site-note-(?:first|row)[\s\S]*?<\/article>/g) ?? [];
+    const secondCard = html => one(cardsOf(html), card => card.includes(`href="${noteRoute(secondNewer, lang)}"`), `${lang}: second card mutation target`);
+    rejectRendered(entry, html => html.replace(secondCard(html), ''), /every published article once/, `${lang}: omitted second article`);
+    rejectRendered(entry, html => { const card = secondCard(html); return html.replace(card, card + card); }, /every published article once/, `${lang}: duplicated second article`);
+    rejectRendered(entry, html => { const [newer, older] = cardsOf(html); assert.ok(newer && older, `${lang}: two order mutation targets`); return html.replace(newer, '@@newer-card@@').replace(older, newer).replace('@@newer-card@@', older); }, /newest-first article routes/, `${lang}: older article first`);
+  }
+} finally { setNotesContent(savedNotesContent); inventory = savedInventory; }
 const notesInventory = inventory.find(entry => entry.path === 'notes.html'), frenchIndexInventory = inventory.find(entry => entry.path === 'fr/index.html');
-const notesInventoryHTML = await read('notes.html'), frenchIndexInventoryHTML = await read('fr/index.html');
-assert.throws(() => checkInventoryPage(notesInventoryHTML.replace('data-i18n="site.nav.notes"', 'data-i18n="site.nav.notes-removed"'), notesInventory), /ordered destinations/, 'Notes link missing from the menu fails');
+const frenchIndexInventoryHTML = await read('fr/index.html');
+if (notesPresent) {
+  const notesInventoryHTML = await read('notes.html');
+  assert.doesNotThrow(() => checkInventoryPage(notesInventoryHTML, notesInventory), 'Notes menu unchanged page passes');
+  const notesMenuRemoved = notesInventoryHTML.replace('data-i18n="site.nav.notes"', 'data-i18n="site.nav.notes-removed"'); assert.notEqual(notesMenuRemoved, notesInventoryHTML, 'Notes menu mutation changes target');
+  assert.throws(() => checkInventoryPage(notesMenuRemoved, notesInventory), /ordered destinations/, 'Notes link missing from the menu fails');
+}
 const footerSelfMissing = parseHTML(frenchIndexInventoryHTML), footerSelfNode = one(elements(footerSelfMissing), node => cls(node, 'site-footer'), 'footer self mutation footer');
 one(elements(footerSelfNode), node => node.tag === 'a' && node.attrs['data-i18n'] === 'check.self.h3', 'footer self mutation link').attrs['data-i18n'] = 'check.self.removed';
 assert.throws(() => checkInventoryPage(serialize(footerSelfMissing), frenchIndexInventory), /footer ordered destinations/, 'French footer self-check link fails');
@@ -1010,39 +1189,44 @@ for (const name of ['operators.html','legal.html','resources.html','404.html','c
 const partials = [await read('scripts/partials/header.html'),await read('scripts/partials/footer.html')].join('\n');
 const used = new Set([...pages.map(page => docs.get(route(page,'en'))),partials].flatMap(source => elements(parseHTML(source)).flatMap(n => [n.attrs['data-i18n'],n.attrs['data-i18n-ph']]).filter(Boolean)));
 for (const key of Object.keys(copy)) assert.ok(used.has(key),`copy key used: ${key}`);
-let mutations = 0;
 assert.throws(() => checkPage(docs.get('/').replace('utm_content=home-self-check', 'utm_content=home-check'), 'en', 'index'), /exact self actions/, 'swapped action positions fail'); mutations++;
 assert.throws(() => checkPage(docs.get('/').replace('https://check.gamperklimmek.com/', 'https://audit.gamperklimmek.com/'), 'en', 'index'), /exact self actions/, 'self-check routed to audit fails'); mutations++;
 assert.throws(() => checkPage(docs.get('/de').replace('https://check.gamperklimmek.com/de?', 'https://check.gamperklimmek.com/?'), 'de', 'index'), /exact self actions/, 'German self-check path fails'); mutations++;
-assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>We promise quality.</p><p>Customers welcome.</p>'), 'en', 'sentence fixture'), 'separate sentences do not combine into a promise');
-assert.throws(() => checkNoOutcomeGuarantees(parseHTML('<p>We <strong>promise</strong> more customers.</p>'), 'en', 'sentence fixture'), /no promised customer outcome/, 'inline promise and outcome fail together'); mutations++;
-const allBlockBoundaries = [...sentenceBlocks].map(tag => `<${tag}>We promise quality</${tag}><${tag}>Customers welcome</${tag}>`).join('');
-assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML(allBlockBoundaries), 'en', 'block-boundary fixture'), 'every specified block ends a sentence');
-assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>We promise quality. Customers welcome! We promise quality? Customers welcome&period;</p>'), 'en', 'punctuation-boundary fixture'), 'period, exclamation and question boundaries do not combine sentences');
-assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<script>We promise more customers.</script><style>We promise more customers.</style><noscript>We promise more customers.</noscript><p>We promise quality.</p><p>Customers welcome.</p>'), 'en', 'ignored-elements fixture'), 'script, style and noscript are excluded');
-assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>Wir sichernfoo zu Kunden.</p>'), 'de', 'word-boundary fixture'), 'promise words require whole-word matches');
-assert.throws(() => checkNoOutcomeGuarantees(parseHTML('<p>Nous <strong>garantissons</strong> des r&eacute;servations.</p>'), 'fr', 'entity fixture'), /no promised customer outcome/, 'inline markup and named entities are decoded'); mutations++;
-assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>Nous garantissons des r&amp;eacute;servations.</p>'), 'fr', 'literal entity fixture'), 'encoded entity text is decoded exactly once');
-for (const { lang, sentence } of [
-  { lang: 'en', sentence: 'GKC Notes: We guarantee 10 inquiries.' },
-  { lang: 'de', sentence: 'Eine bestimmte Zahl an Anfragen garantieren wir.' },
-  { lang: 'fr', sentence: 'Nous vous garantissons dix demandes par mois.' },
-  { lang: 'en', sentence: 'We promise more customers.' },
-  { lang: 'en', sentence: "We can't promise rankings, but we guarantee new customers." },
-  { lang: 'en', sentence: 'We guarantee more traffic.' },
-  { lang: 'de', sentence: 'Wir garantieren mehr Umsatz.' },
-  { lang: 'fr', sentence: 'Nous garantissons un meilleur classement.' }
-]) {
+assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>Customers welcome.</p>'), 'en', 'promise-free fixture'), 'text without a promise word passes');
+assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>Wir sichernfoo zu Kunden.</p>'), 'de', 'word-boundary fixture'), 'promise words require a word start');
+assert.deepEqual(textBlocks(parseHTML('<p>We <strong>guarantee</strong><br> clarity &amp;eacute;</p><script>ignored</script><style>ignored</style><noscript>ignored</noscript>')), ['We guarantee clarity &eacute;'], 'promise blocks join inline markup, decode once, turn br into space, and skip raw elements');
+assert.deepEqual(textBlocks(parseHTML('<p>before <span><div>nested</div></span> after</p>')), ['before', 'nested', 'after'], 'nested blocks end surrounding blocks through inline wrappers');
+assert.deepEqual(textBlocks(parseHTML([...sentenceBlocks].map(tag => `<${tag}>${tag}</${tag}>`).join(''))), [...sentenceBlocks], 'every declared block element is a text boundary');
+const promiseEntry = async (lang, block, name) => {
   const entry = inventory.find(item => item.page === 'index' && item.lang === lang);
   const source = await read(entry.path);
-  assert.throws(() => checkInventoryPage(source.replace('</main>', `<p>${sentence}</p></main>`), entry), /no promised customer outcome/, `${lang}: promise fixture through page entry point fails`);
+  assert.doesNotThrow(() => checkInventoryPage(source, entry), `${name}: unchanged page passes`);
+  const changed = source.replace('</main>', `<p>${block}</p></main>`); assert.notEqual(changed, source, `${name}: mutation changes its target`);
+  assert.throws(() => checkInventoryPage(changed, entry), /every text with a promise word must be on the reviewed list/, `${name}: page entry point rejects unreviewed promise text`);
   mutations++;
-}
-assert.throws(() => checkInventoryPage(frenchIndexInventoryHTML.replace('</main>', '<p>Nous garantissons des r&eacute;servations.</p></main>'), frenchIndexInventory), /no promised customer outcome/, 'named-entity promise fixture through page entry point fails'); mutations++;
-assert.doesNotThrow(() => checkInventoryPage(frenchIndexInventoryHTML.replace('</main>', '<p>Nous garantissons la qualité&period;</p><p>Réservations bienvenues.</p></main>'), frenchIndexInventory), 'named punctuation preserves page sentence boundaries');
-assert.throws(() => checkNoOutcomeGuarantees(parseHTML('<p>We guarantee a number of inquiries.</p>'), 'en', 'promise fixture'), /no promised customer outcome/, 'customer-outcome guarantee fails'); mutations++;
+};
+for (const [lang, block, name] of [
+  ['en', 'We guarantee<br>more inquiries.', 'English br promise'], ['de', 'Wir garantieren<br>mehr Anfragen.', 'German br promise'], ['fr', 'Nous garantissons<br>plus de demandes.', 'French br promise'],
+  ['en', 'We guarantee more traffic.', 'English traffic promise'], ['en', 'GKC Notes: We guarantee 10 inquiries.', 'Notes-title promise'], ['de', 'Eine bestimmte Zahl an Anfragen garantieren wir.', 'German inverted promise'], ['fr', 'Nous vous garantissons dix demandes par mois.', 'French request promise'],
+  ['en', 'We promise more customers.', 'English promise'], ['en', "We can't promise rankings, but we guarantee new customers.", 'English mixed promise'], ['de', 'Wir sichern Ihnen mehr Kunden zu.', 'German separable promise'],
+  ['en', 'We don’t guarantee traffic, leads or revenue. And we guarantee new customers.', 'Denial with appended promise']
+]) await promiseEntry(lang, block, name);
+const denialEntry = inventory.find(entry => entry.page === 'index' && entry.lang === 'en');
+const reviewedDenial = 'We don’t guarantee traffic, leads or revenue. We stand behind everything we agree to deliver.';
+const denialBaseline = (await read(denialEntry.path)).replace('</main>', `<p>${reviewedDenial}</p></main>`);
+checkInventoryPage(denialBaseline, denialEntry);
+const appendedDenial = denialBaseline.replace(`<p>${reviewedDenial}</p>`, `<p>${reviewedDenial} You get more customers.</p>`);
+assert.notEqual(appendedDenial, denialBaseline, 'reviewed denial: sentence appended in the same paragraph');
+assert.throws(() => checkInventoryPage(appendedDenial, denialEntry), error => {
+  assert.ok(error instanceof assert.AssertionError);
+  assert.match(error.message.split('\n')[0], /every text with a promise word must be on the reviewed list/);
+  return true;
+}); mutations++;
+const numericEntry = inventory.find(item => item.page === 'index' && item.lang === 'de'), numericSource = await read(numericEntry.path), numericChanged = numericSource.replace('</main>', '<p>Sie erhalten 1.000 Anfragen.</p></main>');
+assert.doesNotThrow(() => checkInventoryPage(numericSource, numericEntry), 'numbered outcome unchanged page passes'); assert.notEqual(numericChanged, numericSource, 'numbered outcome mutation changes target'); assert.throws(() => checkInventoryPage(numericChanged, numericEntry), /no numbered customer outcome is announced/, 'numbered outcome page entry point rejects 1.000'); mutations++;
+assert.doesNotThrow(() => checkNoOutcomeGuarantees(parseHTML('<p>Sie erhalten eine Übersicht. 10 Anfragen wurden letztes Jahr erfasst.</p>'), 'de', 'numbered sentence fixture'), 'number without outcome wording passes per sentence');
 for (const [lang, sentence] of [['en', 'You will get 10 inquiries.'], ['de', 'Sie erhalten 10 Anfragen.'], ['fr', 'Vous obtiendrez 10 demandes.']]) {
-  assert.throws(() => checkNoOutcomeGuarantees(parseHTML(`<p>${sentence}</p>`), lang, 'numbered fixture'), /no numbered customer outcome/, `${lang}: numbered customer-outcome promise fails`);
+  assert.throws(() => checkNoOutcomeGuarantees(parseHTML(`<p>${sentence}</p>`), lang, 'numbered fixture'), /no numbered customer outcome is announced/, `${lang}: numbered customer-outcome promise fails`);
   mutations++;
 }
 const changedSelfGet = structuredClone(copy); changedSelfGet['check.self.get'].de = 'Ihr Ergebnis per E-Mail.';
@@ -1174,7 +1358,44 @@ for (const lang of langs) {
 }
 for (const page of pages) for (const lang of langs) {
   const html = docs.get(route(page,lang));
-  const reject = (mutate,note,expectedPattern) => { const tree = parseHTML(html); mutate(tree,elements(tree)); const expected = expectedPattern && (error => { assert.match(error.message.split('\n')[0], expectedPattern, `${lang}/${page}: ${note} fired a different assertion`); return true; }); assert.throws(() => checkPage(serialize(tree),lang,page),expected,`${lang}/${page}: ${note}`); mutations++; };
+  const namedFailures = {
+    'site-header removed': ['header'], 'site-menu removed': ['site-menu'],
+    'site-footer removed': ['footer'], 'site-bar removed': ['phone bar'],
+    'main target removed': ['main'], 'second h1': ['h1'], 'runtime i18n added': ['no i18n'],
+    'forbidden name': ['no Matthias'], 'German ß': ['Swiss German'],
+    'action changed': ['exact book actions', 'exact check actions'], 'section order': ['section order'],
+    'price table': [{ index: 'opening Website Refresh price table', websites: 'Website Refresh price table', ai: 'coaching price table' }[page]],
+    'static CHF': ['static price'],
+    'missing price occurrence': [{ index: 'opening Website Refresh price', websites: 'refresh page price', ai: 'coaching price' }[page]],
+    'extra price occurrence': ['prices'], 'fragment target': ['fragment #missing'],
+    'menu link': ['site-nav ordered destinations'], 'language current': ['alternate current'],
+    'inline event': ['no inline handlers'], 'booking presentation': ['booking presentation'],
+    'script hash': ['current site.js'], 'stylesheet hash': ['stylesheet'], 'script defer': ['deferred site.js'],
+    'bar inert': ['bar starts inert'], 'hero free-call contract': ['hero free call', 'free call paragraph', 'free call class'],
+    'hero note adjacency': ['free call after booking'],
+    'hero note wrapper': [page === 'websites' ? 'free call after booking' : 'hero note wrapper'],
+    'menu labels': ['site.nav.menu label', 'site.nav.close label'],
+    'first screenshot priority': ['eager first work image', 'first work image eager']
+  };
+  for (const [id, key] of contracts[page].sections) {
+    namedFailures[`${id} removed`] = ['section order'];
+    namedFailures[`${key} removed`] = [{ 'site.offer.wr.name': 'offers Website Refresh name', 'web.care.h2': 'care heading', 'ai.coach.h2': 'AI coaching name' }[key] ?? `${id} key`];
+  }
+  const reject = (mutate, note, expectedPattern) => {
+    const tree = parseHTML(html), before = serialize(tree);
+    checkPage(before, lang, page);
+    mutate(tree, elements(tree));
+    const after = serialize(tree);
+    assert.notEqual(after, before, `${lang}/${page}: ${note} changes its target`);
+    assert.throws(() => checkPage(after, lang, page), error => {
+      assert.ok(error instanceof assert.AssertionError, `${note}: named assertion, not a runtime error`);
+      const firstLine = error.message.split('\n')[0];
+      if (expectedPattern) assert.match(firstLine, expectedPattern, `${note}: named failure`);
+      else assert.ok(namedFailures[note]?.includes(firstLine.replace(`${lang}/${page}: `, '')), `${lang}/${page}: ${note} fired a different assertion: ${firstLine}`);
+      return true;
+    }, `${lang}/${page}: ${note}`);
+    mutations++;
+  };
   for (const className of ['site-header','site-menu','site-footer','site-bar']) reject((_,nodes) => { nodes.find(n => cls(n,className)).attrs.class = 'gone'; },`${className} removed`);
   reject((_,nodes) => { delete nodes.find(n => n.tag === 'main').attrs.id; },'main target removed');
   reject(tree => { tree.children.push(parseHTML('<h1>extra</h1>')); },'second h1');
@@ -1212,7 +1433,20 @@ for (const page of pages) for (const lang of langs) {
 for (const lang of langs) {
   const html = docs.get(route('ai',lang));
   checkFormRevFour(html,lang);
-  const reject = (mutate, note) => { const tree = parseHTML(html); mutate(elements(tree)); assert.throws(() => checkFormRevFour(serialize(tree), lang), undefined, `${lang}/ai: ${note}`); mutations++; };
+  const namedFailures = { 'hidden errors not described': 'hidden errors not described', 'email spellcheck': 'email spellcheck', 'selection error order': 'legend first', 'selection error containment': 'selection error', 'sending status': 'sending status', 'localized privacy URL': 'localized privacy', 'privacy statement span': 'privacy text', 'privacy directly above submit': 'privacy directly above submit' };
+  const reject = (mutate, note) => {
+    const tree = parseHTML(html), before = serialize(tree);
+    checkFormRevFour(before, lang);
+    mutate(elements(tree));
+    const after = serialize(tree);
+    assert.notEqual(after, before, `${lang}/ai: ${note} changes its target`);
+    assert.throws(() => checkFormRevFour(after, lang), error => {
+      assert.ok(error instanceof assert.AssertionError, `${note}: named assertion, not a runtime error`);
+      assert.equal(error.message.split('\n')[0], `${lang}/ai: ${namedFailures[note]}`, `${note}: named failure`);
+      return true;
+    }, `${lang}/ai: ${note}`);
+    mutations++;
+  };
   for (const target of ['fieldset', 'cs1', 'cs2', 'cs3', 'firstName', 'email']) for (const attribute of ['aria-describedby', 'aria-invalid']) reject(nodes => { const field = nodes.find(n => target === 'fieldset' ? n.tag === 'fieldset' : n.attrs.value === target || n.attrs.name === target); field.attrs[attribute] = attribute === 'aria-invalid' ? 'false' : 'caseform-cases-error'; }, 'hidden errors not described');
   reject(nodes => { nodes.find(n => n.attrs.name === 'email').attrs.spellcheck = 'true'; }, 'email spellcheck');
   reject(nodes => { const fieldset = nodes.find(n => n.tag === 'fieldset'); fieldset.children.reverse(); }, 'selection error order');
@@ -1336,5 +1570,4 @@ function checkSitemap(source) { for (const old of ['/businesses','/insurance','/
 const sitemap = await read('sitemap.xml'); checkSitemap(sitemap);
 for (const old of ['/businesses','/insurance','/start']) { assert.throws(() => checkSitemap(`${sitemap}<loc>${origin}${old}</loc>`),/sitemap excludes/); mutations++; }
 mutations += await checkLook();
-assert.deepEqual(inventoryErrors, [], `inventory checks:\n${inventoryErrors.map(error => error.message).join('\n\n')}`);
-console.log(`Site checks passed: ${inventory.length}-page literal inventory; ${mutations} rejected mutations; ordered action positions, EN/DE/FR footer links, two-check facts and customer-outcome promises verified.`);
+console.log(`Site checks passed: ${inventory.length}-page content inventory; ${mutations} rejected mutations; ordered action positions, EN/DE/FR footer links, two-check facts, every text with a promise word on the reviewed list, and no numbered outcome announced verified.`);

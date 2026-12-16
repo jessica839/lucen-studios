@@ -328,9 +328,6 @@ body.site .site-note-signup iframe { display: block; width: 100%; min-height: 42
 .site-bar .site-button { width: 100%; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
 
 @media (max-width: 1099px) {
-  .site-header .site-logo { flex-basis: 176px; }
-}
-@media (max-width: 1099px) {
   .site-header-row { min-height: 76px; }
   .site-header .site-nav, .site-header-row > .site-languages { display: none; }
   .site-header .site-logo { flex-basis: 200px; }
