@@ -204,6 +204,7 @@ body.site .site-case-form input[aria-invalid="true"] { border-color: #9B302B; }
 body.site .site-case-form [role="alert"], body.site .site-form-error { color: #9B302B; }
 body.site .site-case-form button { cursor: pointer; }
 body.site .site-case-form button[aria-disabled="true"] { cursor: wait; opacity: .7; }
+body.site #case-study-form button[type="submit"] { margin-top: 20px; }
 body.site .site-form-privacy { margin-top: 15px; font-size: 15px; line-height: 1.5; color: var(--site-secondary); }
 body.site .site-care-price { color: var(--site-secondary); }
 body.site .site-newsletter .gk-consent-gate { margin-top: 32px; max-width: 760px; }

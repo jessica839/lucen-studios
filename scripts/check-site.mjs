@@ -273,6 +273,12 @@ function checkForm(html, lang) {
 }
 function checkResources(html) {
   assert.doesNotMatch(html, /recovered|Always-on|Full-Time/, 'resources: no running-assistant claim');
+  const nodes = elements(parseHTML(html));
+  const hero = one(nodes, n => cls(n, 'hero-stat') && elements(n).some(child => child.attrs['data-i18n'] === 'resources_stat_3'), 'resources: tradeshow hero stat');
+  const heroHours = text(one(elements(hero), n => n.tag === 'strong', 'resources: hero hours')).trim();
+  const card = one(nodes, n => n.attrs['data-i18n'] === 'resources_card_1_stat', 'resources: card 1 stat');
+  const cardHours = text(card).match(/\b\d+(?:-\d+)? hrs\b/)?.[0];
+  assert.equal(heroHours, cardHours, 'resources: hero hours equal card 1 hours');
 }
 for (const page of pages) for (const lang of langs) checkPage(docs.get(route(page,lang)),lang,page);
 for (const lang of langs) checkForm(docs.get(route('ai',lang)),lang);
@@ -288,6 +294,7 @@ for (const page of ['calculator','legal','operators','resources']) for (const la
   mutations++;
 }
 assert.throws(() => checkResources(resourcesHtml.replace('Working demo · Multilingual', '2-4 hrs/day recovered · Always-on')), error => { assert.match(error.message.split('\n')[0], /resources: no running-assistant claim$/, 'resources old line fired a different assertion'); return true; }, 'resources: old running-assistant line'); mutations++;
+assert.throws(() => checkResources(resourcesHtml.replace('<strong>5-15 hrs</strong>', '<strong>15 hrs</strong>')), error => { assert.match(error.message.split('\n')[0], /resources: hero hours equal card 1 hours$/, 'resources old hero hours fired a different assertion'); return true; }, 'resources: old hero hours'); mutations++;
 for (const page of pages) for (const lang of langs) {
   const html = docs.get(route(page,lang));
   const reject = (mutate,note,expectedPattern) => { const tree = parseHTML(html); mutate(tree,elements(tree)); const expected = expectedPattern && (error => { assert.match(error.message.split('\n')[0], expectedPattern, `${lang}/${page}: ${note} fired a different assertion`); return true; }); assert.throws(() => checkPage(serialize(tree),lang,page),expected,`${lang}/${page}: ${note}`); mutations++; };

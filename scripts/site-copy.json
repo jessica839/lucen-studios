@@ -136,9 +136,9 @@
    "fr": "Devis après l’appel"
   },
   "home.eyebrow": {
-   "en": "Website redesign, new websites and landing pages for owner-run businesses",
-   "de": "Website-Redesign, neue Websites und Landingpages für inhabergeführte Unternehmen",
-   "fr": "Refonte et création de sites web et de landing pages pour les entreprises dirigées par leur propriétaire"
+   "en": "Website redesign for owner-run businesses",
+   "de": "Website-Redesign für inhabergeführte Unternehmen",
+   "fr": "Refonte et création de sites web pour PME"
   },
   "home.h1": {
    "en": "Your business is better than <em>its website.</em>",
@@ -148,7 +148,7 @@
   "home.lead": {
    "en": "We find the right words for what you do, then design and build the site around them. Fixed scope, clear price, and it all belongs to you.",
    "de": "Wir finden die richtigen Worte für das, was Sie tun. Dann gestalten und bauen wir die passende Website dazu. Fester Umfang, klarer Preis, und am Ende gehört alles Ihnen.",
-   "fr": "Nous trouvons les mots justes pour décrire votre travail, puis nous concevons et réalisons le site à partir de ces mots. Un périmètre défini, un prix clair, et tout vous appartient."
+   "fr": "Nous trouvons les mots justes, puis nous concevons et réalisons le site. Périmètre défini, prix clair, tout vous appartient."
   },
   "home.offers.h2": {
    "en": "Three ways to start.",
@@ -841,14 +841,14 @@
    "fr": "2016–2025"
   },
   "story.t4.where": {
-   "en": "Europe",
-   "de": "Europa",
-   "fr": "Europe"
+   "en": "Mexico, then Europe",
+   "de": "Mexiko, dann Europa",
+   "fr": "Mexique, puis Europe"
   },
   "story.t4.text": {
-   "en": "Sales, marketing and communications for software companies.",
-   "de": "Vertrieb, Marketing und Kommunikation für Softwareunternehmen.",
-   "fr": "Vente, marketing et communication pour des éditeurs de logiciels."
+   "en": "Software sales, then marketing and communications.",
+   "de": "Softwarevertrieb, danach Marketing und Kommunikation.",
+   "fr": "Vente de logiciels, puis marketing et communication."
   },
   "story.t5.when": {
    "en": "2026",

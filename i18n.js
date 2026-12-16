@@ -17,6 +17,7 @@ const translations = {
      ============================================================ */
   en: {
     "resources_intro": "Three case studies showing exactly how we use AI to save time, generate leads, and handle customer enquiries in our own projects.",
+    "resources_stat_3": "Estimated saving on tradeshow research",
     "resources_card_1_stat": "Estimated 5-15 hrs of manual research saved",
     "resources_card_3_title": "A Customer Assistant Demo. Built in 3 Hours.",
     "resources_card_3_body": "How we built a working demo of a multilingual chatbot for a dive shop. It answers recurring customer questions.",
