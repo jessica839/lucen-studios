@@ -39,7 +39,7 @@
  "articles": [
   {
    "id": "five-minute-check",
-   "date": "2026-12-17",
+   "date": null,
    "author": "Jessica Gamper",
    "image": "note-five-minute-check",
    "en": {

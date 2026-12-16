@@ -711,7 +711,7 @@ body.site .site-views p { margin-top: 10px; font-size: 18px; line-height: 1.45; 
 body.site .site-campaign dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 28px; font-size: clamp(18px, 1.4vw, 22px); line-height: 1.45; }
 body.site .site-campaign dt { font: 700 16px/1.7 var(--sans); } body.site .site-campaign dd { margin: 0; }
 .scenes .site-path h3 { --m: sc-path; }
-@keyframes sc-path { 0%, 12% { transform: translateX(-5vw); } 45%, 100% { transform: none; } }
+@keyframes sc-path { 0% { transform: translateX(-3vw); } 20%, 100% { transform: none; } }
 @media (max-width: 899px) { body.site .site-checks { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 959px) { body.site .site-beyond { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 719px) { body.site .site-views { grid-template-columns: minmax(0, 1fr); } body.site .site-check dl > div { grid-template-columns: minmax(0, 1fr); } body.site .site-campaign dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } body.site .site-campaign dd { margin-bottom: 14px; } }

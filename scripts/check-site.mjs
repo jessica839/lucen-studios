@@ -12,6 +12,8 @@ import { checkLook, scrollKeyframeProperties } from './check-look.mjs';
 
 const root = new URL('../', import.meta.url), origin = 'https://www.gamperklimmek.com';
 const rootPath = fileURLToPath(root);
+// Keep the private name out of this public repository's source.
+const privateName = ['Matt', 'hias'].join('');
 const read = name => readFile(new URL(name, root), 'utf8');
 const allowed = (await read('.vercelignore')).trim().split(/\r?\n/).slice(1).map(line => line.slice(2));
 const copy = JSON.parse(await read('scripts/site-copy.json')).copy;
@@ -993,7 +995,7 @@ function checkEditorialCopy(source, note = 'copy') {
 export function checkPage(html, lang, page, expectedCopy = copy) {
   const nodes = elements(parseHTML(html)), note = `${lang}/${page}`;
   const main = one(nodes,n => n.tag === 'main' && n.attrs.id === 'main',`${note}: main`); one(nodes,n => n.tag === 'h1',`${note}: h1`);
-  assert.ok(!/Matthias/i.test(html),`${note}: no Matthias`); if (lang === 'de') assert.ok(!html.includes('ß'),`${note}: Swiss German`);
+  assert.ok(!new RegExp(privateName, 'i').test(html),`${note}: no private name`); if (lang === 'de') assert.ok(!html.includes('ß'),`${note}: Swiss German`);
   assert.ok(!nodes.some(n => n.tag === 'script' && /(?:^|\/)i18n\.js(?:\?|$)/.test(n.attrs.src ?? '')),`${note}: no i18n`);
   for (const name of ['site.js','currency.js','cookie-consent.js']) { const script = one(nodes,n => n.tag === 'script' && (n.attrs.src ?? '').startsWith(`/${name}?v=`),`${note}: ${name}`); assert.ok(Object.hasOwn(script.attrs,'defer'),`${note}: deferred ${name}`); assert.equal(script.attrs.src,`/${name}?v=${hashes[name]}`,`${note}: current ${name}`); }
   one(nodes,n => n.tag === 'link' && n.attrs.rel === 'stylesheet' && n.attrs.href === `/site.css?v=${hashes['site.css']}`,`${note}: stylesheet`);
@@ -1550,7 +1552,7 @@ for (const page of pages) for (const lang of langs) {
     'site-header removed': ['header'], 'site-menu removed': ['site-menu'],
     'site-footer removed': ['footer'], 'site-bar removed': ['phone bar'],
     'main target removed': ['main'], 'second h1': ['h1'], 'runtime i18n added': ['no i18n'],
-    'forbidden name': ['no Matthias'], 'German ß': ['Swiss German'],
+    'forbidden name': ['no private name'], 'German ß': ['Swiss German'],
     'action changed': ['exact book actions', 'exact check actions'], 'section order': ['section order'],
     'price table': [{ index: 'opening Website Refresh price table', websites: 'Website Refresh price table', ai: 'coaching price table' }[page]],
     'static CHF': ['static price'],
@@ -1588,7 +1590,7 @@ for (const page of pages) for (const lang of langs) {
   reject((_,nodes) => { delete nodes.find(n => n.tag === 'main').attrs.id; },'main target removed');
   reject(tree => { tree.children.push(parseHTML('<h1>extra</h1>')); },'second h1');
   reject(tree => { tree.children.push(parseHTML('<script src="/i18n.js"></script>')); },'runtime i18n added');
-  reject(tree => { tree.children.push({type:'text',value:'Matthias'}); },'forbidden name');
+  reject(tree => { tree.children.push({type:'text',value:privateName}); },'forbidden name');
   if (lang === 'de') reject(tree => { tree.children.push({type:'text',value:'ß'}); },'German ß');
   for (const [id,key] of contracts[page].sections) { reject((_,nodes) => { nodes.find(n=>n.attrs.id===id).attrs.id = 'removed'; },`${id} removed`); reject((_,nodes) => { const section=nodes.find(n=>n.attrs.id===id); delete elements(section).find(n => n.attrs['data-i18n'] === key).attrs['data-i18n']; },`${key} removed`); }
   for (const link of elements(parseHTML(html)).filter(n => n.tag === 'a' && /https:\/\/(?:link|audit)\.gamperklimmek\.com/.test(n.attrs.href ?? ''))) reject((_,nodes) => { nodes.find(n => n.attrs.href === link.attrs.href).attrs.href += '&wrong=1'; },'action changed');

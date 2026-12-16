@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Model the next commit, including new unignored files, rather than the working directory.
 import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -35,8 +36,70 @@ for (const file of deploy) {
   if (/\.(md|docx|jsx)$/i.test(file) || /(^|\/)package[^/]*\.json$/i.test(file) || file.startsWith('scripts/')) failures.add(`Forbidden deployed file: ${file}`);
   if (!existsSync(path.join(root, file))) failures.add(`Tracked deploy file is missing: ${file}`);
 }
+const deployedContents = new Map([...deploy]
+  .filter(file => /\.html$/i.test(file) || file === 'sitemap.xml')
+  .filter(file => existsSync(path.join(root, file)))
+  .map(file => [file, readFileSync(path.join(root, file), 'utf8')]));
 let references = 0, sitemapCount = 0, scanned = 0;
 const hosts = new Set(['www.gamperklimmek.com', 'gamperklimmek.com']);
+
+/**
+ * A Notes index is deliberately absent until at least one article is published.
+ * Keep stale output and unguarded links from making that unpublished content public.
+ */
+export function unpublishedNotesFailures(files, contents, publishedArticles) {
+  const publishedCount = Array.isArray(publishedArticles) ? publishedArticles.length : Number(publishedArticles);
+  if (publishedCount > 0) return [];
+  const content = file => contents instanceof Map ? contents.get(file) : contents?.[file];
+  const failures = [];
+  const isNotesPath = pathname => /^\/(?:de\/)?notes(?:\/|$)/.test(pathname);
+  const noteURL = (value, file) => {
+    value = decode(value).trim();
+    if (!value || /^[#?]/.test(value)) return false;
+    const pagePath = file.replace(/\/index\.html$/, '').replace(/^index\.html$/, '').replace(/\.html$/, '');
+    try {
+      const url = new URL(value, `https://www.gamperklimmek.com/${pagePath}`);
+      return hosts.has(url.hostname) && isNotesPath(decodeURIComponent(url.pathname));
+    } catch { return false; }
+  };
+  for (const file of files) {
+    if (file === 'notes.html' || file === 'de/notes.html' || file.startsWith('notes/') || file.startsWith('de/notes/')) {
+      failures.push(`${file}: no published Notes file`);
+    }
+    const source = content(file);
+    if (typeof source !== 'string') continue;
+    if (/\.html$/i.test(file)) {
+      const walk = node => {
+        if (node.tag === 'a' && node.attrs?.href && noteURL(node.attrs.href, file)) failures.push(`${file}: no published Notes link: ${node.attrs.href}`);
+        for (const child of node.children || []) walk(child);
+      };
+      walk(parseHTML(source));
+    }
+    if (file === 'sitemap.xml') for (const match of source.matchAll(/<loc>([^<]+)<\/loc>/gi)) {
+      if (noteURL(match[1], file)) failures.push(`${file}: no published Notes sitemap entry: ${match[1]}`);
+    }
+  }
+  return failures;
+}
+
+function checkUnpublishedNotesControls() {
+  const reject = (name, files, contents, expected) => {
+    const result = unpublishedNotesFailures(files, contents, 0);
+    assert.equal(result.length, 1, `${name}: one absence failure`);
+    assert.match(result[0], expected, `${name}: named absence failure`);
+    assert.deepEqual(unpublishedNotesFailures(files, contents, 1), [], `${name}: published Notes permit the same input`);
+  };
+  reject('unmarked Notes file', ['notes/old.html'], new Map([['notes/old.html', '<html></html>']]), /^notes\/old\.html:/);
+  reject('nested German Notes file', ['de/notes/a/b.html'], new Map([['de/notes/a/b.html', '<html></html>']]), /^de\/notes\/a\/b\.html:/);
+  reject('untagged Notes link', ['work.html'], new Map([['work.html', '<a href="/notes">Notes</a>']]), /^work\.html: no published Notes link/);
+  reject('absolute German Notes link', ['work.html'], new Map([['work.html', '<a href="https://www.gamperklimmek.com/de/notes/x">Notes</a>']]), /^work\.html: no published Notes link/);
+  reject('Notes sitemap entry', ['sitemap.xml'], new Map([['sitemap.xml', '<urlset><url><loc>https://www.gamperklimmek.com/notes</loc></url></urlset>']]), /^sitemap\.xml: no published Notes sitemap entry/);
+  reject('relative German Notes link', ['de/work.html'], new Map([['de/work.html', '<a href="notes">Notes</a>']]), /^de\/work\.html: no published Notes link/);
+  assert.deepEqual(unpublishedNotesFailures(['assets/img/site/note-later-900.webp'], new Map(), 0), [], 'Notes pictures remain deployable before publication');
+}
+checkUnpublishedNotesControls();
+for (const failure of unpublishedNotesFailures(deploy, deployedContents, noteRoutes.length ? 1 : 0)) failures.add(failure);
+
 function check(value, file, kind = 'reference') {
   value = decode(value).trim();
   if (!value || /^[#?]/.test(value) || /^(?:data|mailto|tel|javascript|blob):/i.test(value) || /[${}]/.test(value)) return;

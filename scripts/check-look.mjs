@@ -626,6 +626,7 @@ function checkNoSiteJSCSS(parsed) {
 function checkMotionCSS(css, consentSource = read('cookie-consent.js')) {
   const parsed = rules(css.replace(/\/\*[\s\S]*?\*\//g, ''));
   const frames = parsed.filter(rule => /^@keyframes sc-/.test(rule.selector));
+  const motionFrames = new Map(frames.map(frame => [frame.selector.split(/\s+/)[1], frame]));
   const declared = new Set(frames.map(rule => rule.selector.split(/\s+/)[1]));
   const used = new Set([...css.matchAll(/(?:--m\s*:\s*|animation\s*:\s*)(sc-[\w-]+)/g)].map(match => match[1]));
   assert.deepEqual([...declared].sort(), [...used].sort(), 'all scroll keyframes declared and used');
@@ -635,6 +636,12 @@ function checkMotionCSS(css, consentSource = read('cookie-consent.js')) {
       assert.ok(scrollKeyframeProperties.includes(property), 'scroll keyframes only approved properties');
     }
   }
+  const scPathMessage = 'sc-path: starts no further out than -3vw and stands still from 20%';
+  const scPathTransforms = keyframeDeclarations(motionFrames.get('sc-path')).filter(value => value.property === 'transform');
+  const scPathStart = scPathTransforms.find(value => value.at === 0)?.value;
+  const scPathDistance = /^translatex\(\s*(-?(?:\d+(?:\.\d+)?|\.\d+))vw\s*\)$/i.exec(scPathStart);
+  assert.ok(scPathDistance && Number(scPathDistance[1]) >= -3, scPathMessage);
+  assert.ok(keyframeValue(motionFrames, 'sc-path', 'transform', .2) === 'none' && scPathTransforms.filter(value => value.at >= .2).every(value => value.value === 'none'), scPathMessage);
   checkHidingRules([...parsed, ...rules(noticeCSS(consentSource))]);
   checkKeyframeEnds(parsed);
   checkSceneAnchors(parsed);
@@ -732,6 +739,9 @@ export async function checkLook() {
   for (const end of ['translateY(0)', 'translateX(.0%)', 'translate(0px, 0%)', 'translate3d(0%, 0px, 0)']) {
     accept(checkMotionCSS, css, value => value.replace('80%, 100% { transform: none; }', `80%, 100% { transform: ${end}; }`));
   }
+  const scPath = '@keyframes sc-path { 0% { transform: translateX(-3vw); } 20%, 100% { transform: none; } }';
+  reject(checkMotionCSS, css, value => value.replace(scPath, '@keyframes sc-path { 0% { transform: translateX(-5vw); } 20%, 100% { transform: none; } }'), /sc-path: starts no further out than -3vw and stands still from 20%/);
+  reject(checkMotionCSS, css, value => value.replace(scPath, '@keyframes sc-path { 0% { transform: translateX(-3vw); } 45%, 100% { transform: none; } }'), /sc-path: starts no further out than -3vw and stands still from 20%/);
   const noticeSource = read('cookie-consent.js');
   reject(source => checkMotionCSS(css, source), noticeSource, value => value.replace('@media(max-width:560px)', '@media(max-width:561px)'), /literal allowlist/);
   reject(source => checkMotionCSS(css, source), noticeSource, value => value.replace('css.textContent = [', "css.textContent = ['body.site main { display: none; }',"), /literal allowlist/);
