@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/** Dependency-free, deterministic static translations. EN is only patched at the marked alternate block. */
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+/** Dependency-free static translations, shared partials and deterministic asset versions. */
+import { readFile, writeFile, mkdir, unlink } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -12,15 +12,60 @@ const RAW = new Set(['script', 'style']);
 export const BLOCK_START = '<!-- static-language-alternates:start -->';
 export const BLOCK_END = '<!-- static-language-alternates:end -->';
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', ndash: '–', mdash: '—', hellip: '…', copy: '©', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', rarr: '→' };
+// Named accents and sentence separators must decode like their numeric forms.
+Object.assign(entities, {
+  Auml: 'Ä', auml: 'ä', Ouml: 'Ö', ouml: 'ö', Uuml: 'Ü', uuml: 'ü',
+  Eacute: 'É', eacute: 'é', Egrave: 'È', egrave: 'è',
+  period: '.', excl: '!', quest: '?', Tab: '\t', NewLine: '\n',
+  NonBreakingSpace: '\u00a0', ensp: '\u2002', emsp: '\u2003', emsp13: '\u2004', emsp14: '\u2005',
+  numsp: '\u2007', puncsp: '\u2008', thinsp: '\u2009', ThinSpace: '\u2009',
+  hairsp: '\u200a', VeryThinSpace: '\u200a', MediumSpace: '\u205f', ThickSpace: '\u205f\u200a'
+});
 export function decode(value) {
-  return value.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, entity) => {
-    if (entity[0] !== '#') return entities[entity.toLowerCase()] ?? whole;
+  return value.replace(/&(#x[\da-f]+|#\d+|[a-z][a-z\d]*);/gi, (whole, entity) => {
+    if (entity[0] !== '#') return entities[entity] ?? entities[entity.toLowerCase()] ?? whole;
     const n = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
     return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '\ufffd';
   });
 }
 export const escapeAttr = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const norm = value => decode(value).replace(/\s+/g, ' ').trim();
+
+/** Merge the websites-first copy without making i18n.js a second copy source. */
+export async function loadSiteCopy(translations, file = path.join(ROOT, 'scripts/site-copy.json')) {
+  const { copy } = JSON.parse(await readFile(file, 'utf8'));
+  if (!copy || typeof copy !== 'object') throw new Error('scripts/site-copy.json must contain a copy object');
+  for (const [key, values] of Object.entries(copy)) {
+    for (const lang of ['en', 'de', 'fr']) {
+      if (typeof values?.[lang] !== 'string') throw new Error(`site-copy: ${key}/${lang} must be a string`);
+    }
+    const collision = Object.entries(translations).find(([, dictionary]) => Object.hasOwn(dictionary ?? {}, key));
+    if (collision) throw new Error(`site-copy: ${key} already exists in i18n.js (${collision[0]})`);
+  }
+  for (const [key, values] of Object.entries(copy)) for (const lang of ['en', 'de', 'fr']) {
+    if (!translations[lang]) translations[lang] = {};
+    translations[lang][key] = values[lang];
+  }
+  return copy;
+}
+
+/** The English template is the source of truth for the static translations. */
+export function assertEnglishCopyDrift(html, page, copy) {
+  const tree = parseHTML(html);
+  const drift = [];
+  walk(tree, node => {
+    const textKey = node.attrs['data-i18n'];
+    if (textKey && Object.hasOwn(copy, textKey)) {
+      const actual = node.attrs['data-i18n-attr'] ? node.attrs[node.attrs['data-i18n-attr']] : node.children.map(serialize).join('');
+      if (norm(actual ?? '') !== norm(copy[textKey].en)) drift.push(`${page}: EN drift for ${textKey}`);
+    }
+    const placeholderKey = node.attrs['data-i18n-ph'];
+    if (placeholderKey && Object.hasOwn(copy, placeholderKey) && norm(node.attrs.placeholder ?? '') !== norm(copy[placeholderKey].en)) {
+      drift.push(`${page}: EN drift for ${placeholderKey}`);
+    }
+  });
+  if (drift.length) throw new Error(drift.join('\n'));
+}
 
 /** Small HTML tokenizer/tree builder: quoted >, comments, raw script/style and void tags. */
 export function parseHTML(html) {
@@ -102,11 +147,16 @@ function textContent(node) {
 export function pagePath(page, lang) {
   return lang === 'en' ? (page === 'index' ? '/' : `/${page}`) : `/${lang}${page === 'index' ? '' : `/${page}`}`;
 }
-export function alternates(page, origin) {
-  return [BLOCK_START, ...['en', 'de', 'fr', 'x-default'].map(lang => `  <link rel="alternate" hreflang="${lang}" href="${origin}${pagePath(page, lang === 'x-default' ? 'en' : lang)}">`), `  ${BLOCK_END}`].join('\n');
+function routePath(page, lang) {
+  if (typeof page === 'object') return lang === 'fr' ? '/fr' : page[lang] ?? page.en;
+  return pagePath(page, lang);
 }
-export function patchAlternates(html, page, origin) {
-  const block = alternates(page, origin);
+export function alternates(page, origin, noteRoutes = []) {
+  const languages = typeof page === 'object' ? ['en', 'de', 'x-default'] : ['en', 'de', 'fr', 'x-default'];
+  return [BLOCK_START, ...languages.map(lang => `  <link rel="alternate" hreflang="${lang}" href="${origin}${routePath(page, lang === 'x-default' ? 'en' : lang)}">`), `  ${BLOCK_END}`].join('\n');
+}
+export function patchAlternates(html, page, origin, noteRoutes = []) {
+  const block = alternates(page, origin, noteRoutes);
   if (html.includes(BLOCK_START)) {
     const start = html.indexOf(BLOCK_START), end = html.indexOf(BLOCK_END, start);
     if (end < 0) throw new Error('Unclosed static language alternates block');
@@ -116,20 +166,89 @@ export function patchAlternates(html, page, origin) {
   return html.replace('</head>', `  ${block}\n</head>`);
 }
 
+export function patchPartial(html, name, partial, page, noteRoutes = []) {
+  const start = `<!-- site-${name}:start -->`, end = `<!-- site-${name}:end -->`;
+  const first = html.indexOf(start);
+  if (first < 0) return html;
+  const last = html.indexOf(end, first + start.length);
+  if (last < 0) throw new Error(`${page}.html: unclosed site-${name} partial marker`);
+  const isNotes = typeof page === 'object';
+  const languagePath = lang => isNotes ? routePath(page, lang) : ['resources', '404'].includes(page) ? pagePath('index', lang) : pagePath(page, lang);
+  const replacements = {
+    label: isNotes ? (page.en === '/notes' ? 'notes' : 'notes-article') : page === 'index' ? 'home' : page,
+    en: languagePath('en'), de: languagePath('de'), fr: languagePath('fr')
+  };
+  let filled = partial.replace(/{{(label|en|de|fr)}}/g, (_, key) => replacements[key]);
+  if (!noteRoutes.length) filled = filled.replace(/\s*<a\b[^>]*\bdata-i18n="site\.nav\.notes"[^>]*>[\s\S]*?<\/a>/g, '');
+  const patched = html.slice(0, first + start.length) + `\n${filled}\n` + html.slice(last);
+  return name === 'header' ? setPartialAriaCurrent(patched, 'en', page, noteRoutes) : patched;
+}
+
+function setPartialAriaCurrent(html, lang, page, noteRoutes = []) {
+  const start = html.indexOf('<!-- site-header:start -->'), end = html.indexOf('<!-- site-header:end -->');
+  if (start < 0 || end < start) return html;
+  const currentPath = routePath(page, lang);
+  const header = html.slice(start, end).replace(/<a\b[^>]*>/gi, tag => {
+    const href = /\bhref\s*=\s*(["'])(.*?)\1/i.exec(tag)?.[2];
+    const hreflang = /\bhreflang\s*=\s*(["'])(.*?)\1/i.exec(tag)?.[2];
+    const isCurrent = hreflang ? hreflang === lang : (typeof page === 'object' ? page.en === '/notes' && href === currentPath : page !== 'index' && href === currentPath);
+    const clean = tag.replace(/\saria-current\s*=\s*(["'])[^"']*\1/ig, '');
+    return isCurrent ? clean.replace(/>$/, hreflang ? ' aria-current="true">' : ' aria-current="page">') : clean;
+  });
+  return html.slice(0, start) + header + html.slice(end);
+}
+
+export function setLocalizedPartialAriaCurrent(tree, lang, page, noteRoutes = []) {
+  function visit(node, insideHeader = false) {
+    if (node.type !== 'element' && node.type !== 'root') return;
+    const header = insideHeader || /\bsite-header\b/.test(node.attrs?.class ?? '');
+    if (node.tag === 'a' && header) {
+      const a = node.attrs;
+      if (a.hreflang) {
+        if (a.hreflang === lang) a['aria-current'] = 'true'; else delete a['aria-current'];
+      } else if ((typeof page === 'object' ? page.en === '/notes' : page !== 'index') && a.href === routePath(page, lang)) a['aria-current'] = 'page';
+    }
+    for (const child of node.children ?? []) visit(child, header);
+  }
+  visit(tree);
+}
+
 /** Fragment/query-only and non-HTTP protocols stay literal. Same-origin navigations follow the language. */
-export function rewriteURL(value, lang, pages, origin, navigation = false) {
+export function rewriteURL(value, lang, pages, origin, navigation = false, noteRoutes = []) {
   if (!value || /^[#?]/.test(value) || value.startsWith('//')) return value;
   const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(value);
   if (hasScheme && !/^https?:/i.test(value)) return value;
   const url = new URL(value, `${origin}/`);
   if (url.origin !== origin) return value;
   if (navigation) {
-    let pathname = url.pathname.replace(/\/$/, '') || '/';
-    pathname = pathname.replace(/^\/(?:en|de|fr)(?=\/|$)/, '') || '/';
+    const originalPathname = url.pathname.replace(/\/$/, '') || '/';
+    let pathname = originalPathname.replace(/^\/(?:en|de|fr)(?=\/|$)/, '') || '/';
     const page = pathname === '/' || pathname === '/index.html' || pathname === '/index' ? 'index' : pathname.slice(1).replace(/\.html$/, '');
     if (pages.includes(page)) return `${pagePath(page, lang)}${url.search}${url.hash}`;
+    const note = noteRoutes.find(route => [route.en, route.de].includes(originalPathname));
+    if (note) return `${lang === 'de' ? note.de : note.en}${url.search}${url.hash}`;
   }
   return hasScheme ? value : `${url.pathname}${url.search}${url.hash}`;
+}
+
+/** Localize only the two externally hosted conversion actions. */
+export function localizeAction(href, lang) {
+  if (!['de', 'fr'].includes(lang) || !/^https?:\/\//i.test(href)) return href;
+  let url;
+  try { url = new URL(href); } catch { return href; }
+  const booking = url.hostname === 'link.gamperklimmek.com' && /^\/widget\/bookings\/30min_(?:conversation|gespraech)\/?$/.test(url.pathname);
+  const check = url.hostname === 'audit.gamperklimmek.com' && (url.pathname === '/' || (lang === 'de' && url.pathname === '/de/'));
+  const selfCheck = url.hostname === 'check.gamperklimmek.com' && (url.pathname === '/' || (lang === 'de' && url.pathname === '/de'));
+  if (!booking && !check && !selfCheck) return href;
+  if (booking && lang === 'de') {
+    url.pathname = '/widget/bookings/30min_gespraech';
+    url.searchParams.set('lang', 'de');
+  }
+  if (check && lang === 'de') url.pathname = '/de/';
+  if (selfCheck && lang === 'de') url.pathname = '/de';
+  const content = url.searchParams.get('utm_content');
+  if (url.searchParams.has('utm_content') && !content.endsWith(`-${lang}`)) url.searchParams.set('utm_content', `${content}-${lang}`);
+  return url.toString();
 }
 
 /** Keep density/width descriptors and data URLs (which can contain commas) intact. */
@@ -195,6 +314,9 @@ export function translateTree(tree, lang, translations, meta, bindings, page, er
     if (RAW.has(node.tag)) return node;
     body ||= node.tag === 'body';
     const a = node.attrs ?? {};
+    // Notes bodies are already authored separately for each language.  They
+    // are deliberately kept outside the site-copy translation contract.
+    if (a['data-note-copy'] !== undefined) return node;
     // Supplemental bindings annotate only the generated copy; original EN bytes are untouched.
     if (body) {
       for (const [attr, table] of Object.entries(bindings.attributes ?? {})) {
@@ -286,43 +408,67 @@ function updateHead(tree, page, lang, meta) {
   head.children.push(...parseHTML('\n<noscript><style>.reveal { opacity: 1 !important; transform: none !important; }</style></noscript>\n').children);
 }
 
-async function updateURLs(tree, lang, meta) {
-  const scripts = [];
+export async function updateURLs(tree, lang, meta, noteRoutes = []) {
+  const assets = [];
   walk(tree, node => {
     const a = node.attrs;
-    if (node.tag === 'a' && ['nav_case_studies', 'nav.cases'].includes(a['data-i18n'])) {
-      a.href = `/${lang}#cases`;
-    }
+    if (node.tag === 'a' && a.href && !a.hreflang) a.href = localizeAction(a.href, lang);
     for (const attr of ['href', 'src', 'poster']) {
       if (a[attr]) {
         // Canonical and alternate links are already absolute and intentionally language-specific.
-        if (node.tag === 'link' && ['canonical', 'alternate'].includes(a.rel)) continue;
-        a[attr] = rewriteURL(a[attr], lang, Object.keys(meta.pages), meta.origin, attr === 'href' && ['a', 'area'].includes(node.tag));
+        if ((node.tag === 'link' && ['canonical', 'alternate'].includes(a.rel)) || (node.tag === 'a' && a.hreflang && attr === 'href')) continue;
+        a[attr] = rewriteURL(a[attr], lang, Object.keys(meta.pages), meta.origin, attr === 'href' && ['a', 'area'].includes(node.tag), noteRoutes);
       }
     }
-    const asset = value => rewriteURL(value, lang, Object.keys(meta.pages), meta.origin);
+    const asset = value => rewriteURL(value, lang, Object.keys(meta.pages), meta.origin, false, noteRoutes);
     if (a.srcset) a.srcset = rewriteSrcset(a.srcset, asset);
     if (a.style) a.style = rewriteCSS(a.style, asset);
     if (node.tag === 'style') node.children.forEach(child => { child.value = rewriteCSS(child.value, asset); });
-    if (node.tag === 'script' && a.src) scripts.push(node);
+    if ((node.tag === 'script' && a.src) || (node.tag === 'link' && /^\/(?:site|fonts)\.css(?:\?|$)/.test(a.href ?? ''))) assets.push(node);
   });
-  for (const script of scripts) {
-    const url = new URL(script.attrs.src, meta.origin);
+  for (const asset of assets) {
+    const attr = asset.tag === 'script' ? 'src' : 'href';
+    const url = new URL(asset.attrs[attr], meta.origin);
     if (url.origin !== meta.origin) continue;
     const file = path.resolve(ROOT, '.' + decodeURIComponent(url.pathname));
     if (!file.startsWith(ROOT)) throw new Error(`Script escapes site directory: ${url.pathname}`);
     const hash = createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 10);
     url.searchParams.set('v', hash);
-    script.attrs.src = url.pathname + url.search + url.hash;
+    asset.attrs[attr] = url.pathname + url.search + url.hash;
   }
 }
 
-function sitemapXML(original, meta) {
+/** Stamp local scripts and styles in EN without reserializing the source HTML. */
+export async function stampLocalAssetVersions(html, origin, fontsOnly = false) {
+  const tag = /<(script|link)\b[^>]*>/gi;
+  let result = '', cursor = 0, match;
+  while ((match = tag.exec(html))) {
+    const [source, kind] = match;
+    const isStylesheet = kind.toLowerCase() === 'link' && /\bhref\s*=\s*(["'])\/(?:site|fonts)\.css(?:\?[^"']*)?\1/i.test(source);
+    const attribute = kind.toLowerCase() === 'script' ? 'src' : isStylesheet ? 'href' : null;
+    if (!attribute || (fontsOnly && !(isStylesheet && /\/fonts\.css(?:\?|["'])/.test(source)))) continue;
+    const attr = new RegExp(`(\\b${attribute}\\s*=\\s*)(["'])([^"']*)\\2`, 'i').exec(source);
+    if (!attr) continue;
+    let url;
+    try { url = new URL(decode(attr[3]), origin); } catch { continue; }
+    if (url.origin !== origin) continue;
+    const file = path.resolve(ROOT, '.' + decodeURIComponent(url.pathname));
+    if (!file.startsWith(ROOT)) throw new Error(`Asset escapes site directory: ${url.pathname}`);
+    const hash = createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 10);
+    url.searchParams.set('v', hash);
+    const replacement = source.slice(0, attr.index) + attr[1] + attr[2] + url.pathname + url.search + url.hash + attr[2] + source.slice(attr.index + attr[0].length);
+    result += html.slice(cursor, match.index) + replacement;
+    cursor = match.index + source.length;
+  }
+  return result + html.slice(cursor);
+}
+
+export function sitemapXML(original, meta, noteRoutes = []) {
   const pages = Object.keys(meta.pages), entries = [];
   const originalEntries = [...original.matchAll(/<url>\s*([\s\S]*?)\s*<\/url>/g)].map(m => m[1]);
   for (const entry of originalEntries) {
     const loc = /<loc>([^<]+)<\/loc>/.exec(entry)?.[1];
-    if (!pages.some(page => ['en', 'de', 'fr'].some(lang => loc === meta.origin + pagePath(page, lang)))) entries.push(`  <url>\n    ${entry}\n  </url>`);
+    if (!pages.some(page => ['en', 'de', 'fr'].some(lang => loc === meta.origin + pagePath(page, lang))) && !new RegExp(`^${meta.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(?:de/)?notes(?:/|$)`).test(loc)) entries.push(`  <url>\n    ${entry}\n  </url>`);
   }
   for (const page of pages) {
     const enURL = meta.origin + pagePath(page, 'en');
@@ -331,20 +477,37 @@ function sitemapXML(original, meta) {
     const links = ['en', 'de', 'fr', 'x-default'].map(lang => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${meta.origin}${pagePath(page, lang === 'x-default' ? 'en' : lang)}" />`).join('\n');
     for (const lang of ['en', 'de', 'fr']) entries.push(`  <url>\n    <loc>${meta.origin}${pagePath(page, lang)}</loc>\n${extras.map(value => `    ${value}\n`).join('')}${links}\n  </url>`);
   }
+  for (const route of noteRoutes) {
+    const old = originalEntries.find(entry => /<loc>([^<]+)<\/loc>/.exec(entry)?.[1] === meta.origin + route.en) ?? '';
+    const extras = ['lastmod', 'changefreq', 'priority'].map(tag => old.match(new RegExp(`<${tag}>[^<]*</${tag}>`))?.[0]).filter(Boolean);
+    const links = ['en', 'de', 'x-default'].map(lang => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${meta.origin}${routePath(route, lang === 'x-default' ? 'en' : lang)}" />`).join('\n');
+    for (const lang of ['en', 'de']) entries.push(`  <url>\n    <loc>${meta.origin}${route[lang]}</loc>\n${extras.map(value => `    ${value}\n`).join('')}${links}\n  </url>`);
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>\n`;
 }
 
 export async function build() {
   const meta = JSON.parse(await readFile(path.join(ROOT, 'scripts/lang-meta.json'), 'utf8'));
   const bindings = JSON.parse(await readFile(path.join(ROOT, 'scripts/lang-bindings.json'), 'utf8'));
+  const header = await readFile(path.join(ROOT, 'scripts/partials/header.html'), 'utf8');
+  const footer = await readFile(path.join(ROOT, 'scripts/partials/footer.html'), 'utf8');
   const source = await readFile(path.join(ROOT, 'i18n.js'), 'utf8');
   const engine = source.indexOf('/* ── ENGINE');
   if (engine < 0) throw new Error('i18n.js translation/engine boundary missing');
   const translations = vm.runInNewContext(source.slice(0, engine) + '\ntranslations;', {}, { timeout: 1000 });
+  const siteCopy = await loadSiteCopy(translations);
+  const { loadNotes, publishedNoteRoutes, buildNotes } = await import('./build-notes.mjs');
+  const notes = await loadNotes();
+  const noteRoutes = publishedNoteRoutes(notes);
   const errors = new Set(), outputs = new Map();
   for (const [page, copy] of Object.entries(meta.pages)) {
     const original = await readFile(path.join(ROOT, `${page}.html`), 'utf8');
-    outputs.set(`${page}.html`, patchAlternates(original, page, meta.origin));
+    assertEnglishCopyDrift(original, page, siteCopy);
+    let english = patchPartial(patchPartial(original, 'header', header, page, noteRoutes), 'footer', footer, page, noteRoutes);
+    assertEnglishCopyDrift(english, page, siteCopy);
+    english = patchAlternates(english, page, meta.origin);
+    english = await stampLocalAssetVersions(english, meta.origin);
+    outputs.set(`${page}.html`, english);
     for (const lang of ['de', 'fr']) {
       for (const [field, min, max] of [['title', 50, 60], ['description', 120, 155]]) {
         const length = [...(copy[lang]?.[field] ?? '')].length;
@@ -353,18 +516,37 @@ export async function build() {
       const tree = parseHTML(outputs.get(`${page}.html`));
       translateTree(tree, lang, translations, meta, bindings, page, errors);
       updateHead(tree, page, lang, meta);
-      await updateURLs(tree, lang, meta);
+      await updateURLs(tree, lang, meta, noteRoutes);
+      setLocalizedPartialAriaCurrent(tree, lang, page, noteRoutes);
       outputs.set(`${lang}/${page}.html`, serialize(tree));
     }
   }
-  outputs.set('sitemap.xml', sitemapXML(await readFile(path.join(ROOT, 'sitemap.xml'), 'utf8'), meta));
+  for (const page of ['resources', '404']) {
+    const file = path.join(ROOT, `${page}.html`);
+    try {
+      const sourcePage = await readFile(file, 'utf8');
+      assertEnglishCopyDrift(sourcePage, page, siteCopy);
+      const patched = patchPartial(patchPartial(sourcePage, 'header', header, page, noteRoutes), 'footer', footer, page, noteRoutes);
+      assertEnglishCopyDrift(patched, page, siteCopy);
+      outputs.set(`${page}.html`, await stampLocalAssetVersions(patched, meta.origin));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+  // The quiz is not a language template: only invalidate its immutable font stylesheet.
+  const quiz = await readFile(path.join(ROOT, 'event-quiz.html'), 'utf8');
+  outputs.set('event-quiz.html', await stampLocalAssetVersions(quiz, meta.origin, true));
+  const noteResult = await buildNotes({ root: ROOT, notes, routes: noteRoutes, meta, bindings, translations, header, footer, write: false });
+  for (const [name, content] of noteResult.outputs) outputs.set(name, content);
+  outputs.set('sitemap.xml', sitemapXML(await readFile(path.join(ROOT, 'sitemap.xml'), 'utf8'), meta, noteRoutes));
   if (errors.size) throw new Error(`Language build failed (${errors.size} issues):\n${[...errors].map(error => ` - ${error}`).join('\n')}`);
   for (const [name, content] of outputs) {
     const target = path.join(ROOT, name);
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, content);
   }
-  console.log(`build:lang OK — ${Object.keys(meta.pages).length * 2} static DE/FR pages; 7 EN alternate blocks; sitemap updated.`);
+  for (const target of noteResult.remove) await unlink(target);
+  console.log(`build:lang OK — ${Object.keys(meta.pages).length} source pages and ${Object.keys(meta.pages).length * 2} static DE/FR pages; sitemap updated.`);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   build().catch(error => { console.error(error.message); process.exitCode = 1; });

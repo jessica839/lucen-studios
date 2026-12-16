@@ -71,7 +71,7 @@
     "Annual cost": "static.calculator.table.annual_cost",
     "+ Add workflow": "static.calculator.add_workflow",
     "Your top priorities": "static.calculator.priorities",
-    "YOUR TOTAL ANNUAL COST OF MANUAL WORK": "static.calculator.total_label",
+    "Your total annual cost of manual work": "static.calculator.total_label",
     "Bring these numbers to the call — we'll look at what to eliminate first.": "static.calculator.audit.note",
     "Book a call": "nav.book_call",
     "Back to home": "nav.back_home",

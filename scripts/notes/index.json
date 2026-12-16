@@ -1,0 +1,61 @@
+{
+ "signup": false,
+ "forms": {
+  "en": "UwfKQixnxsZ1hc5os6FX",
+  "de": "SMXuO75WRd6cCwOWYIMp"
+ },
+ "ui": {
+  "en": {
+   "struck": "News and updates from our team.",
+   "h1": "GKC Notes",
+   "lead": "Short, practical articles by Jess on clearer websites, useful AI and running a small business.",
+   "linkedin": "Follow Jess on LinkedIn",
+   "read": "Read the article",
+   "all": "All GKC Notes",
+   "by": "By",
+   "signup.h2": "GKC Notes by email",
+   "signup.text": "Now and then, whenever there is something worth reading. You confirm your address once and can unsubscribe at any time.",
+   "metaTitle": "GKC Notes: clearer websites, useful AI, small business",
+   "description": "Short, practical articles by Jess Gamper Klimmek on clearer websites, useful AI and the everyday work of running a small business in Switzerland.",
+   "minutes": "min read",
+   "struckLabel": "What other websites say:"
+  },
+  "de": {
+   "struck": "Neuigkeiten aus unserem Hause.",
+   "h1": "GKC Notes",
+   "lead": "Kurze, praktische Artikel von Jess über klarere Websites, nützliche KI und den Alltag im eigenen Unternehmen.",
+   "linkedin": "Jess auf LinkedIn folgen",
+   "read": "Artikel lesen",
+   "all": "Alle GKC Notes",
+   "by": "Von",
+   "signup.h2": "GKC Notes per E-Mail",
+   "signup.text": "Ab und zu, wenn es etwas Lesenswertes gibt. Sie bestätigen Ihre Adresse einmal und können sich jederzeit abmelden.",
+   "metaTitle": "GKC Notes: klare Websites, nützliche KI, eigener Betrieb",
+   "description": "Kurze, praktische Artikel von Jess Gamper Klimmek über klarere Websites, nützliche KI und den Alltag im eigenen Unternehmen in der Schweiz.",
+   "minutes": "Min. Lesezeit",
+   "struckLabel": "Auf anderen Websites steht:"
+  }
+ },
+ "articles": [
+  {
+   "id": "five-minute-check",
+   "date": null,
+   "author": "Jessica Gamper",
+   "image": "note-five-minute-check",
+   "en": {
+    "slug": "five-minute-website-check-before-january",
+    "title": "The 5-Minute Website Check I’d Do Before January (With a Cup of Tea)",
+    "metaTitle": "The 5-Minute Website Check Before January | GKC",
+    "description": "Three simple questions to check whether your business website is current, clear and easy to act on. No technical skills needed.",
+    "imageAlt": "A red mug with a white Swiss cross, a pen and an open notebook on a desk"
+   },
+   "de": {
+    "slug": "5-minuten-website-check-vor-dem-neuen-jahr",
+    "title": "Der 5-Minuten-Website-Check vor dem neuen Jahr (bei einer Tasse Tee)",
+    "metaTitle": "Der 5-Minuten-Website-Check vor dem neuen Jahr | GKC",
+    "description": "Drei einfache Fragen, mit denen Sie prüfen, ob Ihre Website aktuell, klar und leicht zu nutzen ist. Ohne technisches Wissen.",
+    "imageAlt": "Eine rote Tasse mit weissem Schweizerkreuz, ein Stift und ein offenes Notizbuch auf einem Schreibtisch"
+   }
+  }
+ ]
+}

@@ -23,14 +23,18 @@ Two-system project for **Gamper Klimmek Consulting**, an AI & automation consult
 
 ### Service & Pricing
 
-What the pages state (verified 2026-11-17; introduced 2026-06-13 in `80ede1e`/`7da2f96`). Keep them consistent everywhere:
+What the pages state (website offers added 2026-12-10). Keep them consistent everywhere:
 
 | Service | CHF | EUR | USD |
 |---|---|---|---|
 | Free consultation (30 min) | free | free | free |
+| Landing page | from 2’900 | from 2’900 | from 3’400 |
+| Website Refresh, fixed price | 4’900 | 4’900 | 5’700 |
+| Larger site or shop | quote | quote | quote |
+| Website Care | 195/month | 195/month | 230/month |
 | Business Systems Review (BSR), credited toward a Sprint | 950 | 950 | 990 |
 | Implementation Sprint | from 2’900 | from 2’900 | from 3’000 |
-| Care Plan | from 390/month | | |
+| Care Plan | from 390/month | from 390/month | from 390/month |
 | KI-Transparenz-Kit | 99 | | |
 
 The `data-price-*` attributes carry the amounts; `currency.js` formats them (CHF with the Swiss `’` separator). The CHF price is always the reference.
@@ -62,7 +66,7 @@ Supabase's default is `verify_jwt: true`. If you deploy without explicitly setti
 
 ## Development
 
-**Marketing site:** no build step for the EN pages. `de/` and `fr/` are generated: edit the root page / `i18n.js` / `scripts/lang-*.json`, then `bun run build:lang` and `bun run test`. `bun run dev` serves the site with clean URLs, the `vercel.json` redirects and the `api/` handlers (set `GHL_API_BASE` to a stub to test forms without touching the CRM). Vercel (project `lucen-studios` in Jess's team `jessica-8829s-projects`) deploys `main`; ship via branch → PR → merge on GitHub when the Vercel check is green.
+**Marketing site:** no build step for the EN pages. `de/` and `fr/` are generated: edit the root page / `scripts/site-copy.json` (core pages) / `i18n.js` (older pages) / `scripts/lang-*.json`, then `bun run build:lang` and `bun run test`. `bun run dev` serves the site with clean URLs, the `vercel.json` redirects and the `api/` handlers (set `GHL_API_BASE` to a stub to test forms without touching the CRM). Vercel (project `lucen-studios` in Jess's team `jessica-8829s-projects`) deploys `main`; ship via branch → PR → merge on GitHub when the Vercel check is green.
 
 **Agent UI:** `cd "agent team/lucen-agent-ui" && npm run dev` → `localhost:5173`.
 

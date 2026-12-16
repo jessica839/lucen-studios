@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>AI Automation Case Studies for SMBs | Gamper Klimmek</title>
-<meta name="description" content="Get three practical AI case studies from real operations: lead qualification, lead scraping, and multilingual chatbot automation.">
+<meta name="description" content="Get three practical AI case studies from our own projects: lead qualification, lead scraping, and multilingual chatbot automation.">
 <link rel="canonical" href="https://www.gamperklimmek.com/resources">
 <meta name="robots" content="index, follow">
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="AI Automation Case Studies for SMBs | Gamper Klimmek">
-<meta property="og:description" content="Three practical AI case studies from real operations. Pick one, two, or all three and get them by email.">
+<meta property="og:description" content="Three practical AI case studies from our own projects. Pick one, two, or all three and get them by email.">
 <meta property="og:url" content="https://www.gamperklimmek.com/resources">
 <meta property="og:image" content="https://www.gamperklimmek.com/og-image.png">
 <meta property="og:site_name" content="Gamper Klimmek Consulting">
@@ -25,7 +25,7 @@
       "name": "Gamper Klimmek Consulting",
       "url": "https://www.gamperklimmek.com/",
       "image": "https://www.gamperklimmek.com/og-image.png",
-      "description": "AI and automation consulting for owner-operated businesses, SMBs, and operators.",
+      "description": "Website redesign, new websites and landing pages for owner-run businesses, plus AI coaching and implementation.",
       "email": "hello@gamperklimmek.com"
     },
     {
@@ -33,7 +33,7 @@
       "@id": "https://www.gamperklimmek.com/resources#webpage",
       "url": "https://www.gamperklimmek.com/resources",
       "name": "AI Automation Case Studies for SMBs | Gamper Klimmek",
-      "description": "Get three practical AI case studies from real operations: lead qualification, lead scraping, and multilingual chatbot automation.",
+      "description": "Get three practical AI case studies from our own projects: lead qualification, lead scraping, and multilingual chatbot automation.",
       "isPartOf": { "@id": "https://www.gamperklimmek.com/#organization" },
       "inLanguage": "en"
     },
@@ -47,7 +47,7 @@
     {
       "@type": "ItemList",
       "name": "AI Automation Case Studies",
-      "description": "Three practical AI case studies from real operations at Gamper Klimmek Consulting.",
+      "description": "Three practical AI case studies by Gamper Klimmek Consulting.",
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -64,8 +64,8 @@
         {
           "@type": "ListItem",
           "position": 3,
-          "name": "A Full-Time Customer Assistant. Built in 3 Hours.",
-          "description": "How we built a multilingual chatbot that answers recurring customer questions around the clock."
+          "name": "A Customer Assistant Demo. Built in 3 Hours.",
+          "description": "How we built a working demo of a multilingual chatbot for a dive shop. It answers recurring customer questions."
         }
       ]
     }
@@ -73,446 +73,42 @@
 }
 </script>
 
-<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/fonts.css?v=a6de7bdca0">
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 
 <style>
-  :root {
-    --ink: #0a0a0f;
-    --paper: #f4f1ec;
-    --gold: #c9a84c;
-    --white: #ffffff;
-    --teal: #1a6b7a;
-  }
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  img, video, iframe { max-width: 100%; height: auto; }
-  html { scroll-behavior: smooth; width: 100%; }
-  body { font-family: "DM Sans", sans-serif; background: var(--paper); color: var(--ink); width: 100%; }
-
-  nav {
-    position: fixed;
-    top: 0; left: 0; right: 0; z-index: 100;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 1.2rem 2.2rem;
-    background: rgba(10, 10, 15, 0.96);
-    backdrop-filter: blur(6px);
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-  }
-  .nav-logo {
-    font-family: "Syne", sans-serif;
-    font-weight: 800;
-    font-size: 1.05rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--white);
-    text-decoration: none;
-  }
-  .nav-logo span { color: var(--gold); }
-  .nav-links { list-style: none; display: flex; gap: 1.3rem; align-items: center; }
-  .nav-links a {
-    font-family: "Syne", sans-serif;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.65);
-    text-decoration: none;
-    transition: color 0.25s;
-  }
-  .nav-links a:hover { color: var(--gold); }
-  .nav-links a.active { color: var(--gold); }
-  .gk-lang-switcher { display: inline-flex; gap: 0.25rem; margin-left: 1rem; }
-  .gk-lang-btn {
-    font-family: "Syne", sans-serif;
-    font-size: 0.62rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: transparent;
-    color: rgba(255,255,255,0.6);
-    padding: 0.28rem 0.4rem;
-    cursor: pointer;
-  }
-  .gk-lang-btn.active { color: var(--gold); border-color: var(--gold); }
-  .nav-hamburger {
-    display: none;
-    background: none;
-    border: none;
-    cursor: pointer;
-    width: 32px;
-    height: 24px;
-    position: relative;
-    z-index: 110;
-  }
-  .nav-hamburger span {
-    display: block;
-    width: 100%;
-    height: 2px;
-    background: var(--white);
-    position: absolute;
-    left: 0;
-    transition: all 0.3s;
-  }
-  .nav-hamburger span:nth-child(1) { top: 0; }
-  .nav-hamburger span:nth-child(2) { top: 50%; transform: translateY(-50%); }
-  .nav-hamburger span:nth-child(3) { bottom: 0; }
-  .nav-hamburger.active span:nth-child(1) { top: 50%; transform: translateY(-50%) rotate(45deg); }
-  .nav-hamburger.active span:nth-child(2) { opacity: 0; }
-  .nav-hamburger.active span:nth-child(3) { bottom: 50%; transform: translateY(50%) rotate(-45deg); }
-  .mobile-menu {
-    display: none;
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    z-index: 99;
-    background: rgba(10,10,15,0.98);
-    backdrop-filter: blur(10px);
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1.6rem;
-  }
-  .mobile-menu.open { display: flex; }
-  .mobile-menu a {
-    font-family: "Syne", sans-serif;
-    font-size: 1rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.75);
-    text-decoration: none;
-  }
-  .mobile-menu a.active { color: var(--gold); }
-  .mobile-menu .mobile-cta {
-    margin-top: 0.6rem;
-    background: var(--gold);
-    color: var(--ink);
-    padding: 0.9rem 1.8rem;
-    font-size: 0.82rem;
-  }
-
-  .hero {
-    padding: 9.5rem 2rem 4.5rem;
-    background: linear-gradient(180deg, #0a0a0f 0%, #11111a 100%);
-    color: var(--white);
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-  }
-  .hero-inner { max-width: 920px; margin: 0 auto; text-align: center; }
-  .hero-eyebrow {
-    font-family: "Syne", sans-serif;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 1.1rem;
-  }
-  .hero h1 {
-    font-family: "Playfair Display", serif;
-    font-size: clamp(2rem, 4.5vw, 3.4rem);
-    line-height: 1.08;
-    margin-bottom: 1rem;
-  }
-  .hero p {
-    max-width: 760px;
-    margin: 0 auto;
-    color: rgba(255,255,255,0.67);
-    line-height: 1.7;
-    font-size: 1rem;
-  }
-  .hero-stats {
-    margin-top: 2rem;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.9rem;
-  }
-  .hero-stat {
-    border: 1px solid rgba(255,255,255,0.11);
-    border-radius: 10px;
-    padding: 0.95rem 0.8rem;
-    background: rgba(255,255,255,0.02);
-  }
-  .hero-stat strong {
-    display: block;
-    font-family: "Playfair Display", serif;
-    font-size: 1.35rem;
-    color: var(--white);
-  }
-  .hero-stat span {
-    display: block;
-    margin-top: 0.2rem;
-    font-size: 0.73rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: rgba(255,255,255,0.6);
-  }
-
-  .cards-section {
-    max-width: 980px;
-    margin: 0 auto;
-    padding: 3.2rem 2rem 1.8rem;
-  }
-  .cards-section h2 {
-    text-align: center;
-    font-family: "Playfair Display", serif;
-    font-size: clamp(1.5rem, 3vw, 2.1rem);
-    margin-bottom: 0.45rem;
-  }
-  .cards-section > p {
-    text-align: center;
-    color: rgba(10,10,15,0.62);
-    margin-bottom: 2rem;
-  }
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
-  }
-  .card {
-    position: relative;
-    border: 1.5px solid rgba(10,10,15,0.12);
-    border-radius: 14px;
-    background: var(--white);
-    padding: 1.2rem;
-    cursor: pointer;
-    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
-    min-height: 245px;
-  }
-  .card:hover {
-    border-color: rgba(13,61,71,0.45);
-    box-shadow: 0 8px 24px rgba(10,10,15,0.08);
-    transform: translateY(-1px);
-  }
-  .card.selected {
-    border-color: var(--teal);
-    background: rgba(26,107,122,0.06);
-    box-shadow: 0 10px 28px rgba(26,107,122,0.14);
-  }
-  .card-check {
-    position: absolute;
-    top: 1rem; right: 1rem;
-    width: 20px; height: 20px;
-    border-radius: 50%;
-    border: 1.6px solid rgba(10,10,15,0.2);
-    background: var(--white);
-  }
-  .card.selected .card-check {
-    border-color: var(--teal);
-    background: var(--teal);
-  }
-  .card.selected .card-check::after {
-    content: "";
-    position: absolute;
-    left: 6px; top: 3px;
-    width: 5px; height: 10px;
-    border: 2px solid var(--white);
-    border-top: none; border-left: none;
-    transform: rotate(45deg);
-  }
-  .card-icon { font-size: 1.45rem; margin-bottom: 0.65rem; }
-  .card-tag {
-    font-family: "Syne", sans-serif;
-    font-size: 0.65rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #0f5967;
-    margin-bottom: 0.55rem;
-  }
-  .card h3 {
-    font-family: "Playfair Display", serif;
-    font-size: 1.1rem;
-    line-height: 1.25;
-    margin-bottom: 0.55rem;
-  }
-  .card p {
-    font-size: 0.88rem;
-    line-height: 1.55;
-    color: rgba(10,10,15,0.66);
-  }
-  .card-stat {
-    margin-top: 0.9rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid rgba(10,10,15,0.08);
-    font-size: 0.76rem;
-    color: #0f5967;
-    font-weight: 500;
-  }
-
-  .form-section {
-    max-width: 660px;
-    margin: 0 auto;
-    padding: 1rem 2rem 4rem;
-  }
-  .form-box {
-    background: var(--white);
-    border: 1.5px solid rgba(10,10,15,0.12);
-    border-radius: 16px;
-    padding: 2rem;
-    box-shadow: 0 6px 24px rgba(10,10,15,0.06);
-  }
-  .form-box h3 {
-    font-family: "Playfair Display", serif;
-    font-size: 1.5rem;
-    margin-bottom: 0.35rem;
-  }
-  .form-box > p {
-    color: rgba(10,10,15,0.62);
-    line-height: 1.6;
-    font-size: 0.94rem;
-    margin-bottom: 1.3rem;
-  }
-  .selection-summary {
-    background: rgba(26,107,122,0.07);
-    border: 1px solid rgba(26,107,122,0.22);
-    border-radius: 10px;
-    min-height: 46px;
-    padding: 0.7rem 0.9rem;
-    display: flex;
-    align-items: center;
-    color: rgba(10,10,15,0.68);
-    font-size: 0.86rem;
-    margin-bottom: 1.2rem;
-  }
-  .field { margin-bottom: 0.9rem; }
-  .field label {
-    display: block;
-    margin-bottom: 0.35rem;
-    font-family: "Syne", sans-serif;
-    font-size: 0.67rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: rgba(10,10,15,0.85);
-  }
-  .field input {
-    width: 100%;
-    border: 1.5px solid rgba(10,10,15,0.16);
-    border-radius: 8px;
-    font-family: "DM Sans", sans-serif;
-    font-size: 0.95rem;
-    padding: 0.72rem 0.9rem;
-    color: var(--ink);
-    background: #fff;
-    outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
-  }
-  .field input:focus {
-    border-color: #0f5967;
-    box-shadow: 0 0 0 3px rgba(26,107,122,0.14);
-  }
-  .submit-btn {
-    width: 100%;
-    border: none;
-    border-radius: 8px;
-    padding: 0.92rem;
-    background: var(--ink);
-    color: var(--white);
-    font-family: "Syne", sans-serif;
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: transform 0.2s, background 0.2s;
-  }
-  .submit-btn:hover:not(:disabled) {
-    background: #1f1f2a;
-    transform: translateY(-1px);
-  }
-  .submit-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  .form-note {
-    margin-top: 0.9rem;
-    color: rgba(10,10,15,0.56);
-    line-height: 1.55;
-    font-size: 0.77rem;
-  }
-  .form-note a { color: #0f5967; }
-  .form-error {
-    margin-top: 0.85rem;
-    color: #a33333;
-    font-size: 0.8rem;
-    line-height: 1.5;
-    display: none;
-  }
-
-  .success-box {
-    display: none;
-    text-align: center;
-    padding: 2rem 0.6rem 0.8rem;
-  }
-  .checkmark {
-    width: 56px; height: 56px;
-    margin: 0 auto 1.2rem;
-    background: #0f5967;
-    border-radius: 50%;
-    position: relative;
-  }
-  .checkmark::after {
-    content: "";
-    position: absolute;
-    left: 22px; top: 14px;
-    width: 10px; height: 19px;
-    border: 3px solid var(--white);
-    border-top: none; border-left: none;
-    transform: rotate(45deg);
-  }
-  .success-box h3 {
-    font-family: "Playfair Display", serif;
-    font-size: 1.6rem;
-    margin-bottom: 0.5rem;
-  }
-  .success-box p {
-    color: rgba(10,10,15,0.66);
-    line-height: 1.65;
-    margin-bottom: 1.1rem;
-  }
-  .success-cta {
-    display: inline-block;
-    background: var(--ink);
-    color: var(--white);
-    text-decoration: none;
-    padding: 0.8rem 1.2rem;
-    border-radius: 8px;
-    font-family: "Syne", sans-serif;
-    font-size: 0.74rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .success-cta:hover { background: #1f1f2a; }
-
-  footer {
-    background: var(--ink);
-    border-top: 1px solid rgba(255,255,255,0.06);
-    padding: 2rem;
-    text-align: center;
-    color: rgba(255,255,255,0.4);
-    font-size: 0.8rem;
-    line-height: 1.6;
-  }
-  footer a { color: rgba(255,255,255,0.5); }
-
-  .nav-ai-check { display: none; white-space: nowrap; }
-  @media (min-width: 1500px) {
-    .nav-ai-check { display: list-item; }
-  }
-
-  @media (max-width: 950px) {
-    .nav-links { display: none; }
-    .nav-hamburger { display: block; margin-left: auto; }
-    .hero-stats { grid-template-columns: 1fr; }
-    .cards { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 768px) {
-    nav { padding: 1rem 1.2rem; }
-    .hero { padding: 7.5rem 1.2rem 3.2rem; }
-    .cards-section { padding: 2.2rem 1.2rem 1.3rem; }
-    .form-section { padding: 1rem 1.2rem 3.2rem; }
-    .form-box { padding: 1.35rem; }
-  }
+.resources-content .hero { background: var(--deep); color: #fff; padding: clamp(20px, 3vh, 44px) var(--edge) clamp(56px, 6vw, 104px); }
+.resources-content .hero-inner, .resources-content .cards-section, .resources-content .form-section { max-width: calc(1760px - 2 * var(--edge)); margin-inline: auto; }
+body.site .resources-content .hero p { font-size: clamp(20px, 1.6vw, 26px); line-height: 1.42; max-width: 25em; margin-top: 32px; }
+.resources-content .cards-section { padding: var(--air) var(--edge) 0; box-sizing: content-box; }
+.resources-content .cards { margin-top: 40px; display: grid; gap: 8px; }
+.resources-content .card { position: relative; display: grid; grid-template-columns: 34px minmax(0, 5fr) minmax(0, 7fr); gap: 6px 24px; align-items: start; padding: 22px 0; cursor: pointer; }
+.resources-content .card h3 { font-size: clamp(23px, 2.4vw, 40px); line-height: 1.08; letter-spacing: -.025em; }
+.resources-content .card:hover h3 { color: var(--teal); }
+body.site .resources-content .card p { margin: 0; }
+.resources-content .card-check { width: 30px; height: 30px; border: 2px solid var(--ink); background: #fff; margin-top: .1em; }
+.resources-content .card.selected .card-check, .resources-content .card[aria-checked="true"] .card-check { background: var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5'%3E%3Cpath d='m5 12.5 5 5L19.500 7'/%3E%3C/svg%3E") center / 24px no-repeat; border-color: var(--teal); }
+.resources-content .card-stat { grid-column: 3; font: 700 17px/1.4 var(--sans); }
+.resources-content .form-section { padding: clamp(56px, 6vw, 104px) var(--edge) var(--air); box-sizing: content-box; }
+.resources-content .form-box { max-width: 760px; }
+body.site .resources-content .form-box h3 { font-size: clamp(30px, 3.4vw, 56px); line-height: 1; letter-spacing: -.03em; }
+.resources-content .selection-summary { margin: 24px 0; font: 700 17px/1.4 var(--sans); }
+.resources-content .field { margin-bottom: 22px; }
+.resources-content .field label { font: 700 17px/1.4 var(--sans); }
+.resources-content .field input:not([aria-hidden]) { display: block; width: 100%; min-height: 58px; margin-top: 8px; padding: 12px 16px; border: 2px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 400 20px/1.4 var(--serif); }
+.resources-content .field input::placeholder { color: var(--muted); opacity: 1; }
+.resources-content #resourcesError { color: #a1271f; }
+.resources-content .submit-btn, .resources-content .success-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 62px; margin-top: 12px; padding: 14px 28px; border: 0; background: var(--ink); color: #fff; font: 700 18px/1.25 var(--sans); text-decoration: none; cursor: pointer; transition: background-color .15s; }
+.resources-content :is(.submit-btn, .success-cta):hover { background: var(--teal); }
+.resources-content .submit-btn:disabled { background: #d9d4cb; color: #55555f; cursor: not-allowed; }
+.resources-content .form-note { font-size: 17px; color: var(--muted); }
+.resources-content .success-box { display: none; }
+.resources-content .success-box.visible, .resources-content .success-box.show, .resources-content .success-box.active { display: block; }
+@media (max-width: 719px) { .resources-content .card { grid-template-columns: 34px minmax(0, 1fr); } .resources-content .card > :not(.card-check) { grid-column: 2; } }
 </style>
+<link rel="stylesheet" href="/site.css?v=8525c58023">
 
 <!-- Google Consent Mode v2 - analytics denied by default until user accepts -->
 <script>
@@ -526,53 +122,38 @@
 </script>
   <!-- GA script is loaded post-consent by cookie-consent.js -->
 </head>
-<body data-i18n-page="resources">
-
-<nav>
-  <a href="index.html" class="nav-logo">Gamper Klimmek<span>.</span></a>
-  <ul class="nav-links">
-    <li><a href="index.html" data-i18n="nav_home">Home</a></li>
-    <li><a href="index.html#systems" data-i18n="nav_services">Services</a></li>
-    <li><a href="story.html" data-i18n="nav_about">About</a></li>
-    <li><a href="resources.html" class="active" data-i18n="nav_case_studies">Case Studies</a></li>
-    <li><a href="index.html#contact" data-i18n="nav.contact">Contact</a></li>
-    <li class="nav-ai-check"><a href="https://audit.gamperklimmek.com/?utm_source=gamperklimmek.com&amp;utm_medium=nav&amp;utm_campaign=site" data-i18n="nav.ai_check" onclick="if(typeof GK_event==='function')GK_event('ai_check_clicked',{location:'nav'})">Free AI check</a></li>
-  </ul>
-  <div hidden style="display:none" class="gk-lang-switcher" aria-label="Language switcher">
-    <button class="gk-lang-btn" data-lang="en" type="button">EN</button>
-    <button class="gk-lang-btn" data-lang="de" type="button">DE</button>
-    <button class="gk-lang-btn" data-lang="fr" type="button">FR</button>
+<body class="site" data-i18n-page="resources">
+<!-- site-header:start -->
+<header class="site-header">
+  <a data-i18n="site.skip" class="site-skip" href="#main">Skip to content</a>
+  <div class="site-wrap site-header-row">
+    <a class="site-logo" href="/"><img src="/assets/img/site/logo-white.png" width="640" height="61" alt="Gamper Klimmek"></a>
+    <nav class="site-nav" data-i18n="site.nav.label" data-i18n-attr="aria-label" aria-label="Main menu"><a data-i18n="site.nav.websites" href="/websites">Websites</a>
+<a data-i18n="site.nav.work" href="/work">Work</a>
+<a data-i18n="site.nav.about" href="/story">About</a>
+<a data-i18n="site.nav.ai" href="/ai">AI</a></nav>
+    <div class="site-languages" role="group" data-i18n="site.nav.lang" data-i18n-attr="aria-label" aria-label="Language"><a hreflang="en" lang="en" href="/" aria-current="true">EN</a><a hreflang="de" lang="de" href="/de">DE</a><a hreflang="fr" lang="fr" href="/fr">FR</a></div>
+    <a class="site-button" href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=resources-nav" ><span data-i18n="site.nav.book">Book a call</span></a>
+    <button class="site-menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu"><span class="site-menu-label" data-i18n="site.nav.menu">Menu</span><span class="site-menu-close-label" data-i18n="site.nav.close">Close</span></button>
   </div>
-  <button class="nav-hamburger" aria-label="Open menu" onclick="document.querySelector('.mobile-menu').classList.toggle('open'); this.classList.toggle('active');">
-    <span></span><span></span><span></span>
-  </button>
-</nav>
+  <nav class="site-menu" id="site-menu" data-i18n="site.nav.label" data-i18n-attr="aria-label" aria-label="Main menu">
+    <a data-i18n="site.nav.websites" href="/websites">Websites</a>
+<a data-i18n="site.nav.work" href="/work">Work</a>
+<a data-i18n="site.nav.about" href="/story">About</a>
+<a data-i18n="site.nav.ai" href="/ai">AI</a>
+    <div class="site-languages" role="group" data-i18n="site.nav.lang" data-i18n-attr="aria-label" aria-label="Language"><a hreflang="en" lang="en" href="/" aria-current="true">EN</a><a hreflang="de" lang="de" href="/de">DE</a><a hreflang="fr" lang="fr" href="/fr">FR</a></div>
+    <a class="site-button" href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=resources-menu" ><span data-i18n="site.nav.book">Book a call</span></a>
+    <div><a class="site-check-link" href="https://audit.gamperklimmek.com/?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=resources-menu" ><span data-i18n="site.cta.check">Check your website for free</span></a><span data-i18n="site.cta.check_note" class="site-check-note"></span></div>
+  </nav>
+</header>
 
-<div class="mobile-menu">
-  <a href="index.html" data-i18n="nav_home" onclick="document.querySelector('.mobile-menu').classList.remove('open'); document.querySelector('.nav-hamburger').classList.remove('active');">Home</a>
-  <a href="index.html#systems" data-i18n="nav_services" onclick="document.querySelector('.mobile-menu').classList.remove('open'); document.querySelector('.nav-hamburger').classList.remove('active');">Services</a>
-  <a href="story.html" data-i18n="nav_about" onclick="document.querySelector('.mobile-menu').classList.remove('open'); document.querySelector('.nav-hamburger').classList.remove('active');">About</a>
-  <a href="resources.html" class="active" data-i18n="nav_case_studies" onclick="document.querySelector('.mobile-menu').classList.remove('open'); document.querySelector('.nav-hamburger').classList.remove('active');">Case Studies</a>
-  <a href="index.html#contact" data-i18n="nav.contact" onclick="document.querySelector('.mobile-menu').classList.remove('open'); document.querySelector('.nav-hamburger').classList.remove('active');">Contact</a>
-  <a href="https://audit.gamperklimmek.com/?utm_source=gamperklimmek.com&amp;utm_medium=nav&amp;utm_campaign=site" data-i18n="nav.ai_check" onclick="document.querySelector('.mobile-menu').classList.remove('open'); document.querySelector('.nav-hamburger').classList.remove('active');if(typeof GK_event==='function')GK_event('ai_check_clicked',{location:'nav'})">Free AI check</a>
-  <a href="https://link.gamperklimmek.com/widget/bookings/30min_conversation" target="_blank" class="mobile-cta" data-i18n="mobile_book_call">Book a Call</a>
-  <div hidden style="display:none" class="gk-lang-switcher" aria-label="Language switcher">
-    <button class="gk-lang-btn" data-lang="en" type="button">EN</button>
-    <button class="gk-lang-btn" data-lang="de" type="button">DE</button>
-    <button class="gk-lang-btn" data-lang="fr" type="button">FR</button>
-  </div>
-</div>
+<!-- site-header:end -->
+<main id="main" class="resources-content">
 
 <section class="hero">
   <div class="hero-inner">
-    <div class="hero-eyebrow" data-i18n="resources_eyebrow">Free Resources</div>
     <h1 data-i18n="resources_title">Real AI Wins.<br><em>From Our Own Operations.</em></h1>
-    <p data-i18n="resources_intro">Three case studies showing exactly how we use AI to save time, generate leads, and handle customer enquiries in real businesses.</p>
-    <div class="hero-stats">
-      <div class="hero-stat"><strong>1 week</strong><span data-i18n="resources_stat_1">Saved on lead research</span></div>
-      <div class="hero-stat"><strong>3 hrs</strong><span data-i18n="resources_stat_2">To build a live AI chatbot</span></div>
-      <div class="hero-stat"><strong>15 hrs</strong><span data-i18n="resources_stat_3">Saved on tradeshow qualification</span></div>
-    </div>
+    <p data-i18n="resources_intro">Three case studies showing exactly how we use AI to save time, generate leads, and handle customer enquiries in our own projects.</p>
   </div>
 </section>
 
@@ -581,31 +162,25 @@
   <p data-i18n="resources_choose_subtitle">Select one, two, or all three - they're free.</p>
 
   <div class="cards">
-    <div class="card" data-id="tradeshow" onclick="toggleCard(this)">
+    <div class="card" data-id="tradeshow" role="checkbox" tabindex="0" aria-checked="false" aria-labelledby="resource-card-1" aria-describedby="resource-card-1-description resource-card-1-result" onclick="toggleCard(this)">
       <div class="card-check"></div>
-      <div class="card-icon">🗺️</div>
-      <div class="card-tag" data-i18n="resources_card_1_tag">Lead Qualification</div>
-      <h3 data-i18n="resources_card_1_title">300 Companies. Under an Hour.</h3>
-      <p data-i18n="resources_card_1_body">How we used AI to qualify a full tradeshow exhibitor list and walked in knowing exactly who to talk to.</p>
-      <div class="card-stat" data-i18n="resources_card_1_stat">5-15 hrs saved · One-off research</div>
+      <h3 id="resource-card-1" data-i18n="resources_card_1_title">300 Companies. Under an Hour.</h3>
+      <p id="resource-card-1-description" data-i18n="resources_card_1_body">How we used AI to qualify a full tradeshow exhibitor list and walked in knowing exactly who to talk to.</p>
+      <div class="card-stat" id="resource-card-1-result" data-i18n="resources_card_1_stat">Estimated 5-15 hrs of manual research saved</div>
     </div>
 
-    <div class="card" data-id="scraper" onclick="toggleCard(this)">
+    <div class="card" data-id="scraper" role="checkbox" tabindex="0" aria-checked="false" aria-labelledby="resource-card-2" aria-describedby="resource-card-2-description resource-card-2-result" onclick="toggleCard(this)">
       <div class="card-check"></div>
-      <div class="card-icon">🎯</div>
-      <div class="card-tag" data-i18n="resources_card_2_tag">Lead Generation</div>
-      <h3 data-i18n="resources_card_2_title">One Week of Research. Done in 15 Minutes.</h3>
-      <p data-i18n="resources_card_2_body">How we built a no-code AI lead scraper that generated 500+ qualified contacts in the diving industry.</p>
-      <div class="card-stat" data-i18n="resources_card_2_stat">1 week saved · Reusable workflow</div>
+      <h3 id="resource-card-2" data-i18n="resources_card_2_title">One Week of Research. Done in 15 Minutes.</h3>
+      <p id="resource-card-2-description" data-i18n="resources_card_2_body">How we built a no-code AI lead scraper that generated 500+ qualified contacts in the diving industry.</p>
+      <div class="card-stat" id="resource-card-2-result" data-i18n="resources_card_2_stat">1 week saved · Reusable workflow</div>
     </div>
 
-    <div class="card" data-id="chatbot" onclick="toggleCard(this)">
+    <div class="card" data-id="chatbot" role="checkbox" tabindex="0" aria-checked="false" aria-labelledby="resource-card-3" aria-describedby="resource-card-3-description resource-card-3-result" onclick="toggleCard(this)">
       <div class="card-check"></div>
-      <div class="card-icon">💬</div>
-      <div class="card-tag" data-i18n="resources_card_3_tag">Customer Automation</div>
-      <h3 data-i18n="resources_card_3_title">A Full-Time Customer Assistant. Built in 3 Hours.</h3>
-      <p data-i18n="resources_card_3_body">How we built a multilingual chatbot that answers recurring customer questions around the clock.</p>
-      <div class="card-stat" data-i18n="resources_card_3_stat">2-4 hrs/day recovered · Always-on</div>
+      <h3 id="resource-card-3" data-i18n="resources_card_3_title">A Customer Assistant Demo. Built in 3 Hours.</h3>
+      <p id="resource-card-3-description" data-i18n="resources_card_3_body">How we built a working demo of a multilingual chatbot for a dive shop. It answers recurring customer questions.</p>
+      <div class="card-stat" id="resource-card-3-result" data-i18n="resources_card_3_stat">Working demo · Multilingual</div>
     </div>
   </div>
 </section>
@@ -621,17 +196,17 @@
       </div>
 
       <div class="field">
-        <label data-i18n="resources_field_first_name">First Name</label>
+        <label for="firstName" data-i18n="resources_field_first_name">First Name</label>
         <input type="text" name="website" id="resourceWebsite" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;" />
         <p id="resourcesError" role="alert" data-i18n="form.error" hidden>We could not send your request. Please try again or email hello@gamperklimmek.com.</p>
         <input type="text" id="firstName" placeholder="Jessica" data-i18n="resources_placeholder_first_name" data-i18n-attr="placeholder">
       </div>
       <div class="field">
-        <label data-i18n="resources_field_email">Email Address</label>
+        <label for="email" data-i18n="resources_field_email">Email Address</label>
         <input type="email" id="email" placeholder="you@yourcompany.com" data-i18n="resources_placeholder_email" data-i18n-attr="placeholder">
       </div>
       <div class="field">
-        <label data-i18n="resources_field_company">Company (optional)</label>
+        <label for="company" data-i18n="resources_field_company">Company (optional)</label>
         <input type="text" id="company" placeholder="Your business name" data-i18n="resources_placeholder_company" data-i18n-attr="placeholder">
       </div>
 
@@ -639,14 +214,14 @@
         Send me the case studies
       </button>
       <p class="form-note" data-i18n="resources_form_note">No spam. Unsubscribe anytime. Your details are handled in line with our <a href="legal.html#privacy">Privacy Policy</a>.</p>
+      <p class="form-note" id="resources-form-fallback">Tell us by email which ones you would like: <a href="mailto:hello@gamperklimmek.com">hello@gamperklimmek.com</a></p>
 
     </div>
 
-    <div class="success-box" id="success-box">
-      <div class="checkmark"></div>
+    <div class="success-box" id="success-box" role="status" tabindex="-1">
       <h3 data-i18n="resources_success_title">On its way.</h3>
       <p data-i18n="resources_success_body">Check your inbox. If you do not see the email in a few minutes, check your spam folder.</p>
-      <a href="https://link.gamperklimmek.com/widget/bookings/30min_conversation" class="success-cta" data-i18n="resources_success_cta">Book a 30-minute consultation</a>
+      <a href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=resources-success" class="success-cta" data-i18n="resources_success_cta">Book a 30-minute consultation</a>
     </div>
   </div>
 </section>
@@ -656,10 +231,27 @@
   <span id="resources-i18n-submit-sending" data-i18n="resources_submit_sending">Sending...</span>
 </div>
 
-<footer>
-  <span data-i18n="footer_copyright">© 2026 Gamper Klimmek Consulting · Seeburgstrasse 22, 6006 Luzern, Switzerland · CHE-235.928.528</span><br>
-  <a href="legal.html" data-i18n="footer_legal">Impressum &amp; Privacy Policy</a>
+</main>
+<!-- site-footer:start -->
+<footer class="site-footer">
+  <div class="site-wrap">
+    <div class="site-footer-grid">
+      <p data-i18n="site.footer.tagline">Websites, customer acquisition, sales, marketing, practical AI and business systems for owner-⁠run businesses.</p>
+      <div class="site-footer-links"><a data-i18n="site.nav.websites" href="/websites">Websites</a>
+<a data-i18n="site.nav.work" href="/work">Work</a>
+<a data-i18n="site.nav.about" href="/story">About</a>
+<a data-i18n="site.nav.ai" href="/ai">AI</a></div>
+      <div class="site-footer-links"><a data-i18n="check.self.h3" href="https://check.gamperklimmek.com/?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=resources-footer">Website Self-Check</a><a data-i18n="check.site.h3" href="https://audit.gamperklimmek.com/?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=resources-footer">Website and AI check</a><a data-i18n="site.footer.calculator" href="/calculator">What manual work costs you</a><a href="mailto:hello@gamperklimmek.com">hello@gamperklimmek.com</a></div>
+      <div>
+        <div class="site-footer-links"><a data-i18n="site.footer.legal" href="/legal">Legal notice</a><a data-i18n="site.footer.privacy" href="/legal#privacy">Privacy policy</a><button data-i18n="site.footer.cookies" type="button" data-site-cookie-settings>Cookie settings</button></div>
+        <div data-currency-slot><span data-i18n="site.footer.currency" id="site-currency-label">Currency</span></div>
+      </div>
+    </div>
+    <p data-i18n="site.footer.address" class="site-address">© 2026 Gamper Klimmek Consulting · Seeburgstrasse 22, 6006 Luzern, Switzerland · CHE-235.928.528</p>
+  </div>
 </footer>
+
+<!-- site-footer:end -->
 
 <script>
   const selected = new Set();
@@ -678,7 +270,7 @@
     return {
       tradeshow: rt("resources_card_1_title", "300 Companies. Under an Hour."),
       scraper: rt("resources_card_2_title", "One Week of Research. Done in 15 Minutes."),
-      chatbot: rt("resources_card_3_title", "A Full-Time Customer Assistant. Built in 3 Hours.")
+      chatbot: rt("resources_card_3_title", "A Customer Assistant Demo. Built in 3 Hours.")
     };
   }
 
@@ -691,9 +283,19 @@
       selected.add(id);
       el.classList.add("selected");
     }
+    el.setAttribute("aria-checked", String(selected.has(id)));
     updateSummary();
     updateButton();
   }
+
+  document.querySelectorAll(".card[data-id]").forEach(card => {
+    card.addEventListener("keydown", event => {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        toggleCard(card);
+      }
+    });
+  });
 
   function updateSummary() {
     const summary = document.getElementById("selection-summary");
@@ -763,11 +365,15 @@
 
     document.getElementById("form-content").style.display = "none";
     document.getElementById("success-box").style.display = "block";
+    document.getElementById("success-box").focus();
   }
+
+  document.getElementById("resources-form-fallback").hidden = true;
 </script>
-<script src="/i18n.js?v=20260319"></script>
-<script src="/currency.js?v=20260319"></script>
-<script src="/cookie-consent.js?v=20260319"></script>
+<script src="/i18n.js?v=6465f15ac6"></script>
+<script src="/currency.js?v=3360bed52c"></script>
+<script onerror="document.documentElement.className='no-site-js'" defer src="/site.js?v=0ace56a05c"></script>
+<script src="/cookie-consent.js?v=03d15c88da"></script>
 
 </body>
 </html>
