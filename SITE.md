@@ -50,7 +50,7 @@ Every `sc-` animation ends fully shown and written (including the soft edge at `
 
 ## GKC Notes
 
-Articles of our own, written once here and then shared on LinkedIn and by email. At launch (December 2026) no article is published, so there is no `/notes` page and no link to it; the first one waits for its author's approval and a date. `check-deploy-set.mjs` fails if a Notes page, link or sitemap entry exists while nothing is published. EN at `/notes`, DE at `/de/notes`; there is no French edition, so the French menu leads to the English index and the language switch to `/fr`.
+Articles of our own, written once here and then shared on LinkedIn and by email. The first one went live on 16 December 2026. Without a published article there is no `/notes` page and no link to it: `check-deploy-set.mjs` fails if a Notes page, link or sitemap entry exists while nothing is published. EN at `/notes`, DE at `/de/notes`; there is no French edition, so the French menu leads to the English index and the language switch to `/fr`.
 
 To add an article:
 
