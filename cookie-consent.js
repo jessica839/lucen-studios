@@ -323,7 +323,10 @@
         '.gk-cb-btn{flex:1;}',
       '}',
       '@media(max-width:560px){',
-        '#gk-cb-inner{gap:.85rem;}',
+        '#gk-cb{padding:10px 20px calc(10px + env(safe-area-inset-bottom));border-top-width:2px;font-size:13px;line-height:1.4;}',
+        '#gk-cb-text{flex:1 0 100%;}',
+        '#gk-cb-text strong{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}',
+        '#gk-cb-inner{gap:8px;}',
         '#gk-cb-btns{width:100%;}',
         '.gk-cb-btn{flex:1;text-align:center;}',
       '}'
@@ -444,15 +447,15 @@
     }
   }
 
-  // A failed localStorage write cannot tell other tabs about a denial.
-  function reloadAfterExternalDenial() {
-    if (activated && getConsent() === 'denied') window.location.reload();
+  // A failed localStorage write cannot tell other tabs about a withdrawn consent.
+  function reloadAfterExternalConsentLoss() {
+    if (activated && getConsent() !== 'granted') window.location.reload();
   }
   window.addEventListener('storage', function (event) {
-    if (event.key === CONSENT_KEY) reloadAfterExternalDenial();
+    if (event.key === null || (event.key === CONSENT_KEY && event.newValue !== null)) reloadAfterExternalConsentLoss();
   });
   window.addEventListener('pageshow', function (event) {
-    if (event.persisted) reloadAfterExternalDenial();
+    if (event.persisted) reloadAfterExternalConsentLoss();
   });
 
 }());

@@ -108,7 +108,7 @@ body.site .resources-content .form-box h3 { font-size: clamp(30px, 3.4vw, 56px);
 .resources-content .success-box.visible, .resources-content .success-box.show, .resources-content .success-box.active { display: block; }
 @media (max-width: 719px) { .resources-content .card { grid-template-columns: 34px minmax(0, 1fr); } .resources-content .card > :not(.card-check) { grid-column: 2; } }
 </style>
-<link rel="stylesheet" href="/site.css?v=d0211a0a19">
+<link rel="stylesheet" href="/site.css?v=dd3b633bd5">
 
 <!-- Google Consent Mode v2 - analytics denied by default until user accepts -->
 <script>
@@ -162,25 +162,25 @@ body.site .resources-content .form-box h3 { font-size: clamp(30px, 3.4vw, 56px);
   <p data-i18n="resources_choose_subtitle">Select one, two, or all three - they're free.</p>
 
   <div class="cards">
-    <div class="card" data-id="tradeshow" role="checkbox" tabindex="0" aria-checked="false" aria-labelledby="resource-card-1" onclick="toggleCard(this)">
+    <div class="card" data-id="tradeshow" role="checkbox" tabindex="0" aria-checked="false" aria-labelledby="resource-card-1" aria-describedby="resource-card-1-description resource-card-1-result" onclick="toggleCard(this)">
       <div class="card-check"></div>
       <h3 id="resource-card-1" data-i18n="resources_card_1_title">300 Companies. Under an Hour.</h3>
-      <p data-i18n="resources_card_1_body">How we used AI to qualify a full tradeshow exhibitor list and walked in knowing exactly who to talk to.</p>
-      <div class="card-stat" data-i18n="resources_card_1_stat">Estimated 5-15 hrs of manual research saved</div>
+      <p id="resource-card-1-description" data-i18n="resources_card_1_body">How we used AI to qualify a full tradeshow exhibitor list and walked in knowing exactly who to talk to.</p>
+      <div class="card-stat" id="resource-card-1-result" data-i18n="resources_card_1_stat">Estimated 5-15 hrs of manual research saved</div>
     </div>
 
-    <div class="card" data-id="scraper" role="checkbox" tabindex="0" aria-checked="false" aria-labelledby="resource-card-2" onclick="toggleCard(this)">
+    <div class="card" data-id="scraper" role="checkbox" tabindex="0" aria-checked="false" aria-labelledby="resource-card-2" aria-describedby="resource-card-2-description resource-card-2-result" onclick="toggleCard(this)">
       <div class="card-check"></div>
       <h3 id="resource-card-2" data-i18n="resources_card_2_title">One Week of Research. Done in 15 Minutes.</h3>
-      <p data-i18n="resources_card_2_body">How we built a no-code AI lead scraper that generated 500+ qualified contacts in the diving industry.</p>
-      <div class="card-stat" data-i18n="resources_card_2_stat">1 week saved · Reusable workflow</div>
+      <p id="resource-card-2-description" data-i18n="resources_card_2_body">How we built a no-code AI lead scraper that generated 500+ qualified contacts in the diving industry.</p>
+      <div class="card-stat" id="resource-card-2-result" data-i18n="resources_card_2_stat">1 week saved · Reusable workflow</div>
     </div>
 
-    <div class="card" data-id="chatbot" role="checkbox" tabindex="0" aria-checked="false" aria-labelledby="resource-card-3" onclick="toggleCard(this)">
+    <div class="card" data-id="chatbot" role="checkbox" tabindex="0" aria-checked="false" aria-labelledby="resource-card-3" aria-describedby="resource-card-3-description resource-card-3-result" onclick="toggleCard(this)">
       <div class="card-check"></div>
       <h3 id="resource-card-3" data-i18n="resources_card_3_title">A Customer Assistant Demo. Built in 3 Hours.</h3>
-      <p data-i18n="resources_card_3_body">How we built a working demo of a multilingual chatbot for a dive shop. It answers recurring customer questions.</p>
-      <div class="card-stat" data-i18n="resources_card_3_stat">Working demo · Multilingual</div>
+      <p id="resource-card-3-description" data-i18n="resources_card_3_body">How we built a working demo of a multilingual chatbot for a dive shop. It answers recurring customer questions.</p>
+      <div class="card-stat" id="resource-card-3-result" data-i18n="resources_card_3_stat">Working demo · Multilingual</div>
     </div>
   </div>
 </section>
@@ -214,6 +214,7 @@ body.site .resources-content .form-box h3 { font-size: clamp(30px, 3.4vw, 56px);
         Send me the case studies
       </button>
       <p class="form-note" data-i18n="resources_form_note">No spam. Unsubscribe anytime. Your details are handled in line with our <a href="legal.html#privacy">Privacy Policy</a>.</p>
+      <p class="form-note" id="resources-form-fallback">Tell us by email which ones you would like: <a href="mailto:hello@gamperklimmek.com">hello@gamperklimmek.com</a></p>
 
     </div>
 
@@ -365,11 +366,13 @@ body.site .resources-content .form-box h3 { font-size: clamp(30px, 3.4vw, 56px);
     document.getElementById("success-box").style.display = "block";
     document.getElementById("success-box").focus();
   }
+
+  document.getElementById("resources-form-fallback").hidden = true;
 </script>
 <script src="/i18n.js?v=6465f15ac6"></script>
 <script src="/currency.js?v=3360bed52c"></script>
-<script defer src="/site.js?v=23c222c2ea"></script>
-<script src="/cookie-consent.js?v=506035c0ec"></script>
+<script defer src="/site.js?v=c49f1e23ac"></script>
+<script src="/cookie-consent.js?v=03d15c88da"></script>
 
 </body>
 </html>

@@ -179,7 +179,9 @@
   document.addEventListener('focusin', event => {
     const focused = event.target;
     if (!(focused instanceof Element)) return;
-    const build = document.documentElement.classList.contains('scenes') && focused.matches(':focus-visible') && focused.closest('.site-build');
+    // A tap focuses too: moving the page between press and release would lose the tap.
+    if (!focused.matches(':focus-visible')) return;
+    const build = document.documentElement.classList.contains('scenes') && focused.closest('.site-build');
     if (build) window.scrollTo({ top: build.getBoundingClientRect().bottom + window.scrollY - window.innerHeight, behavior: 'instant' });
     const overlays = [
       bar?.classList.contains('site-bar-visible') ? bar : null,
@@ -374,8 +376,42 @@
     onMediaChange(scenesWanted, setScenes);
     if (!timelines) {
       addEventListener('resize', setScenes);
+      // Late fonts and pictures move scenes without a scroll or resize event.
+      if ('ResizeObserver' in window) {
+        const sizes = new ResizeObserver(() => playScenes());
+        for (const section of document.querySelectorAll('main > section')) sizes.observe(section);
+      }
       addEventListener('scroll', () => { if (scenes.length) sceneFrame ||= requestAnimationFrame(playScenes); }, { passive: true });
     }
+    // Browser search can select a hidden step or a sentence that is not written yet.
+    // Growing a selection keeps its anchor and therefore does not move the page again.
+    let anchor;
+    function showFound() {
+      const step = anchor?.parentElement;
+      const scene = step?.closest('[data-scene="pin"]');
+      if (!scene || !document.documentElement.classList.contains('scenes')) return;
+      const rawAt = getComputedStyle(step).getPropertyValue('--at').trim();
+      const at = Number(rawAt);
+      if (!rawAt || !Number.isFinite(at)) return;
+      const { top, bottom } = step.getBoundingClientRect();
+      const added = step.closest('ins');
+      const backgroundWidth = added ? Number.parseFloat(getComputedStyle(added).backgroundSize.replace('calc(', '')) : 100;
+      const written = !added || backgroundWidth >= 100;
+      let visible = bottom > 0 && top < innerHeight && step.checkVisibility?.({ checkOpacity: true }) !== false;
+      for (let element = step; visible && element; element = element.parentElement) {
+        const style = getComputedStyle(element);
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) visible = false;
+      }
+      if (written && visible) return;
+      scrollTo({ top: scene.getBoundingClientRect().top + scrollY + at * (scene.offsetHeight - innerHeight), behavior: 'instant' });
+    }
+    document.addEventListener('selectionchange', () => {
+      const node = getSelection()?.anchorNode;
+      if (node === anchor) return;
+      anchor = node;
+      // Search scrolls first; the scene follows two frames later.
+      requestAnimationFrame(() => requestAnimationFrame(showFound));
+    });
     // The building scene needs its layers before it is reached; Safari loads lazy images late.
     addEventListener('scroll', () => { for (const image of document.querySelectorAll('.site-build img')) image.loading = 'eager'; }, { once: true, passive: true });
   }

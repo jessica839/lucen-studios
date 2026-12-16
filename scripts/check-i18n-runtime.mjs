@@ -185,7 +185,7 @@ console.log('i18n runtime checks passed: static content, alternate navigation, E
 
 // Execute the site's interaction code with measured rectangles and changed-only
 // observer batches. No DOM library or network is needed for these regressions.
-function runSite({ scenes = false, legacyMql = false } = {}) {
+function runSite({ scenes = false, legacyMql = false, source } = {}) {
   const listeners = {}, windowListeners = {}, observers = [], mutations = [], scrolls = [], requests = [];
   const ids = new Map();
   let document;
@@ -206,7 +206,7 @@ function runSite({ scenes = false, legacyMql = false } = {}) {
     contains(node) { return node === this || this.children.some(child => child.contains(node)); }
     focus() { document.activeElement = this; }
     closest(selector) { return selector === 'fieldset' ? this.fieldset : selector === 'a[href]' ? this.link : selector === '.site-build' ? this.build : null; }
-    matches() { return false; }
+    matches(selector) { return selector === ':focus-visible' && Boolean(this.focusVisible); }
     querySelector(selector) { return selector === 'legend' ? this.legend : null; }
   }
   const hero = new Node('hero-button', -100, -52), first = new Node('first-booking'), second = new Node('second-booking'), closeButton = new Node('close-booking', 2100);
@@ -247,7 +247,7 @@ function runSite({ scenes = false, legacyMql = false } = {}) {
     getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }),
     scrollBy: (...args) => scrolls.push(args), scrollTo: (...args) => scrolls.push(args)
   };
-  vm.runInNewContext(fs.readFileSync(new URL('../site.js', import.meta.url), 'utf8'), {
+  vm.runInNewContext(source ?? fs.readFileSync(new URL('../site.js', import.meta.url), 'utf8'), {
     document, window, URL, Element: Node, IntersectionObserver,
     MutationObserver: class { constructor(fn) { mutations.push(fn); } observe() {} },
     requestAnimationFrame: fn => fn(), matchMedia: window.matchMedia, CSS: { supports: () => false }, innerHeight: window.innerHeight,
@@ -274,6 +274,8 @@ function runSite({ scenes = false, legacyMql = false } = {}) {
   state.hero.rect = { ...state.hero.rect, top: -100, bottom: -52 }; windowListeners.scroll();
   const banner = new state.Node('gk-cb', 600, 800); banner.classList.add('gk-cb--visible'); state.mutations[0](); assert.equal(bar.inert, true, 'Cookie banner hides phone bar');
   const target = new state.Node('target', 590, 670); listeners.focusin({ target });
+  assert.equal(state.scrolls.length, 0, 'Pointer focus never scrolls between press and release');
+  target.focusVisible = true; listeners.focusin({ target });
   assert.equal(state.scrolls.at(-1)[0].top, 86, 'Focus scroll uses actual overlap plus 16px');
   assert.equal(state.scrolls.at(-1)[0].behavior, 'instant', 'Focus correction never animates');
   banner.children.push(target); const before = state.scrolls.length; listeners.focusin({ target }); assert.equal(state.scrolls.length, before, 'Focus inside overlay does not scroll');
@@ -326,28 +328,59 @@ function runSite({ scenes = false, legacyMql = false } = {}) {
   const before = state.scrolls.length; link.focusVisible = false; state.listeners.focusin({ target: link });
   assert.equal(state.scrolls.length, before, 'A mouse click does not force the build scene to its end');
 }
+function checkFocusModality(source) {
+  const state = runSite({ source });
+  const target = new state.Node('pointer-target', 690, 760);
+  state.listeners.focusin({ target });
+  assert.equal(state.scrolls.length, 0, 'Pointer focus must not move the page');
+  target.focusVisible = true; state.listeners.focusin({ target });
+  assert.equal(state.scrolls.length, 1, 'Keyboard focus must clear the booking bar');
+  assert.equal(state.scrolls[0][0].top, 76, 'Keyboard focus uses the actual bar overlap');
+  // A tapped text field is focus-visible in the browser as well.
+  const field = new state.Node('text-field', 690, 760); field.focusVisible = true;
+  state.listeners.focusin({ target: field });
+  assert.equal(state.scrolls.length, 2, 'Focus-visible text fields also clear the booking bar');
+}
+checkFocusModality();
 // Exercise the motion IIFE directly, keeping its scroll listener separate from
 // the booking-bar listener tested above.
-function runMotion({ timelines = false, motion = true, io = true, editTop = 1000, source, missingAnimations = false, throwingAnimations = false, emptyAnimations = false, legacyMql = false, noCss = false } = {}) {
+function runMotion({ timelines = false, motion = true, io = true, editTop = 1000, source, missingAnimations = false, throwingAnimations = false, emptyAnimations = false, legacyMql = false, noCss = false, resizeObserver = true, deferredFrames = false } = {}) {
   const siteSource = source ?? fs.readFileSync(new URL('../site.js', import.meta.url), 'utf8');
   const motionSource = siteSource.slice(siteSource.indexOf('// The pen:'));
-  const listeners = {}, observers = [], classes = new Set();
+  const listeners = {}, documentListeners = {}, observers = [], resizeObservers = [], frames = [], scrolls = [], classes = new Set();
+  const selection = { anchorNode: null };
   const images = [{ loading: 'lazy' }];
   const media = legacyMql ? { matches: motion, addListener(fn) { this.change = fn; } } : { matches: motion, addEventListener(type, fn) { this.change = fn; } };
   const move = name => ({ animationName: name, currentTime: undefined });
   const pin = { dataset: { scene: 'pin' }, rect: { top: 0, height: 1800, bottom: 1800 }, moves: [move('sc-pin')], collections: 0, getBoundingClientRect() { return this.rect; }, matches: () => false, querySelector: () => ({}), getAnimations() { this.collections++; if (throwingAnimations) throw new Error('animation collection failed'); return emptyAnimations ? [] : this.moves; } };
+  Object.defineProperty(pin, 'offsetHeight', { get: () => pin.rect.height });
   if (missingAnimations) delete pin.getAnimations;
   const pass = { dataset: { scene: 'pass' }, rect: { top: 800, height: 800, bottom: 1600 }, moves: [move('sc-pass')], collections: 0, getBoundingClientRect() { return this.rect; }, matches: () => false, querySelector: () => ({}), getAnimations() { this.collections++; return emptyAnimations ? [] : this.moves; } };
   const edit = { rect: { top: editTop }, classList: { add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name) }, getBoundingClientRect() { return this.rect; } };
   class Observer { constructor(fn) { this.fn = fn; this.unobserved = 0; observers.push(this); } observe() {} unobserve() { this.unobserved++; } }
+  const sections = [pin, pass, { id: 'ordinary-section' }];
   const document = {
+    addEventListener: (type, fn) => { documentListeners[type] = fn; },
     documentElement: { classList: { toggle: (name, on) => on ? classes.add(name) : classes.delete(name), add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name) } },
     querySelector: selector => selector === '[data-scene]' ? pin : null,
-    querySelectorAll: selector => selector === '[data-scene]' ? [pin, pass] : selector === '.site-edit' ? [edit] : selector === '.site-build img' ? images : []
+    querySelectorAll: selector => selector === 'main > section' ? sections : selector === '[data-scene]' ? [pin, pass] : selector === '.site-edit' ? [edit] : selector === '.site-build img' ? images : []
   };
   const window = io ? { IntersectionObserver: Observer } : {};
-  vm.runInNewContext(motionSource, { window, document, IntersectionObserver: io ? Observer : undefined, matchMedia: () => media, ...(noCss ? {} : { CSS: { supports: () => timelines } }), innerHeight: 800, requestAnimationFrame: fn => fn(), addEventListener(type, fn, options) { (listeners[type] ??= []).push({ fn, options }); } });
-  return { pin, pass, edit, classes, media, listeners, observers, images };
+  class ResizeObserver {
+    constructor(fn) { this.fn = fn; this.targets = []; resizeObservers.push(this); }
+    observe(target) { this.targets.push(target); }
+  }
+  if (resizeObserver) window.ResizeObserver = ResizeObserver;
+  const getComputedStyle = node => ({ opacity: node.opacity ?? '1', visibility: 'visible', display: 'block', backgroundSize: node.backgroundSize ?? '100% 100%', getPropertyValue: name => name === '--at' ? node.at ?? '' : '' });
+  vm.runInNewContext(motionSource, { window, document, ResizeObserver, IntersectionObserver: io ? Observer : undefined, matchMedia: () => media, ...(noCss ? {} : { CSS: { supports: () => timelines } }), innerHeight: 800, scrollY: 1200,
+    getSelection: () => selection, getComputedStyle, scrollTo: options => scrolls.push(options),
+    requestAnimationFrame: fn => { if (deferredFrames) { frames.push(fn); return frames.length; } return fn(); },
+    addEventListener(type, fn, options) { (listeners[type] ??= []).push({ fn, options }); }
+  });
+  return { pin, pass, edit, classes, media, listeners, documentListeners, observers, resizeObservers, sections, images, selection, scrolls, frames,
+    frame() { const pending = frames.splice(0); pending.forEach(fn => fn()); },
+    select(node) { selection.anchorNode = node; documentListeners.selectionchange(); }
+  };
 }
 {
   const state = runMotion();
@@ -393,7 +426,78 @@ function runMotion({ timelines = false, motion = true, io = true, editTop = 1000
   assert.ok(runMotion({ noCss: true }).classes.has('scenes'), 'Missing CSS.supports safely selects the JS scene fallback');
   assert.ok(runSite({ legacyMql: true }).form.listeners.submit, 'Legacy MediaQueryList listeners keep site interactions running');
 }
-console.log('Site interaction runtime checks passed: fragments, phone bar, form enhancement, pen and scenes');
+// Search selections have a new anchor; dragging an existing selection does not.
+function checkFoundSelection(source, timelines = false) {
+  const state = runMotion({ source, timelines, deferredFrames: true });
+  state.pin.rect = { top: -300, height: 1800, bottom: 1500 };
+  function anchor({ visible = false, written = '100% 100%', at = '.6', top = 100, bottom = 148, insertion = false } = {}) {
+    const step = {
+      at, opacity: visible ? '1' : '0', backgroundSize: written,
+      parentElement: null,
+      closest: selector => selector === '[data-scene="pin"]' ? state.pin : selector === 'ins' && insertion ? step : null,
+      getBoundingClientRect: () => ({ top, bottom }),
+      checkVisibility: () => visible
+    };
+    return { parentElement: step };
+  }
+  const hidden = anchor(); state.select(hidden);
+  assert.equal(state.scrolls.length, 0, 'Search waits for the browser scroll before inspecting the step');
+  state.frame(); assert.equal(state.scrolls.length, 0, 'Search waits two animation frames');
+  state.frame();
+  assert.equal(state.scrolls.length, 1, 'Hidden selection scrolls once');
+  assert.equal(state.scrolls[0].top, 1500, 'Search uses scene top + scrollY + --at times sticky travel');
+  assert.equal(state.scrolls[0].behavior, 'instant', 'Search correction never animates');
+  state.select(hidden); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 1, 'The same anchor never scrolls again while a selection grows');
+  const partial = anchor({ visible: true, written: '40% 100%', insertion: true });
+  state.select(partial); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 2, 'A visible insertion at 40% scrolls to the fully written position');
+  state.select(partial); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 2, 'A repeated partial-insertion anchor never scrolls twice');
+  for (const written of ['100% 100%', 'calc(100% + 2em) 100%']) {
+    state.select(anchor({ visible: true, insertion: true, written })); state.frame(); state.frame();
+    assert.equal(state.scrolls.length, 2, 'A visible fully written selection leaves the page still');
+  }
+  for (const bounds of [{ top: -100, bottom: -10 }, { top: 900, bottom: 948 }]) {
+    state.select(anchor({ visible: true, ...bounds })); state.frame(); state.frame();
+  }
+  assert.equal(state.scrolls.length, 4, 'Off-screen written selections above and below the viewport are revealed');
+  state.select(anchor({ at: '' })); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 4, 'No --at means no selection correction');
+  state.select(anchor({ at: '0' })); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 5, 'Zero is a valid --at position');
+  assert.equal(state.scrolls.at(-1).top, 900, 'Zero --at reaches the start of the scene');
+  const legacyHidden = anchor({ visible: true });
+  delete legacyHidden.parentElement.checkVisibility;
+  legacyHidden.parentElement.parentElement = { opacity: '0', parentElement: null };
+  state.select(legacyHidden); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 6, 'Without checkVisibility, a transparent ancestor still reveals a found sentence');
+  const legacyVisible = anchor({ visible: true }); delete legacyVisible.parentElement.checkVisibility;
+  state.select(legacyVisible); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 6, 'Without checkVisibility, visible written text stays still');
+  state.classes.delete('scenes'); state.select(anchor()); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 6, 'The ordinary page never scrolls for a selection');
+  state.classes.add('scenes'); state.select(hidden); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 7, 'Returning to a different hidden anchor can reveal it again');
+  state.select(null); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 7, 'Clearing a selection never moves the page');
+  state.select(hidden); state.frame(); state.frame();
+  assert.equal(state.scrolls.length, 8, 'Clearing the selection resets its anchor for a later search');
+}
+checkFoundSelection();
+checkFoundSelection(undefined, true);
+function checkSectionResize(source) {
+  const state = runMotion({ source });
+  assert.equal(state.resizeObservers.length, 1, 'Fallback scenes install a section ResizeObserver');
+  assert.deepEqual(state.resizeObservers[0].targets, state.sections, 'Every main section is observed, including sections without scenes');
+  state.pin.rect = { top: -250, height: 1800, bottom: 1550 };
+  state.resizeObservers[0].fn([{ target: state.sections[2] }]);
+  assert.equal(state.pin.moves[0].currentTime, 250, 'A late section resize refreshes currentTime without a scroll event');
+}
+checkSectionResize();
+assert.equal(runMotion({ timelines: true }).resizeObservers.length, 0, 'Native timelines never construct a ResizeObserver');
+assert.ok(runMotion({ resizeObserver: false }).classes.has('scenes'), 'Fallback scenes remain usable without ResizeObserver');
+console.log('Site interaction runtime checks passed: fragments, phone bar, form enhancement, pen, scenes, search anchors and section resize');
 
 function runConsent(saved = null, { loading = false, refuseWrites = false, refuseStorage = false, throwStorage = false, name = '', source = consentSource } = {}) {
   const timers = new Map(), events = [], listeners = {}, storage = new Map(saved ? [['gk_cookie_consent', saved]] : []);
@@ -512,6 +616,30 @@ function runConsent(saved = null, { loading = false, refuseWrites = false, refus
   state.listeners.pageshow({ persisted: true });
   assert.equal(state.reloads, 2, 'A restored page checks the current consent again');
 }
+function checkClearedConsent(source = consentSource) {
+  const state = runConsent('granted', { source });
+  state.storage.clear(); state.listeners.storage({ key: null, newValue: null });
+  assert.equal(state.reloads, 1, 'Storage cleared in another tab reloads an activated page without consent');
+  const valid = runConsent('granted', { source }); valid.listeners.storage({ key: null, newValue: null });
+  assert.equal(valid.reloads, 0, 'Storage events re-read consent instead of trusting the payload');
+  const idle = runConsent(null, { source }); idle.listeners.storage({ key: null, newValue: null });
+  assert.equal(idle.reloads, 0, 'Clearing storage does not reload a page that never activated tracking');
+}
+function checkRestoredConsent(source = consentSource) {
+  for (const choice of [null, 'denied']) {
+    const state = runConsent('granted', { source });
+    state.storage.clear(); if (choice) state.storage.set('gk_cookie_consent', choice);
+    state.listeners.pageshow({ persisted: false }); assert.equal(state.reloads, 0, 'An ordinary pageshow does not reload');
+    state.listeners.pageshow({ persisted: true });
+    assert.equal(state.reloads, 1, 'A restored activated page reloads whenever consent is not granted');
+  }
+  const valid = runConsent('granted', { source }); valid.listeners.pageshow({ persisted: true });
+  assert.equal(valid.reloads, 0, 'A restored page with valid consent stays active');
+  const idle = runConsent(null, { source }); idle.listeners.pageshow({ persisted: true });
+  assert.equal(idle.reloads, 0, 'A restored inactive page does not reload');
+}
+checkClearedConsent();
+checkRestoredConsent();
 {
   const state = runConsent('granted', { refuseStorage: true });
   state.window.GK_openCookieSettings(state.footerButton);
@@ -592,7 +720,8 @@ function runConsent(saved = null, { loading = false, refuseWrites = false, refus
     const state = runConsent('granted', { source: withoutReload }); state.window.GK_openCookieSettings(state.footerButton); state.choose('decline');
     assert.equal(state.reloads, 1);
   }, 'The runtime test rejects declining after activation without a reload');
-  const rawStorage = consentSource.replace('if (event.key === CONSENT_KEY) reloadAfterExternalDenial();', "if (event.newValue === 'denied') reloadAfterExternalDenial();");
+  const rawStorage = consentSource.replace('if (event.key === null || (event.key === CONSENT_KEY && event.newValue !== null)) reloadAfterExternalConsentLoss();', "if (event.newValue === 'denied') reloadAfterExternalConsentLoss();");
+  assert.notEqual(rawStorage, consentSource, 'Raw-storage mutation changes the current listener');
   assert.throws(() => {
     const state = runConsent('granted', { source: rawStorage }); state.storage.set('gk_cookie_consent', JSON.stringify({ value: 'denied', ts: Date.now(), v: '1' })); state.listeners.storage({ key: 'gk_cookie_consent', newValue: 'not used' });
     assert.equal(state.reloads, 1);
@@ -607,4 +736,18 @@ function runConsent(saved = null, { loading = false, refuseWrites = false, refus
     const state = runConsent('granted', { name: 'gk-consent-denied', source: withoutName }); assert.equal(state.document.head.children.filter(node => node.tagName === 'SCRIPT').length, 0);
   }, 'The runtime test rejects ignoring the refusal marker');
 }
-console.log('Cookie runtime checks passed: consent activation, withdrawal, storage refusal and cross-tab reloads');
+function rejectRuntimeMutation(source, needle, replacement, check, pattern, name) {
+  const broken = source.replace(needle, replacement);
+  assert.notEqual(broken, source, `${name}: mutation must change its source`);
+  assert.throws(() => check(broken), pattern, `${name}: the behavioral check must reject the mutation`);
+}
+{
+  const siteSource = fs.readFileSync(new URL('../site.js', import.meta.url), 'utf8');
+  rejectRuntimeMutation(siteSource, "if (!focused.matches(':focus-visible')) return;", '', checkFocusModality, /Pointer focus must not move/, 'Rev 2 break 1');
+  rejectRuntimeMutation(siteSource, 'if (node === anchor) return;', '', checkFoundSelection, /same anchor never scrolls again/, 'Rev 2 break 2');
+  rejectRuntimeMutation(siteSource, "if ('ResizeObserver' in window)", 'if (false)', checkSectionResize, /Fallback scenes install a section ResizeObserver/, 'Rev 2 break 4');
+  rejectRuntimeMutation(consentSource, 'event.key === null', 'false', checkClearedConsent, /Storage cleared in another tab reloads/, 'Rev 2 break 5');
+  rejectRuntimeMutation(consentSource, 'if (event.persisted)', "if (event.persisted && getConsent() === 'denied')", checkRestoredConsent, /restored activated page reloads/, 'Rev 2 break 6');
+}
+console.log('Cookie runtime checks passed: consent activation, withdrawal, storage refusal, storage clear and restored-page reloads');
+console.log('Rev 2 runtime mutation checks passed: breaks 1, 2, 4, 5 and 6 rejected');
