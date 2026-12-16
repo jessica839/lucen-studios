@@ -4,14 +4,36 @@ The marketing site is static HTML at `https://www.gamperklimmek.com`. Vercel ser
 
 ## Pages (website-first, December 2026)
 
-Websites, website refreshes and landing pages are the main offer; AI integration and training come second. Core pages: `/` (index), `/websites`, `/work`, `/story` (About) and `/ai`, each in EN, DE and FR. `calculator`, `legal`, `operators`, `resources` and `404` keep their content and use the shared header and footer. `/businesses`, `/insurance` and `/start` redirect to `/ai` (`vercel.json`).
+Websites, website refreshes and landing pages are the main offer; AI integration and training come second. Core pages: `/` (index), `/websites`, `/work`, `/story` (About) and `/ai`, each in EN, DE and FR. `calculator`, `legal` and `operators` keep their existing browser language behavior and generated DE/FR routes. `resources` and `404` remain English with the shared header/footer; `event-quiz` remains German with its own layout. `kit/` and `ki-transparenz-kit.html` are separate. `/businesses`, `/insurance` and `/start` redirect to `/ai` (`vercel.json`).
 
 - **Copy:** `scripts/site-copy.json` holds every text of the core pages in three languages. The EN text also stands in the HTML; the build stops when the two differ. Older pages still use `i18n.js`. A key may exist in only one of the two.
 - **Header and footer:** `scripts/partials/`. The build writes them between the `site-header` and `site-footer` markers.
-- **Styles and behaviour:** `site.css` and `site.js` (menu, phone booking bar, case-study form, focus handling).
+- **Styles and behaviour:** `site.css` and `site.js` (menu, phone booking bar, case-study form, pen and scroll scenes, focus handling).
 - **Booking and website check:** write the EN link; the build turns it into the German calendar and the German check, and adds the language to `utm_content`.
 - **Currency:** `/api/currency` reads Vercel's location headers: CHF in Switzerland, EUR in the rest of Europe, USD elsewhere, CHF when unknown. No outside service, nothing stored until a visitor picks a currency (`gk_currency_choice`). Every price carries `data-price-chf`, `-eur` and `-usd`; there is no conversion.
 - **Consent:** the cookie notice covers analytics and the CRM only. `ad_storage` always stays `denied`.
+
+## Styles, fonts and motion
+
+`fonts.css` self-hosts Libre Franklin (headings 800, controls 600–700) and Source Serif 4 (body), both variable WOFF2 with `font-display: swap`. The builder stamps both `fonts.css` and `site.css` with content hashes; the quiz receives only its font-link stamp.
+
+`site.css` uses `--ink: #0a0a0f`, `--paper: #f4f1ec`, `--deep: #0d3d47`, `--teal: #1a6b7a`, `--gold: #c9a84c`, `--gold-light: #e8c97a` and white. Full-width fields and unequal columns carry the layout. The correction pen is gold on dark fields and teal on paper. `.site-edit` groups a `del` and its replacement `ins`; `.site-struck` introduces the hero with screen-reader context. Content is complete by default. With an observer, `pen-wait` waits below the viewport and `pen-go` draws once; without an observer, nothing is hidden.
+
+Core section order (IDs):
+
+- Home: hero, words, build, work, offers, jess, ai, check, close.
+- Websites: hero, offers, process, proof, care, count, questions, close.
+- Work: hero, jahresanzeigen, xolo, planet-scuba-mexico, planet-scuba-travel, 200bar, close.
+- Story: hero, why, timeline, close.
+- AI: hero, coaching, integration, who, cases, questions, newsletter, close.
+
+Client pictures use local long screenshots and phone variants. `.site-shot` scrolls the picture on hover or keyboard focus. The picture link is hidden from assistive technology and the tab order; the project name links to the same destination. Images have dimensions and alt text, and load lazily below the opening. The first Work image stays eager with high priority.
+
+To add a scroll scene, give its wrapper `data-scene="pin"` with a sticky `.site-pin`, or `data-scene="pass"` for a passing scene. Add `data-move` to moving parts, or `data-moves` to their parent; assign each animation in `--m`. Each `sc-` keyframe spans 0–100% of its scene and changes only transform, opacity, visibility, clip-path, background-size or stroke-dashoffset. Per-keyframe timing functions are allowed; per-frame custom-property changes are not. Scope hidden starting states to `.scenes`, keeping the ordinary page complete. Text wipes finish in one solid colour.
+
+The five core pages enable `.scenes` before CSS only when native view timelines, no reduced-motion preference and a viewport height of at least 480px are available. Otherwise `site.js` enables it when its paused-animation driver starts. `setScenes()` handles resize, rotation and preference changes and collects animations anew. Native scene timelines add no recurring scroll handler; the first scroll only makes the build pictures eager. The fallback drives nearby pin/pass scenes from scroll progress; unavailable or incomplete animation APIs leave the still page. Legacy media-query listeners are supported. Keyboard focus on the build link moves to the scene’s end. Reduced motion leaves a complete still page. Home builds a real client page from local decorative layers (DE uses German, EN/FR English; separate phone set), then scrolls it. Other scenes correct words, show the four-week process, reveal prices and Jess’ sentence, and move client pictures and names. Page transitions carry the selected client picture.
+
+The AI case list remains readable without script, with disabled checkboxes and a visible email fallback. Contact fields and their notes start hidden inside `#caseform-contact`; case names stay outside. The form uses POST; `site.js` attaches its preventing submit handler before enabling the controls and swapping the fallback for the contact fields. Keep `[hidden]` effective in CSS.
 
 ## Internationalization
 
@@ -42,7 +64,7 @@ Die Quellen sind:
 
 `[data-i18n]` ersetzt den Elementinhalt. Zusammen mit `[data-i18n-attr]` wird ausschließlich das bezeichnete Attribut übersetzt; `[data-i18n-ph]` setzt den Platzhalter. Ergänzende Attributzuordnungen erhalten `data-static-i18n-<attribut>`, damit ein Element gleichzeitig Text und zugängliche Beschriftungen übersetzen kann. Kommentare und Skript-/Style-Inhalte sind keine Übersetzungstexte. Fehlende Keys und unbekannte unmarkierte Texte führen zu einer Fehlerliste und verhindern das Schreiben der Ausgaben.
 
-Interne Links führen, sofern vorhanden, zur gleichen Sprachfassung; ausgeschlossene Ziele bleiben auf ihren ursprünglichen Routen. Assets erhalten Root-Pfade, lokale Skripte einen zehnstelligen SHA-256-Inhaltshash als `?v=…`. Bei Skriptänderungen deshalb ebenfalls neu bauen. Fragmente, reine Query-URLs und externe Protokolle bleiben erhalten. Ein `noscript`-Stil macht Elemente mit Scroll-Einblendung auch ohne JavaScript sichtbar.
+Interne Links führen, sofern vorhanden, zur gleichen Sprachfassung; ausgeschlossene Ziele bleiben auf ihren ursprünglichen Routen. Assets erhalten Root-Pfade; lokale Skripte, `site.css` und `fonts.css` erhalten einen zehnstelligen SHA-256-Inhaltshash als `?v=…`. Bei Änderungen deshalb ebenfalls neu bauen. Bei `event-quiz.html` aktualisiert der Build ausschließlich den Versionswert von `fonts.css`. Fragmente, reine Query-URLs und externe Protokolle bleiben erhalten. Ohne `.scenes` bleiben alle Szenen vollständig und still; ein vorhandener `noscript`-Stil sichert ältere `.reveal`-Elemente ab.
 
 Canonical, Open-Graph-/Twitter-Metadaten und Seiten-JSON-LD werden pro Sprache gesetzt. Organisationsdaten bleiben erhalten. Alle drei Fassungen erhalten denselben EN/DE/FR/x-default-Satz; an den EN-Dateien wird ausschließlich der markierte `static-language-alternates`-Block eingefügt. Die Sitemap enthält jede der 24 Fassungen mit vollständigem Alternate-Satz; vorhandene andere Einträge bleiben bestehen.
 

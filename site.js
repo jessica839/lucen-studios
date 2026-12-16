@@ -17,6 +17,10 @@
   let previousOverflow = '';
   let heroPassed = false;
   let closeReached = false;
+  const onMediaChange = (media, handler) => {
+    if (typeof media.addEventListener === 'function') media.addEventListener('change', handler);
+    else media.addListener?.(handler);
+  };
 
   function updateBar() {
     if (!bar) return;
@@ -99,7 +103,7 @@
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }
     });
-    desktop.addEventListener('change', () => { if (desktop.matches) setMenu(false); });
+    onMediaChange(desktop, () => { if (desktop.matches) setMenu(false); });
   }
 
   // One delegated click handler keeps action tracking independent of page markup.
@@ -132,7 +136,7 @@
     for (const button of bookingButtons) observer.observe(button);
     refreshBookingButtons();
     refreshBarGeometry();
-    phone.addEventListener('change', () => {
+    onMediaChange(phone, () => {
       refreshBookingButtons();
       refreshBarGeometry();
     });
@@ -175,6 +179,8 @@
   document.addEventListener('focusin', event => {
     const focused = event.target;
     if (!(focused instanceof Element)) return;
+    const build = document.documentElement.classList.contains('scenes') && focused.matches(':focus-visible') && focused.closest('.site-build');
+    if (build) window.scrollTo({ top: build.getBoundingClientRect().bottom + window.scrollY - window.innerHeight, behavior: 'instant' });
     const overlays = [
       bar?.classList.contains('site-bar-visible') ? bar : null,
       document.getElementById('gk-cb')?.classList.contains('gk-cb--visible') ? document.getElementById('gk-cb') : null
@@ -218,7 +224,6 @@
     if (errors.cases && casesFieldset && errors.cases.parentElement !== casesFieldset) casesLegend?.after(errors.cases);
     if (sending) sending.setAttribute('role', 'status');
     if (fields.email) fields.email.spellcheck = false;
-    submit?.removeAttribute('disabled');
 
     const showError = (name, show) => {
       const error = errors[name];
@@ -309,5 +314,75 @@
         submit?.focus();
       }
     });
+    // The contact fields only become usable after the handler above exists.
+    for (const input of fields.cases) input.disabled = false;
+    document.getElementById('caseform-contact').hidden = false;
+    document.getElementById('caseform-fallback').hidden = true;
+    submit?.removeAttribute('disabled');
   }
+})();
+
+// The pen: an edit below the first screen is drawn when the reader gets there. Without this script it is simply there.
+(() => {
+  if (!('IntersectionObserver' in window)) return;
+  // Scroll scenes run in CSS. The head switches them on where scroll timelines exist. Elsewhere this block does, once it can drive them:
+  // the same animations stay paused and take their time from the scroll position.
+  const scenesWanted = matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 480px)');
+  const timelines = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline: view()');
+  const onMediaChange = (media, handler) => {
+    if (typeof media.addEventListener === 'function') media.addEventListener('change', handler);
+    else media.addListener?.(handler);
+  };
+  let scenes = [], sceneFrame = 0;
+  function playScenes() {
+    sceneFrame = 0;
+    for (const { element, moves } of scenes) {
+      const { top, height, bottom } = element.getBoundingClientRect(), view = innerHeight;
+      if (bottom < -view || top > 2 * view) continue;
+      const progress = element.dataset.scene === 'pin' ? -top / (height - view) : (view - top) / (view + height);
+      for (const move of moves) move.currentTime = Math.min(1, Math.max(0, progress)) * 1000;
+    }
+  }
+  function setScenes() {
+    if (timelines) {
+      document.documentElement.classList.toggle('scenes', scenesWanted.matches);
+      return;
+    }
+    const elements = scenesWanted.matches ? [...document.querySelectorAll('[data-scene]')] : [];
+    if (!scenesWanted.matches || !elements.every(element => typeof element.getAnimations === 'function')) {
+      scenes = [];
+      document.documentElement.classList.remove('scenes');
+      return;
+    }
+    document.documentElement.classList.add('scenes');
+    try {
+      scenes = elements.map(element => {
+        const moves = element.getAnimations({ subtree: true }).filter(move => move.animationName?.startsWith('sc-'));
+        // Some partial WAAPI implementations ignore subtree. Keeping scenes off is safer than hiding their unmoved content.
+        if (!moves.length && (element.matches('[data-move], [data-moves]') || element.querySelector('[data-move], [data-moves]'))) throw new Error('Scene animations unavailable');
+        return { element, moves };
+      });
+    } catch {
+      scenes = [];
+      document.documentElement.classList.remove('scenes');
+      return;
+    }
+    playScenes();
+  }
+  if (document.querySelector('[data-scene]')) {
+    setScenes();
+    onMediaChange(scenesWanted, setScenes);
+    if (!timelines) {
+      addEventListener('resize', setScenes);
+      addEventListener('scroll', () => { if (scenes.length) sceneFrame ||= requestAnimationFrame(playScenes); }, { passive: true });
+    }
+    // The building scene needs its layers before it is reached; Safari loads lazy images late.
+    addEventListener('scroll', () => { for (const image of document.querySelectorAll('.site-build img')) image.loading = 'eager'; }, { once: true, passive: true });
+  }
+
+  const edits = scenesWanted.matches ? [...document.querySelectorAll('.site-edit')] : [];
+  const watch = new IntersectionObserver(entries => {
+    for (const { isIntersecting, target } of entries) if (isIntersecting) { watch.unobserve(target); target.classList.remove('pen-wait'); target.classList.add('pen-go'); }
+  }, { rootMargin: '0px 0px -22% 0px' });
+  for (const edit of edits) if (edit.getBoundingClientRect().top > innerHeight) { edit.classList.add('pen-wait'); watch.observe(edit); } else edit.classList.add('pen-go');
 })();

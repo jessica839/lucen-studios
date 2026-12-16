@@ -135,25 +135,15 @@
    "de": "Offerte nach dem Gespräch",
    "fr": "Devis après l’appel"
   },
-  "home.eyebrow": {
-   "en": "Website redesign for owner-run businesses",
-   "de": "Website-Redesign für inhabergeführte Unternehmen",
-   "fr": "Refonte et création de sites web pour PME"
-  },
   "home.h1": {
-   "en": "Your business is better than <em>its website.</em>",
-   "de": "Ihr Unternehmen ist besser als <em>seine Website.</em>",
-   "fr": "Votre entreprise vaut mieux que <em>son site web.</em>"
+   "en": "<span>Your business</span> <span>is better than</span> <span>its website.</span>",
+   "de": "<span>Ihr Unternehmen</span> <span>ist besser als</span> <span>seine Website.</span>",
+   "fr": "<span>Votre entreprise</span> <span>vaut mieux que</span> <span>son site web.</span>"
   },
   "home.lead": {
-   "en": "We find the right words for what you do, then design and build the site around them. Fixed scope, clear price, and it all belongs to you.",
-   "de": "Wir finden die richtigen Worte für das, was Sie tun. Dann gestalten und bauen wir die passende Website dazu. Fester Umfang, klarer Preis, und am Ende gehört alles Ihnen.",
-   "fr": "Nous trouvons les mots justes, puis nous concevons et réalisons le site. Périmètre défini, prix clair, tout vous appartient."
-  },
-  "home.offers.h2": {
-   "en": "Three ways to start.",
-   "de": "Drei Wege zur neuen Website.",
-   "fr": "Trois façons de commencer."
+   "en": "Website redesign for owner-run businesses. We find the right words for what you do, then design and build the site around them.",
+   "de": "Website-Redesign für inhabergeführte Unternehmen. Wir finden die richtigen Worte für das, was Sie tun, und gestalten und bauen die Website dazu.",
+   "fr": "Refonte de sites web pour les entreprises dirigées par leur propriétaire. Nous trouvons les mots justes, puis nous concevons et réalisons le site autour d’eux."
   },
   "home.offers.lp": {
    "en": "One page for one offer, built to turn a click into an inquiry.",
@@ -161,9 +151,9 @@
    "fr": "Une page pour une offre, conçue pour qu’un clic devienne une demande de contact."
   },
   "home.offers.wr": {
-   "en": "Your website redesigned: five pages that show the quality of your work, copy included.",
-   "de": "Ihre Website neu gestaltet: fünf Seiten, die die Qualität Ihrer Arbeit zeigen, Texte inklusive.",
-   "fr": "Votre site repensé : cinq pages qui montrent la qualité de votre travail, textes compris."
+   "en": "Your website redesigned at a fixed price: five pages that show the quality of your work, copy included. Website, code and hosting belong to you.",
+   "de": "Ihre Website neu gestaltet, zum Festpreis: fünf Seiten, die die Qualität Ihrer Arbeit zeigen, Texte inklusive. Website, Code und Hosting gehören Ihnen.",
+   "fr": "Votre site repensé à prix fixe : cinq pages qui montrent la qualité de votre travail, textes compris. Le site, le code et l’hébergement vous appartiennent."
   },
   "home.offers.xl": {
    "en": "More pages, more languages or online sales, quoted after one call.",
@@ -171,29 +161,19 @@
    "fr": "Davantage de pages ou de langues, ou de la vente en ligne, avec un devis après un seul appel."
   },
   "home.offers.link": {
-   "en": "Compare the three offers",
-   "de": "Die drei Angebote vergleichen",
-   "fr": "Comparer les trois offres"
+   "en": "What’s included",
+   "de": "Was alles dazugehört",
+   "fr": "Ce qui est compris"
   },
   "home.work.h2": {
-   "en": "Live, and working for their owners.",
-   "de": "Online und im Einsatz.",
-   "fr": "En ligne, et au service de leurs propriétaires."
+   "en": "Then we build.",
+   "de": "Dann bauen wir.",
+   "fr": "Ensuite, le site."
   },
   "home.work.link": {
    "en": "See all projects",
    "de": "Alle Projekte ansehen",
    "fr": "Voir tous les projets"
-  },
-  "home.process.h2": {
-   "en": "You know your business. <em>We do the heavy lifting.</em>",
-   "de": "Sie kennen Ihr Geschäft. <em>Wir übernehmen die Website.</em>",
-   "fr": "Vous connaissez votre métier. <em>Nous nous chargeons du site.</em>"
-  },
-  "home.process.lead": {
-   "en": "Your part is one conversation, feedback at key stages and the final approval. The messaging, design, build and launch are ours.",
-   "de": "Ihr Teil: ein Gespräch, Feedback an den entscheidenden Stellen und die finale Freigabe. Botschaft, Design, Umsetzung und Livegang übernehmen wir.",
-   "fr": "Votre part : un entretien, vos retours aux étapes clés et la validation finale. Le message, le design, la réalisation et la mise en ligne, c’est nous."
   },
   "site.step1": {
    "en": "Discover",
@@ -231,9 +211,9 @@
    "fr": "Nous réalisons le site, le parcourons avec vous et apportons les modifications convenues."
   },
   "home.step4": {
-   "en": "We test everything, put the site live and hand it over to you.",
-   "de": "Wir testen alles, schalten die Website live und übergeben sie Ihnen.",
-   "fr": "Nous testons tout, mettons le site en ligne et vous le remettons."
+   "en": "We test everything, put the site live and hand it over. Four weeks is our fastest; we agree on yours first.",
+   "de": "Wir testen alles, schalten die Website live und übergeben sie Ihnen. Vier Wochen sind unser schnellstes Tempo; Ihres legen wir vorher gemeinsam fest.",
+   "fr": "Nous testons tout, mettons le site en ligne et vous le remettons. Quatre semaines, c’est notre rythme le plus rapide ; nous fixons le vôtre ensemble au départ."
   },
   "home.check.h2": {
    "en": "See your website the way your customers and Google see it.",
@@ -251,9 +231,9 @@
    "fr": "Et qui répond aux demandes ?"
   },
   "home.ai.text": {
-   "en": "We also build the follow-up, chat and admin workflows behind the website. And if you’d rather learn to use AI yourself, we coach you on your own tasks.",
-   "de": "Wir bauen auch die Abläufe hinter der Website: Nachfassen, Chat und Administration. Und wenn Sie KI lieber selbst nutzen lernen, coachen wir Sie an Ihren eigenen Aufgaben.",
-   "fr": "Nous mettons aussi en place les processus derrière le site : suivi des demandes, chat et tâches administratives. Et si vous préférez apprendre à utiliser l’IA vous-même, nous vous coachons sur vos propres tâches."
+   "en": "You can, faster: we coach you to use AI on your own emails, quotes and reports. Or we build the follow-up and the admin behind your website.",
+   "de": "Sie selbst, nur schneller: Wir coachen Sie darin, KI für Ihre eigenen E-Mails, Offerten und Berichte zu nutzen. Oder wir bauen das Nachfassen und die Administration hinter Ihrer Website.",
+   "fr": "Vous, mais plus vite : nous vous apprenons à utiliser l’IA pour vos e-mails, vos devis et vos rapports. Ou nous mettons en place le suivi des demandes et l’administration derrière votre site."
   },
   "home.ai.link": {
    "en": "AI coaching and implementation",
@@ -261,9 +241,9 @@
    "fr": "Coaching et mise en place de l’IA"
   },
   "home.jess.h2": {
-   "en": "Hi, I’m Jess.",
-   "de": "Hallo, ich bin Jess.",
-   "fr": "Bonjour, je suis Jess."
+   "en": "Jess Gamper Klimmek, founder",
+   "de": "Jess Gamper Klimmek, Gründerin",
+   "fr": "Jess Gamper Klimmek, fondatrice"
   },
   "home.jess.text": {
    "en": "I started in software sales in Silicon Valley, worked in diving and tourism and built my own business in Mexico. The part I’ve loved most has been understanding what makes a business special and helping customers see its value. That is what I do for your website.",
@@ -335,16 +315,6 @@
    "de": "Geschäftsführer &amp; Gründer, Prime Job Consulting GmbH, Jahresanzeigen.de (sinngemäss wiedergegeben)",
    "fr": "Directeur et fondateur, Prime Job Consulting GmbH, Jahresanzeigen.de (traduit de l’allemand)"
   },
-  "quote.david": {
-   "en": "The best to work with, and it gave me a lot of comfort and peace of mind working with you.",
-   "de": "Die Besten, mit denen man zusammenarbeiten kann. Die Zusammenarbeit mit Ihnen hat mir viel Sicherheit und Ruhe gegeben.",
-   "fr": "Les meilleurs avec qui l’on puisse travailler. Collaborer avec vous m’a beaucoup rassuré et m’a apporté une grande tranquillité d’esprit."
-  },
-  "quote.david.role": {
-   "en": "Founder &amp; CEO, XOLO Energy Drink",
-   "de": "Gründer &amp; CEO, XOLO Energy Drink (aus dem Englischen übersetzt)",
-   "fr": "Fondateur et CEO, XOLO Energy Drink (traduit de l’anglais)"
-  },
   "faq.call.q": {
    "en": "What happens on the call?",
    "de": "Was passiert im Gespräch?",
@@ -385,16 +355,6 @@
    "de": "Nein. Website, Code und Hosting-Konto laufen auf Ihren Namen. Sie können also selbst Änderungen vornehmen oder zusammenarbeiten, mit wem Sie möchten. Sollen wir kleine Anpassungen für Sie übernehmen, gibt es dafür das optionale Website Care.",
    "fr": "Non. Le site, le code et le compte d’hébergement sont à votre nom. Vous pouvez donc faire les modifications vous-même ou travailler avec qui vous voulez. Si vous préférez nous confier les petites mises à jour, Website Care est là, en option."
   },
-  "faq.business.q": {
-   "en": "Will a new website bring in more business?",
-   "de": "Bringt eine neue Website mehr Aufträge?",
-   "fr": "Un nouveau site m’apportera-t-il plus de clients ?"
-  },
-  "faq.business.a": {
-   "en": "We don’t guarantee traffic, leads or revenue. What we can promise is a website that explains clearly what you do, builds trust and makes it easy for customers to get in touch.",
-   "de": "Wir garantieren keine Besucherzahlen, Anfragen oder Umsätze. Versprechen können wir eine Website, die Vertrauen schafft, klar erklärt, was Sie tun, und es Ihrer Kundschaft leicht macht, Kontakt aufzunehmen.",
-   "fr": "Nous ne garantissons ni trafic, ni demandes, ni chiffre d’affaires. Ce que nous pouvons promettre, c’est un site qui explique clairement ce que vous faites, inspire confiance et facilite la prise de contact."
-  },
   "close.h2": {
    "en": "Let’s talk about where your website is today.",
    "de": "Sprechen wir darüber, wo Ihre Website heute steht.",
@@ -411,9 +371,9 @@
    "fr": "Vous préférez écrire ?"
   },
   "web.h1": {
-   "en": "Websites, with <em>the writing done for you.</em>",
-   "de": "Websites, bei denen <em>auch die Texte stimmen.</em>",
-   "fr": "Des sites web <em>dont nous écrivons les textes.</em>"
+   "en": "Websites, with the writing done for you.",
+   "de": "Websites, bei denen auch die Texte stimmen.",
+   "fr": "Des sites web dont nous écrivons les textes."
   },
   "web.lead": {
    "en": "Many website projects stall because nobody has time to write the pages. We start there: what your business should say, then how it should look.",
@@ -544,41 +504,6 @@
    "en": "Set out in the quote",
    "de": "Gemäss Offerte",
    "fr": "Précisé dans le devis"
-  },
-  "web.fit.h2": {
-   "en": "Which one fits?",
-   "de": "Was passt zu Ihnen?",
-   "fr": "Quelle offre vous convient ?"
-  },
-  "web.fit.q1": {
-   "en": "You have one thing to sell or announce.",
-   "de": "Sie möchten ein bestimmtes Angebot verkaufen oder etwas ankündigen.",
-   "fr": "Vous avez une seule chose à vendre ou à annoncer."
-  },
-  "web.fit.a1": {
-   "en": "Choose the landing page.",
-   "de": "Wählen Sie die Landingpage.",
-   "fr": "Choisissez la landing page."
-  },
-  "web.fit.q2": {
-   "en": "Your business has outgrown its website.",
-   "de": "Ihre Website passt nicht mehr zu Ihrem Unternehmen.",
-   "fr": "Votre site n’est plus à la hauteur de votre entreprise."
-  },
-  "web.fit.a2": {
-   "en": "Choose the Website Refresh.",
-   "de": "Wählen Sie den Website Refresh.",
-   "fr": "Choisissez le Website Refresh."
-  },
-  "web.fit.q3": {
-   "en": "You need a shop or more than five pages.",
-   "de": "Sie brauchen einen Shop oder mehr als fünf Seiten.",
-   "fr": "Il vous faut une boutique ou plus de cinq pages."
-  },
-  "web.fit.a3": {
-   "en": "Let’s talk.",
-   "de": "Sprechen wir darüber.",
-   "fr": "Parlons-en."
   },
   "web.process.h2": {
    "en": "How a Website Refresh works",
@@ -716,9 +641,9 @@
    "fr": "Pour le Website Refresh, votre créneau est réservé dès le paiement intégral. Pour certains projets, une répartition 70/30 est possible : les 30 % restants sont dus après votre dernière relecture et avant la mise en ligne. Le périmètre, les étapes, les conditions d’annulation et le calendrier figurent dans votre contrat de projet."
   },
   "work.h1": {
-   "en": "Websites we’ve <em>built and launched.</em>",
-   "de": "Websites, die wir <em>gebaut und lanciert haben.</em>",
-   "fr": "Les sites que nous avons <em>réalisés et lancés.</em>"
+   "en": "Websites we’ve built and launched.",
+   "de": "Websites, die wir gebaut und lanciert haben.",
+   "fr": "Les sites que nous avons réalisés et lancés."
   },
   "work.lead": {
    "en": "Four client projects and one brand of our own. All of them are online, so you can look around for yourself.",
@@ -761,9 +686,9 @@
    "fr": "200bar.ai est notre marque pour les centres de plongée, les bateaux de croisière plongée, les resorts et les tour-opérateurs. Avec elle, nous vendons des sites web et de l’automatisation à un seul secteur, et tout le site parle sa langue."
   },
   "story.h1": {
-   "en": "Hi, I’m <em>Jess.</em>",
-   "de": "Hallo, ich bin <em>Jess.</em>",
-   "fr": "Bonjour, je suis <em>Jess.</em>"
+   "en": "<span>Hi, I’m</span> <span>Jess.</span>",
+   "de": "<span>Hallo, ich</span> <span>bin Jess.</span>",
+   "fr": "<span>Bonjour,</span> <span>je suis Jess.</span>"
   },
   "story.p1": {
    "en": "I started my career in software sales in Silicon Valley, then worked in diving and tourism, including building my own business in Mexico. Along the way I’ve worked with people from all over the world and learned that every good business has a story worth telling.",
@@ -871,19 +796,14 @@
    "fr": "Jess sur LinkedIn"
   },
   "ai.h1": {
-   "en": "Well-run. <em>Not manually-run.</em>",
-   "de": "Gut geführt. <em>Nicht von Hand geführt.</em>",
-   "fr": "Une entreprise bien gérée. <em>Mais pas à la main.</em>"
-  },
-  "ai.eyebrow": {
-   "en": "AI coaching and implementation for owner-run businesses",
-   "de": "KI-⁠Coaching und Umsetzung für inhabergeführte Unternehmen",
-   "fr": "Coaching et mise en place de l’IA pour les entreprises dirigées par leur propriétaire"
+   "en": "<span>Well-run.</span> <span>Not manually-⁠run.</span>",
+   "de": "<span>Gut geführt.</span> <span>Nicht von Hand geführt.</span>",
+   "fr": "<span>Bien gérée.</span> <span>Mais pas à la main.</span>"
   },
   "ai.lead": {
-   "en": "Learn to use AI on your own tasks, or have us build it into the way you work. Either way, we start with the job that costs you the most time.",
-   "de": "Lernen Sie, KI für Ihre eigenen Aufgaben zu nutzen, oder lassen Sie uns die Abläufe für Sie bauen. In beiden Fällen beginnen wir mit der Arbeit, die Sie am meisten Zeit kostet.",
-   "fr": "Apprenez à utiliser l’IA pour vos propres tâches, ou confiez-nous la mise en place. Dans les deux cas, nous commençons par le travail qui vous prend le plus de temps."
+   "en": "AI coaching and implementation for owner-run businesses. Learn to use AI on your own tasks, or have us build it into the way you work.",
+   "de": "KI-⁠Coaching und Umsetzung für inhabergeführte Unternehmen. Lernen Sie, KI für Ihre eigenen Aufgaben zu nutzen, oder lassen Sie uns die Abläufe für Sie bauen.",
+   "fr": "Coaching et mise en place de l’IA pour les entreprises dirigées par leur propriétaire. Apprenez à utiliser l’IA pour vos propres tâches, ou confiez-nous la mise en place."
   },
   "ai.int.h2": {
    "en": "AI implementation",
@@ -1090,11 +1010,6 @@
    "de": "Schliessen",
    "fr": "Fermer"
   },
-  "site.portrait.caption": {
-   "en": "Jess Gamper Klimmek, Lucerne",
-   "de": "Jess Gamper Klimmek, Luzern",
-   "fr": "Jess Gamper Klimmek, Lucerne"
-  },
   "web.proof.h2": {
    "en": "What it looks like when it’s live",
    "de": "So sieht es aus, wenn es live ist",
@@ -1120,11 +1035,6 @@
    "de": "Die Prompts und Anleitungen, die wir in den Terminen schreiben, behalten Sie.",
    "fr": "Vous gardez les prompts et les instructions que nous rédigeons pendant les séances."
   },
-  "ai.coach.note": {
-   "en": "fixed price",
-   "de": "Fixpreis",
-   "fr": "prix fixe"
-  },
   "ai.coach.team": {
    "en": "For a whole team, we plan a session around your tasks and quote it after the call.",
    "de": "Für ein ganzes Team planen wir eine Schulung rund um Ihre Aufgaben, mit Offerte nach dem Gespräch.",
@@ -1149,6 +1059,276 @@
    "en": "We start with the tools you already have. If you have none, we choose one together, and you pay any subscription directly to the provider. Before the first session we agree which information stays out of it, such as customer names or contract details.",
    "de": "Wir beginnen mit den Tools, die Sie schon haben. Haben Sie noch keines, wählen wir gemeinsam eines aus; ein Abo bezahlen Sie direkt beim Anbieter. Vor dem ersten Termin legen wir fest, welche Informationen nicht hineingehören, zum Beispiel Kundennamen oder Vertragsdetails.",
    "fr": "Nous partons des outils que vous avez déjà. Si vous n’en avez pas, nous en choisissons un ensemble, et vous payez l’abonnement éventuel directement au fournisseur. Avant la première séance, nous définissons quelles informations n’y ont pas leur place, par exemple les noms de clients ou les détails de contrats."
+  },
+  "site.struck": {
+   "en": "What other websites say:",
+   "de": "Auf anderen Websites steht:",
+   "fr": "Ce qu’on lit sur d’autres sites :"
+  },
+  "home.struck": {
+   "en": "Welcome to our website. We offer innovative solutions.",
+   "de": "Herzlich willkommen. Wir bieten innovative Lösungen.",
+   "fr": "Bienvenue. Nous proposons des solutions innovantes."
+  },
+  "words.h2": {
+   "en": "First we fix the words.",
+   "de": "Zuerst die Worte.",
+   "fr": "D’abord, les mots."
+  },
+  "words.text": {
+   "en": "Many website projects stall because nobody has time to write the pages. We start there: what your business should say, and what it can stop saying.",
+   "de": "Viele Website-Projekte bleiben liegen, weil niemand Zeit hat, die Texte zu schreiben. Genau dort fangen wir an: was Ihr Unternehmen sagen soll, und was es weglassen kann.",
+   "fr": "Beaucoup de projets de site s’enlisent parce que personne n’a le temps d’écrire les pages. C’est par là que nous commençons : ce que votre entreprise doit dire, et ce qu’elle peut cesser de dire."
+  },
+  "words.1.who": {
+   "en": "A joinery",
+   "de": "Eine Schreinerei",
+   "fr": "Une menuiserie"
+  },
+  "words.1.before": {
+   "en": "High-quality solutions in wood.",
+   "de": "Hochwertige Lösungen aus Holz.",
+   "fr": "Des solutions en bois de haute qualité."
+  },
+  "words.1.after": {
+   "en": "Kitchens in oak and walnut, measured, built and fitted by the same two people.",
+   "de": "Küchen aus Eiche und Nussbaum, ausgemessen, gebaut und montiert von denselben zwei Leuten.",
+   "fr": "Des cuisines en chêne et en noyer, mesurées, fabriquées et posées par les deux mêmes personnes."
+  },
+  "words.2.who": {
+   "en": "A broker",
+   "de": "Ein Versicherungsbroker",
+   "fr": "Un courtier en assurances"
+  },
+  "words.2.before": {
+   "en": "Your trusted partner in all insurance matters.",
+   "de": "Ihr zuverlässiger Partner in allen Versicherungsfragen.",
+   "fr": "Votre partenaire de confiance pour toutes vos assurances."
+  },
+  "words.2.after": {
+   "en": "Bring us your policies. We’ll tell you which ones you don’t need.",
+   "de": "Bringen Sie Ihre Policen mit. Wir sagen Ihnen, welche Sie nicht brauchen.",
+   "fr": "Apportez vos polices. Nous vous dirons lesquelles sont inutiles."
+  },
+  "words.3.who": {
+   "en": "A physio practice",
+   "de": "Eine Physiotherapie",
+   "fr": "Un cabinet de physiothérapie"
+  },
+  "words.3.before": {
+   "en": "Your health is our top priority.",
+   "de": "Ihre Gesundheit liegt uns am Herzen.",
+   "fr": "Votre santé est notre priorité."
+  },
+  "words.3.after": {
+   "en": "Back pain? We have appointments before work and after six.",
+   "de": "Rückenschmerzen? Termine gibt es auch vor der Arbeit und nach 18 Uhr.",
+   "fr": "Mal au dos ? Nous avons des rendez-vous avant le travail et après 18 heures."
+  },
+  "words.note": {
+   "en": "Made-up businesses. Your sentences come out of our first conversation.",
+   "de": "Erfundene Betriebe. Ihre Sätze entstehen aus unserem ersten Gespräch.",
+   "fr": "Entreprises fictives. Vos phrases à vous naîtront de notre premier entretien."
+  },
+  "home.live.h2": {
+   "en": "Built and live.",
+   "de": "Gebaut und online.",
+   "fr": "Réalisés et en ligne."
+  },
+  "build.1": {
+   "en": "The words come first.",
+   "de": "Zuerst stehen die Worte.",
+   "fr": "Les mots viennent en premier."
+  },
+  "build.2": {
+   "en": "The layout goes around them.",
+   "de": "Darum herum entsteht das Layout.",
+   "fr": "La mise en page s’organise autour."
+  },
+  "build.3": {
+   "en": "The picture sits behind them.",
+   "de": "Dahinter liegt das Bild.",
+   "fr": "L’image se place derrière."
+  },
+  "build.4": {
+   "en": "The buttons go on top.",
+   "de": "Obenauf liegen die Buttons.",
+   "fr": "Les boutons viennent par-dessus."
+  },
+  "letter.in": {
+   "en": "Inquiry, 21:40",
+   "de": "Anfrage, 21.40 Uhr",
+   "fr": "Demande, 21 h 40"
+  },
+  "letter.ask": {
+   "en": "How much is an oak kitchen, about three metres? And when could you fit it?",
+   "de": "Was kostet eine Küche in Eiche, etwa drei Meter? Und wann könnten Sie sie einbauen?",
+   "fr": "Combien coûte une cuisine en chêne d’environ trois mètres ? Et quand pourriez-vous la poser ?"
+  },
+  "letter.out": {
+   "en": "Reply, drafted by AI, corrected by you",
+   "de": "Antwort, von der KI entworfen, von Ihnen korrigiert",
+   "fr": "Réponse, rédigée par l’IA, corrigée par vous"
+  },
+  "letter.cut1": {
+   "en": "Thank you for your valued inquiry.",
+   "de": "Vielen Dank für Ihre geschätzte Anfrage.",
+   "fr": "Nous vous remercions de votre aimable demande."
+  },
+  "letter.new1": {
+   "en": "Good evening, Ms Keller.",
+   "de": "Guten Abend, Frau Keller.",
+   "fr": "Bonsoir Madame Keller."
+  },
+  "letter.keep1": {
+   "en": "For three metres in oak we need to measure first. That takes half an hour and costs nothing.",
+   "de": "Für drei Meter in Eiche müssen wir zuerst ausmessen. Das dauert eine halbe Stunde und kostet nichts.",
+   "fr": "Pour trois mètres en chêne, nous devons d’abord prendre les mesures. Cela dure une demi-heure et ne coûte rien."
+  },
+  "letter.cut2": {
+   "en": "We will get back to you shortly.",
+   "de": "Wir melden uns in Kürze bei Ihnen.",
+   "fr": "Nous reviendrons vers vous dans les meilleurs délais."
+  },
+  "letter.new2": {
+   "en": "Would Thursday at five suit you?",
+   "de": "Passt Ihnen Donnerstag um fünf?",
+   "fr": "Jeudi à 17 heures, cela vous convient ?"
+  },
+  "letter.note": {
+   "en": "Made-up example.",
+   "de": "Erfundenes Beispiel.",
+   "fr": "Exemple fictif."
+  },
+  "close.struck": {
+   "en": "Please do not hesitate to contact us.",
+   "de": "Zögern Sie nicht, uns zu kontaktieren.",
+   "fr": "N’hésitez pas à nous contacter."
+  },
+  "web.struck": {
+   "en": "Please send us your texts by Friday.",
+   "de": "Bitte senden Sie uns Ihre Texte bis Freitag.",
+   "fr": "Merci de nous envoyer vos textes d’ici vendredi."
+  },
+  "stage.q1": {
+   "en": "Who buys from you?",
+   "de": "Wer kauft bei Ihnen?",
+   "fr": "Qui achète chez vous ?"
+  },
+  "stage.a1": {
+   "en": "Families who are renovating.",
+   "de": "Familien, die umbauen.",
+   "fr": "Des familles qui rénovent."
+  },
+  "stage.q2": {
+   "en": "What do they ask first?",
+   "de": "Was fragen sie zuerst?",
+   "fr": "Que demandent-elles d’abord ?"
+  },
+  "stage.a2": {
+   "en": "The price. Then the date.",
+   "de": "Den Preis. Dann den Termin.",
+   "fr": "Le prix. Puis la date."
+  },
+  "stage.q3": {
+   "en": "Why you?",
+   "de": "Warum Sie?",
+   "fr": "Pourquoi vous ?"
+  },
+  "stage.a3": {
+   "en": "It’s always the same two of us, from measuring to fitting.",
+   "de": "Es kommen immer dieselben zwei, vom Ausmessen bis zum Einbau.",
+   "fr": "Ce sont toujours les deux mêmes personnes, des mesures à la pose."
+  },
+  "stage.head": {
+   "en": "Kitchens in oak and walnut.",
+   "de": "Küchen aus Eiche und Nussbaum.",
+   "fr": "Des cuisines en chêne et en noyer."
+  },
+  "stage.nav1": {
+   "en": "Kitchens",
+   "de": "Küchen",
+   "fr": "Cuisines"
+  },
+  "stage.nav2": {
+   "en": "Workshop",
+   "de": "Werkstatt",
+   "fr": "Atelier"
+  },
+  "stage.nav3": {
+   "en": "Contact",
+   "de": "Kontakt",
+   "fr": "Contact"
+  },
+  "stage.note": {
+   "en": "The joinery is made up.",
+   "de": "Die Schreinerei ist erfunden.",
+   "fr": "La menuiserie est fictive."
+  },
+  "work.struck": {
+   "en": "A selection of our exciting digital projects.",
+   "de": "Eine Auswahl unserer spannendsten Projekte.",
+   "fr": "Une sélection de nos projets les plus passionnants."
+  },
+  "story.struck": {
+   "en": "Passionate, results-driven team player.",
+   "de": "Leidenschaftliche Macherin mit Hands-on-Mentalität.",
+   "fr": "Passionnée, dynamique et orientée résultats."
+  },
+  "story.lead": {
+   "en": "I find out what makes a business special, and help its customers see it. That’s what I do for your website.",
+   "de": "Ich finde heraus, was ein Unternehmen besonders macht, und mache es für seine Kundschaft sichtbar. Genau das tue ich für Ihre Website.",
+   "fr": "Je cherche ce qui rend une entreprise unique et je le montre à ses clients. C’est ce que je fais pour votre site."
+  },
+  "ai.struck": {
+   "en": "Unleash the power of AI.",
+   "de": "Entfesseln Sie die Kraft der KI.",
+   "fr": "Libérez la puissance de l’IA."
+  },
+  "build.img.words.wide": {
+   "en": "/assets/img/site/build-words-en-1600.webp",
+   "de": "/assets/img/site/build-words-de-1600.webp",
+   "fr": "/assets/img/site/build-words-en-1600.webp"
+  },
+  "build.img.words.phone": {
+   "en": "/assets/img/site/build-words-en-780.webp",
+   "de": "/assets/img/site/build-words-de-780.webp",
+   "fr": "/assets/img/site/build-words-en-780.webp"
+  },
+  "build.img.parts.wide": {
+   "en": "/assets/img/site/build-parts-en-1600.webp",
+   "de": "/assets/img/site/build-parts-de-1600.webp",
+   "fr": "/assets/img/site/build-parts-en-1600.webp"
+  },
+  "build.img.parts.phone": {
+   "en": "/assets/img/site/build-parts-en-780.webp",
+   "de": "/assets/img/site/build-parts-de-780.webp",
+   "fr": "/assets/img/site/build-parts-en-780.webp"
+  },
+  "build.img.long.wide": {
+   "en": "/assets/img/site/planet-scuba-mexico-long-en-1600.webp",
+   "de": "/assets/img/site/planet-scuba-mexico-long-de-1600.webp",
+   "fr": "/assets/img/site/planet-scuba-mexico-long-en-1600.webp"
+  },
+  "build.img.long.phone": {
+   "en": "/assets/img/site/planet-scuba-mexico-long-en-780.webp",
+   "de": "/assets/img/site/planet-scuba-mexico-long-de-780.webp",
+   "fr": "/assets/img/site/planet-scuba-mexico-long-en-780.webp"
+  },
+  "quote.xolo": {
+   "en": "The best to work with, and it gave me a lot of comfort and peace of mind working with you.",
+   "de": "Die Besten, mit denen man zusammenarbeiten kann. Die Zusammenarbeit mit Ihnen hat mir viel Sicherheit und Ruhe gegeben.",
+   "fr": "Les meilleurs avec qui l’on puisse travailler. Collaborer avec vous m’a beaucoup rassuré et m’a apporté une grande tranquillité d’esprit."
+  },
+  "quote.xolo.role": {
+   "en": "Founder &amp; CEO, XOLO Energy Drink",
+   "de": "Gründer &amp; CEO, XOLO Energy Drink (aus dem Englischen übersetzt)",
+   "fr": "Fondateur et CEO, XOLO Energy Drink (traduit de l’anglais)"
+  },
+  "caseform.fallback": {
+   "en": "Tell us by email which ones you would like:",
+   "de": "Schreiben Sie uns, welche Sie möchten:",
+   "fr": "Écrivez-nous lesquelles vous intéressent :"
   }
  }
 }

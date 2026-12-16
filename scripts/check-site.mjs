@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { parseHTML, serialize, decode, localizeAction, loadSiteCopy, assertEnglishCopyDrift, patchPartial, stampLocalAssetVersions } from './build-lang-pages.mjs';
+import { checkLook } from './check-look.mjs';
 
 const root = new URL('../', import.meta.url), origin = 'https://www.gamperklimmek.com';
 const read = name => readFile(new URL(name, root), 'utf8');
@@ -20,21 +21,251 @@ const cls = (node, name) => (node.attrs?.class ?? '').split(/\s+/).includes(name
 const text = node => node.type === 'text' ? decode(node.value) : (node.children ?? []).map(text).join('');
 const norm = value => decode(value ?? '').replace(/\s+/g, ' ').trim();
 const one = (nodes, test, note) => { const found = nodes.filter(test); assert.equal(found.length, 1, note); return found[0]; };
-const hashes = Object.fromEntries(await Promise.all(['site.js', 'currency.js', 'cookie-consent.js', 'site.css'].map(async name => [name, createHash('sha256').update(await read(name)).digest('hex').slice(0, 10)])));
+const hashes = Object.fromEntries(await Promise.all(['site.js', 'currency.js', 'cookie-consent.js', 'site.css', 'fonts.css'].map(async name => [name, createHash('sha256').update(await read(name)).digest('hex').slice(0, 10)])));
 const contracts = {
-  index: { sections: [['hero','home.h1'],['offers','home.offers.h2'],['work','home.work.h2'],['quotes','quote.nico'],['process','home.process.h2'],['check','home.check.h2'],['ai','home.ai.h2'],['jess','home.jess.h2'],['questions','site.faq.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','hero','check','close'] }, prices: [['2900','2900','3400'],['2900','2900','3400'],['4900','4900','5700'],['4900','4900','5700']] },
-  websites: { sections: [['hero','web.h1'],['offers','web.offers.h2'],['proof','web.proof.h2'],['fit','web.fit.h2'],['process','web.process.h2'],['care','web.care.h2'],['count','web.count.h2'],['questions','site.faq.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','offers-landing','offers-refresh','offers-larger','bar','close'], check: ['menu','hero','close'] }, prices: [['2900','2900','3400'],['4900','4900','5700'],['195','195','230']] },
-  work: { sections: [['hero','work.h1'],['jahresanzeigen','work.ja.text'],['xolo','work.xolo.text'],['planet-scuba-travel','work.pst.text'],['planet-scuba-mexico','work.psm.text'],['200bar','work.200.text'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','close'] }, prices: [] },
+  index: { sections: [['hero','home.h1'],['words','words.h2'],['build','home.work.h2'],['work','home.live.h2'],['offers','site.offer.wr.name'],['jess','home.jess.h2'],['ai','home.ai.h2'],['check','home.check.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','check','close'] }, prices: [['4900','4900','5700'],['2900','2900','3400'],['4900','4900','5700'],['2900','2900','3400'],['900','900','940']] },
+  websites: { sections: [['hero','web.h1'],['offers','web.offers.h2'],['process','web.process.h2'],['proof','web.proof.h2'],['care','web.care.h2'],['count','web.count.h2'],['questions','site.faq.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','offers-landing','offers-refresh','offers-larger','bar','close'], check: ['menu','hero','close'] }, prices: [['4900','4900','5700'],['2900','2900','3400'],['195','195','230']] },
+  work: { sections: [['hero','work.h1'],['jahresanzeigen','work.ja.text'],['xolo','work.xolo.text'],['planet-scuba-mexico','work.psm.text'],['planet-scuba-travel','work.pst.text'],['200bar','work.200.text'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','close'] }, prices: [] },
   story: { sections: [['hero','story.h1'],['why','story.why.h2'],['timeline','story.time.h2'],['close','close.h2']], actions: { book: ['nav','menu','hero','bar','close'], check: ['menu','close'] }, prices: [] },
-  ai: { sections: [['hero','ai.h1'],['coaching','ai.coach.h2'],['integration','ai.int.h2'],['cases','ai.cases.h2'],['who','ai.who.h2'],['questions','site.faq.h2'],['newsletter','ai.nl.h2'],['close','ai.close.h2']], actions: { book: ['nav','menu','hero','coaching','implementation','bar','close'], check: ['menu'] }, prices: [['900','900','940'],['950','950','990'],['2900','2900','3000'],['390','390','390']] }
+  ai: { sections: [['hero','ai.h1'],['coaching','ai.coach.h2'],['integration','ai.int.h2'],['who','ai.who.h2'],['cases','ai.cases.h2'],['questions','site.faq.h2'],['newsletter','ai.nl.h2'],['close','ai.close.h2']], actions: { book: ['nav','menu','hero','coaching','implementation','bar','close'], check: ['menu'] }, prices: [['900','900','940'],['950','950','990'],['2900','2900','3000'],['390','390','390']] }
 };
+
+// Literal baseline action addresses and labels. Do not derive these from page markup.
+const literalActions = {
+  "index": {
+    "en": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-nav",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-hero",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-bar"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-check",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close"
+      ]
+    },
+    "de": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-nav-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-hero-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-bar-de&lang=de"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-de",
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-check-de",
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-de"
+      ]
+    },
+    "fr": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-nav-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-hero-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-bar-fr"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-menu-fr",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-check-fr",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=home-close-fr"
+      ]
+    }
+  },
+  "websites": {
+    "en": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-nav",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-refresh",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-landing",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-larger",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-bar"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close"
+      ]
+    },
+    "de": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-nav-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-refresh-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-landing-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-larger-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-bar-de&lang=de"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-de",
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-de",
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-de"
+      ]
+    },
+    "fr": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-nav-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-refresh-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-landing-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-offers-larger-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-bar-fr"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-menu-fr",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-hero-fr",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=websites-close-fr"
+      ]
+    }
+  },
+  "work": {
+    "en": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-nav",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-hero",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-bar"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close"
+      ]
+    },
+    "de": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-nav-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-hero-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-bar-de&lang=de"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-de",
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-de"
+      ]
+    },
+    "fr": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-nav-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-hero-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-bar-fr"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-menu-fr",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=work-close-fr"
+      ]
+    }
+  },
+  "story": {
+    "en": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-nav",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-hero",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-bar"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close"
+      ]
+    },
+    "de": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-nav-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-hero-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-bar-de&lang=de"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-de",
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-de"
+      ]
+    },
+    "fr": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-nav-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-hero-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-bar-fr"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-menu-fr",
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=story-close-fr"
+      ]
+    }
+  },
+  "ai": {
+    "en": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-nav",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-hero",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-coaching",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-implementation",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-close",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-bar"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu"
+      ]
+    },
+    "de": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-nav-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-hero-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-coaching-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-implementation-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-close-de&lang=de",
+        "https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-bar-de&lang=de"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-de"
+      ]
+    },
+    "fr": {
+      "book": [
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-nav-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-hero-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-coaching-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-implementation-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-close-fr",
+        "https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-bar-fr"
+      ],
+      "check": [
+        "https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=ai-menu-fr"
+      ]
+    }
+  }
+};
+
 const docs = new Map(); for (const page of pages) for (const lang of langs) docs.set(route(page, lang), await read(file(page, lang)));
 function action(kind, page, position, lang) {
   const base = kind === 'book' ? 'https://link.gamperklimmek.com/widget/bookings/' : 'https://audit.gamperklimmek.com/';
   const endpoint = kind === 'book' ? (lang === 'de' ? '30min_gespraech' : '30min_conversation') : (lang === 'de' ? 'de/' : '');
   return `${base}${endpoint}?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=${label(page)}-${position}${lang === 'en' ? '' : `-${lang}`}${kind === 'book' && lang === 'de' ? '&lang=de' : ''}`;
 }
-function expected(kind, page, lang) { return contracts[page].actions[kind].map(position => [`${label(page)}-${position}${lang === 'en' ? '' : `-${lang}`}`, action(kind, page, position, lang)]).sort(); }
+function expected(kind, page, lang) {
+  return literalActions[page][lang][kind].map(href => [new URL(href).searchParams.get('utm_content'), href]).sort();
+}
 function checkHeader(nodes, page, lang, note) {
   const header = one(nodes, n => cls(n,'site-header'), `${note}: header`); one(nodes, n => cls(n,'site-footer'), `${note}: footer`);
   const bar = one(nodes, n => cls(n,'site-bar'), `${note}: phone bar`); assert.ok(Object.hasOwn(bar.attrs,'inert'), `${note}: bar starts inert`);
@@ -54,6 +285,47 @@ function checkActions(nodes, page, lang, note) {
     assert.deepEqual(actual,expected(kind,page,lang),`${note}: exact ${kind} actions`);
     for (const link of links.filter(n => new URL(n.attrs.href,origin).hostname === host)) { assert.equal(cls(link,'site-button'),kind === 'book',`${note}: ${kind} presentation`); assert.ok(!link.attrs.target,`${note}: same tab action`); }
   }
+}
+function checkRevFour(html,nodes,sections,page,lang,note) {
+  const toggle=one(nodes,n=>cls(n,'site-menu-toggle'),`${note}: menu toggle`); for(const key of ['site.nav.menu','site.nav.close'])one((toggle.children??[]).filter(n=>n.type==='element'),n=>n.tag==='span'&&n.attrs['data-i18n']===key,`${note}: ${key} label`);
+  const hero = one(sections, n => n.attrs.id === 'hero', `${note}: hero`), h1 = one(elements(hero), n => n.tag === 'h1', `${note}: hero h1`);
+  const struck = elements(hero).filter(n => cls(n,'site-struck'));
+  assert.equal(struck.length,1,`${note}: one struck hero sentence`);
+  assert.ok(elements(hero).indexOf(struck[0]) < elements(hero).indexOf(h1),`${note}: struck sentence before h1`);
+  one(elements(struck[0]), n => cls(n,'site-vh'), `${note}: struck introduction`);
+  const del = one(elements(struck[0]), n => n.tag === 'del', `${note}: struck deletion`);
+  const key = {index:'home.struck',websites:'web.struck',work:'work.struck',story:'story.struck',ai:'ai.struck'}[page];
+  assert.equal(del.attrs['data-i18n'],key,`${note}: localized struck key`); assert.equal(norm(text(del)),norm(copy[key][lang]),`${note}: localized struck text`);
+  const free = one(elements(hero),n => n.attrs['data-i18n'] === 'site.cta.free',`${note}: hero free call`); assert.equal(free.tag,'p',`${note}: free call paragraph`); assert.ok(cls(free,'site-cta-note'),`${note}: free call class`); const bookingParent=one(elements(hero),n => (n.children??[]).includes(free),`${note}: free call wrapper`), previous=(bookingParent.children??[]).filter(n=>n.type==='element').at(-2); assert.ok(previous?.tag==='a'&&cls(previous,'site-button'),`${note}: free call after booking`);
+  if (['index','websites'].includes(page)) { const actions=one(elements(hero),n=>cls(n,'site-actions'),`${note}: hero actions`);assert.ok(bookingParent!==actions&&elements(actions).includes(bookingParent),`${note}: hero note wrapper`); }
+  if (page === 'index') { const lead = one(elements(hero),n => n.attrs['data-i18n'] === 'home.lead',`${note}: first-screen lead`); assert.match(`${text(h1)} ${text(lead)}`,lang === 'fr' ? /refonte/i : /redesign/i,`${note}: first screen names redesign`); }
+  for (const image of nodes.filter(n => n.tag === 'img')) for (const attr of ['width','height','alt']) assert.ok(Object.hasOwn(image.attrs,attr),`${note}: image ${attr}`);
+  assert.ok(!nodes.some(n => n.tag === 'img' && /^https?:/i.test(n.attrs.src ?? '')),`${note}: no outside image`);
+  if (page === 'index') {
+    const build = one(sections,n => n.attrs.id === 'build',`${note}: build`), stack = one(elements(build),n => cls(n,'site-stack'),`${note}: build stack`);
+    assert.equal(build.attrs['data-scene'],'pin',`${note}: build pin`); assert.equal(stack.attrs['aria-hidden'],'true',`${note}: build stack aria hidden`);
+    for (const image of elements(stack).filter(n => n.tag === 'img')) { assert.equal(image.attrs.loading,'lazy',`${note}: build image lazy`); assert.equal(image.attrs.alt,'',`${note}: build image alt`); }
+    const outside = elements(build).filter(n => !elements(stack).includes(n)); assert.ok(outside.some(n => n.tag === 'h2') && outside.filter(n => n.tag === 'li').length === 4 && outside.some(n => n.tag === 'a'),`${note}: build copy outside picture stack`);
+    const source = serialize(build), good = lang === 'de' ? '-de-' : '-en-', bad = lang === 'de' ? '-en-' : '-de-'; assert.ok(source.includes(good) && !source.includes(bad),`${note}: localized build layers`);
+  }
+  if (page === 'work') {
+    const urls = {jahresanzeigen:'https://jahresanzeigen.de',xolo:'https://www.energybyxolo.com/en','planet-scuba-mexico':'https://www.planetscubamexico.com','planet-scuba-travel':'https://www.planet-scuba-travel.com','200bar':'https://www.200bar.ai'};
+    for (const [id,href] of Object.entries(urls)) { const section = one(sections,n => n.attrs.id === id,`${note}: ${id}`), links = elements(section).filter(n => n.tag === 'a' && n.attrs.href === href); const picture = one(links,n => n.attrs['aria-hidden'] === 'true',`${note}: ${id} linked picture`); assert.equal(picture.attrs.tabindex,'-1',`${note}: ${id} picture tabindex`); assert.ok(elements(section).some(n => n.tag === 'h2' && elements(n).some(x => x.tag === 'a' && x.attrs.href === href && !Object.hasOwn(x.attrs,'aria-hidden'))),`${note}: ${id} project-name link`); }
+    assert.ok(!html.includes('planetscubatravel.com'),`${note}: no wrong Planet Scuba domain`);
+    const first = one(elements(one(sections,n => n.attrs.id === 'jahresanzeigen',`${note}: first case`)),n => n.tag === 'img' && n.attrs.fetchpriority === 'high',`${note}: eager first work image`); assert.equal(first.attrs.loading,undefined,`${note}: first work image eager`);
+  }
+}
+function checkScenes(html, css, note) {
+  const names = new Set(), used = new Set([...css.matchAll(/(?:--m\s*:\s*|animation\s*:\s*)(sc-[\w-]+)/g)].map(m => m[1]));
+  for (const match of css.matchAll(/@keyframes\s+(sc-[\w-]+)\s*\{/g)) {
+    names.add(match[1]); let level=1, at=match.index + match[0].length;
+    for (; at < css.length && level; at++) { if (css[at] === '{') level++; else if (css[at] === '}') level--; }
+    const body=css.slice(match.index + match[0].length,at-1);
+    for (const declaration of body.matchAll(/(?:^|[;{])\s*([\w-]+)\s*:/gm)) assert.ok(['transform','opacity','visibility','clip-path','background-size','stroke-dashoffset','animation-timing-function'].includes(declaration[1]),`${note}: ${match[1]} only changes approved properties`);
+  }
+  for (const name of used) assert.ok(names.has(name),`${note}: ${name} keyframes exist`); for (const name of names) assert.ok(used.has(name),`${note}: ${name} is used`);
+  function walk(node,inScene=false) { const scene=inScene || (node.type === 'element' && Object.hasOwn(node.attrs,'data-scene')); if (node.type === 'element' && (Object.hasOwn(node.attrs,'data-move') || Object.hasOwn(node.attrs,'data-moves'))) assert.ok(scene,`${note}: moving part inside scene`); for (const child of node.children ?? []) walk(child,scene); }
+  walk(parseHTML(html));
 }
 function jsonLdObjects(nodes, note) {
   return nodes.filter(n => n.tag === 'script' && n.attrs.type === 'application/ld+json').flatMap(n => {
@@ -94,8 +366,9 @@ function checkRevTwoPageText(nodes, sections, page, lang, note) {
   const title = one(nodes, node => node.tag === 'title', `${note}: title`);
   if (page === 'index' || page === 'websites') assert.match(text(title), redesignWord[lang], `${note}: title names redesign`);
   if (page === 'index') {
-    const eyebrow = one(elements(sections.find(section => section.attrs.id === 'hero')), node => node.attrs['data-i18n'] === 'home.eyebrow', `${note}: home eyebrow`);
-    assert.match(text(eyebrow), redesignWord[lang], `${note}: first screen names redesign`);
+    const hero = sections.find(section => section.attrs.id === 'hero');
+    const lead = one(elements(hero), node => node.attrs['data-i18n'] === 'home.lead', `${note}: home lead`);
+    assert.match(text(lead), redesignWord[lang], `${note}: first screen lead names redesign`);
   }
   if (page === 'websites') {
     const questions = sections.find(section => section.attrs.id === 'questions');
@@ -123,170 +396,149 @@ export function checkPage(html, lang, page, expectedCopy = copy) {
   assert.ok(!nodes.some(n => n.tag === 'script' && /(?:^|\/)i18n\.js(?:\?|$)/.test(n.attrs.src ?? '')),`${note}: no i18n`);
   for (const name of ['site.js','currency.js','cookie-consent.js']) { const script = one(nodes,n => n.tag === 'script' && (n.attrs.src ?? '').startsWith(`/${name}?v=`),`${note}: ${name}`); assert.ok(Object.hasOwn(script.attrs,'defer'),`${note}: deferred ${name}`); assert.equal(script.attrs.src,`/${name}?v=${hashes[name]}`,`${note}: current ${name}`); }
   one(nodes,n => n.tag === 'link' && n.attrs.rel === 'stylesheet' && n.attrs.href === `/site.css?v=${hashes['site.css']}`,`${note}: stylesheet`);
+  one(nodes,n => n.tag === 'link' && n.attrs.rel === 'stylesheet' && n.attrs.href === `/fonts.css?v=${hashes['fonts.css']}`,`${note}: fonts stylesheet`);
   assert.ok(!nodes.some(n => Object.hasOwn(n.attrs,'onclick')),`${note}: no inline handlers`); checkHeader(nodes,page,lang,note); checkStructuredData(nodes,page,note);
   const sections = elements(main).filter(n => n.tag === 'section'); assert.deepEqual(sections.map(n => n.attrs.id),contracts[page].sections.map(([id]) => id),`${note}: section order`);
   checkActions(nodes,page,lang,note);
+  checkRevFour(html,nodes,sections,page,lang,note);
   checkRoundTwo(nodes,page,lang,note);
   for (const [id,key] of contracts[page].sections) assert.ok(elements(sections.find(n => n.attrs.id === id)).some(n => n.attrs['data-i18n'] === key),`${note}: ${id} key`);
-  checkRevTwoPageText(nodes, sections, page, lang, note);
+  checkRevTwoPageText(nodes,sections,page,lang,note);
   for (const node of nodes.filter(n => Object.hasOwn(expectedCopy,n.attrs['data-i18n']))) { const key = node.attrs['data-i18n'], actual = node.attrs['data-i18n-attr'] ? node.attrs[node.attrs['data-i18n-attr']] : node.children.map(serialize).join(''); assert.equal(norm(actual),norm(expectedCopy[key][lang]),`${note}: exact ${key}`); }
   if (lang === 'en') assertEnglishCopyDrift(html,page,expectedCopy);
   const prices = nodes.filter(n => Object.hasOwn(n.attrs,'data-price-chf')); assert.deepEqual(prices.map(n => ['chf','eur','usd'].map(c => n.attrs[`data-price-${c}`])).sort(),contracts[page].prices.slice().sort(),`${note}: prices`);
   for (const price of prices) { assert.ok(!nodes.some(n => n.attrs['data-i18n'] && n !== price && elements(n).includes(price)),`${note}: price outside translation`); assert.equal(text(price),`CHF\u00a0${Number(price.attrs['data-price-chf']).toLocaleString('en-US').replaceAll(',','’')}`,`${note}: static price`); }
-  if (page === 'index') { const jess = one(sections,n => n.attrs.id === 'jess',`${note}: Jess`), image = one(elements(jess),n => n.tag === 'img',`${note}: Jess face`); assert.equal(image.attrs.src,'/assets/img/site/jess-face-560.webp',`${note}: Jess face source`); assert.equal(image.attrs.width,'560',`${note}: Jess width`); assert.equal(image.attrs.height,'560',`${note}: Jess height`); assert.equal(image.attrs.loading,'lazy',`${note}: Jess lazy`); assert.equal(image.attrs.srcset,undefined,`${note}: Jess no srcset`); const items = elements(sections[0]).filter(n => cls(n,'price-item')); assert.equal(items.length,2,`${note}: two hero price items`); for (const item of items) assert.ok(elements(item).some(n => Object.hasOwn(n.attrs,'data-price-chf')),`${note}: price item complete`); }
   for (const link of nodes.filter(n => n.tag === 'a' && n.attrs.href?.includes('#'))) { const url = new URL(link.attrs.href,origin + route(page,lang)); if (url.origin !== origin || !url.hash) continue; const target = url.pathname.replace(/\.html$/,'').replace(/\/index$/,'').replace(/\/$/,'') || '/'; if (!docs.has(target)) continue; assert.ok(elements(parseHTML(target === route(page,lang) ? html : docs.get(target))).some(n => n.attrs.id === decodeURIComponent(url.hash.slice(1))),`${note}: fragment ${link.attrs.href}`); }
 }
 function checkRoundTwo(nodes, page, lang, note) {
-  const hero = one(nodes, n => n.attrs.id === 'hero', `${note}: hero`);
-  const free = one(elements(hero), n => n.attrs['data-i18n'] === 'site.cta.free', `${note}: hero free call`);
-  assert.equal(free.tag, 'p', `${note}: free call paragraph`);
-  assert.ok(cls(free, 'site-cta-note'), `${note}: free call style`);
-  const parent = one(elements(hero), n => children(n).includes(free), `${note}: free call parent`);
-  const siblings = children(parent), previous = siblings[siblings.indexOf(free) - 1];
-  assert.ok(previous?.tag === 'a' && cls(previous, 'site-button'), `${note}: free call directly after booking`);
-  const actions = elements(hero).find(n => cls(n, 'site-actions'));
-  if (actions) {
-    assert.ok(parent !== actions && elements(actions).includes(parent), `${note}: booking and note share wrapper inside actions`);
-    const check = elements(actions).find(n => cls(n, 'site-check-link'));
-    if (check) assert.ok(elements(actions).indexOf(free) < elements(actions).indexOf(check), `${note}: note before check link`);
-  }
-  const toggle = one(nodes, n => cls(n, 'site-menu-toggle'), `${note}: menu toggle`);
-  for (const key of ['site.nav.menu', 'site.nav.close']) one(children(toggle), n => n.tag === 'span' && n.attrs['data-i18n'] === key, `${note}: ${key} label`);
   if (page === 'websites') {
-    const packages = nodes.filter(n => cls(n, 'site-package'));
-    assert.deepEqual(packages.map(n => n.attrs.id), ['landing-page', 'website-refresh', 'larger-site'], `${note}: package IDs`);
-    for (const card of packages) {
-      const parts = children(card);
-      assert.deepEqual(parts.map(n => n.tag), ['h3', 'p', 'ul', 'dl', 'a'], `${note}: package order`);
-      assert.ok(cls(parts[1], 'site-package-price'), `${note}: package price class`);
-      assert.ok(cls(parts[4], 'site-button'), `${note}: package booking`);
+    const packages = nodes.filter(node => cls(node, 'site-package'));
+    assert.deepEqual(packages.map(node => node.attrs.id), ['website-refresh', 'landing-page', 'larger-site'], `${note}: package IDs and order`);
+    assert.deepEqual(packages.filter(node => cls(node, 'site-package-featured')).map(node => node.attrs.id), ['website-refresh'], `${note}: featured refresh`);
+    for (const packageNode of packages) {
+      one(elements(packageNode), node => node.tag === 'h2', `${note}: package heading`);
+      one(elements(packageNode), node => node.tag === 'a' && cls(node, 'site-button'), `${note}: package booking`);
+      one(elements(packageNode), node => node.tag === 'ul', `${note}: package list`);
+      one(elements(packageNode), node => node.tag === 'dl', `${note}: package metadata`);
     }
-    assert.deepEqual(packages.filter(n => cls(n, 'site-package-featured')).map(n => n.attrs.id), ['website-refresh'], `${note}: featured refresh`);
-    const offers = nodes.find(n => n.attrs.id === 'offers');
-    const heading = elements(offers).find(n => n.attrs['data-i18n'] === 'web.offers.h2');
-    const offerParts = children(elements(offers).find(n => children(n).includes(heading)));
-    const own = offerParts[offerParts.indexOf(heading) + 1];
-    assert.ok(own?.tag === 'p' && cls(own, 'site-lead') && own.attrs['data-i18n'] === 'web.own', `${note}: ownership lead below heading`);
-    const payment = one(elements(offers), n => n.tag === 'a' && n.attrs['data-i18n'] === 'faq.pay.q', `${note}: payment link`);
+    const refresh = one(packages, node => node.attrs.id === 'website-refresh', `${note}: refresh package`);
+    assert.ok(cls(one(elements(refresh), node => node.attrs['data-i18n'] === 'home.offers.wr', `${note}: refresh lead`), 'site-lead'), `${note}: refresh ownership lead`);
+    const offers = one(nodes, node => node.attrs.id === 'offers', `${note}: offers`);
+    assert.equal(elements(offers).filter(node => node.attrs['data-i18n'] === 'web.own').length, 2, `${note}: ownership statements`);
+    const payment = one(elements(offers), node => node.tag === 'a' && node.attrs['data-i18n'] === 'faq.pay.q', `${note}: payment link`);
     assert.equal(payment.attrs.href, '#payment', `${note}: payment link target`);
-    assert.ok(elements(offers).indexOf(payment) > elements(offers).indexOf(packages.at(-1)), `${note}: payment below cards`);
-    const detail = one(nodes, n => n.tag === 'details' && n.attrs.id === 'payment', `${note}: payment details`);
-    one(children(detail), n => n.tag === 'summary' && n.attrs['data-i18n'] === 'faq.pay.q', `${note}: payment summary`);
-    for (const [index, id] of ['landing-page', 'website-refresh', 'larger-site'].entries()) {
-      const link = one(nodes, n => n.attrs['data-i18n'] === `web.fit.a${index + 1}`, `${note}: fit answer`);
-      assert.equal(link.tag, 'a', `${note}: fit answer link`); assert.equal(link.attrs.href, `#${id}`, `${note}: fit answer target`);
-    }
-    for (const key of ['web.care.h2', 'web.extra.h3']) assert.equal(one(nodes, n => n.attrs['data-i18n'] === key, `${note}: care heading`).tag, 'h2', `${note}: care h2`);
-    const care = one(nodes, n => cls(n, 'site-care-price'), `${note}: care price`);
-    assert.ok(elements(care).some(n => n.attrs['data-price-chf'] === '195'), `${note}: care price amount`);
-    const proof = nodes.find(n => n.attrs.id === 'proof');
-    assert.ok(proof && !cls(proof, 'site-sand'), `${note}: cream proof`);
+    const detail = one(nodes, node => node.tag === 'details' && node.attrs.id === 'payment', `${note}: payment details`);
+    one(children(detail), node => node.tag === 'summary' && node.attrs['data-i18n'] === 'faq.pay.q', `${note}: payment summary`);
+    for (const key of ['web.care.h2', 'web.extra.h3']) assert.equal(one(nodes, node => node.attrs['data-i18n'] === key, `${note}: care heading`).tag, 'h2', `${note}: care heading level`);
+    const care = one(nodes, node => cls(node, 'site-care-price'), `${note}: care price`);
+    assert.ok(elements(care).some(node => node.attrs['data-price-chf'] === '195'), `${note}: care price amount`);
+    const proof = one(nodes, node => node.attrs.id === 'proof', `${note}: proof`);
     const home = elements(parseHTML(docs.get(route('index', lang))));
-    const project = one(elements(proof), n => cls(n, 'site-project'), `${note}: proof project`);
-    assert.equal(norm(serialize(project)), norm(serialize(home.find(n => cls(n, 'site-project')))), `${note}: proof matches home project`);
-    const quote = one(elements(proof), n => cls(n, 'site-quote'), `${note}: proof quote`);
-    assert.equal(norm(serialize(quote)), norm(serialize(home.find(n => cls(n, 'site-quote')))), `${note}: proof matches home quote`);
-    const link = one(elements(proof), n => n.tag === 'a' && n.attrs['data-i18n'] === 'home.work.link', `${note}: proof work link`);
-    assert.equal(link.attrs.href, route('work', lang), `${note}: proof work URL`);
-  }
-  if (page === 'index') {
-    const figure = one(elements(hero), n => n.tag === 'figure', `${note}: portrait figure`);
-    const parts = children(figure);
-    assert.equal(parts[0]?.tag, 'div', `${note}: portrait wrapper`);
-    assert.ok(cls(parts[0], 'site-portrait') && !cls(figure, 'site-portrait'), `${note}: crop on wrapper only`);
-    assert.ok(parts[1]?.tag === 'figcaption' && parts[1].attrs['data-i18n'] === 'site.portrait.caption', `${note}: portrait caption`);
-  }
-  if (page === 'work') {
-    const image = one(elements(nodes.find(n => n.attrs.id === 'jahresanzeigen')), n => n.tag === 'img', `${note}: first screenshot`);
-    assert.notEqual(image.attrs.loading, 'lazy', `${note}: first screenshot eager`);
-    assert.equal(image.attrs.fetchpriority, 'high', `${note}: first screenshot priority`);
+    const proofProject = one(elements(proof), node => cls(node, 'site-project'), `${note}: proof project`);
+    const homeProject = home.find(node => cls(node, 'site-project'));
+    assert.ok(homeProject, `${note}: home project`);
+    for (const key of ['project.ja.short']) assert.equal(norm(text(one(elements(proofProject), node => node.attrs['data-i18n'] === key, `${note}: proof ${key}`))), norm(text(one(elements(homeProject), node => node.attrs['data-i18n'] === key, `${note}: home ${key}`))), `${note}: proof ${key} matches Home`);
+    const proofQuote = one(elements(proof), node => cls(node, 'site-quote'), `${note}: proof quote`);
+    const homeQuote = home.find(node => cls(node, 'site-quote'));
+    assert.ok(homeQuote, `${note}: home quote`);
+    assert.equal(norm(text(proofQuote)), norm(text(homeQuote)), `${note}: proof quote matches Home`);
+    assert.equal(one(elements(proof), node => node.tag === 'a' && node.attrs['data-i18n'] === 'home.work.link', `${note}: proof work link`).attrs.href, route('work', lang), `${note}: proof work URL`);
+    const careSection = one(nodes, node => node.attrs.id === 'care', `${note}: care section`);
+    const pageOfferPrices = new Map([
+      ['Website Refresh', one(elements(refresh), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: refresh page price`).attrs['data-price-chf']],
+      ['Website Care', one(elements(careSection), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: care page price`).attrs['data-price-chf']]
+    ]);
+    const services = jsonLdObjects(nodes, note).filter(object => (Array.isArray(object['@type']) ? object['@type'].includes('Service') : object['@type'] === 'Service'));
+    for (const [name, price] of pageOfferPrices) {
+      const service = one(services, item => item.name === name, `${note}: ${name} service`);
+      const offer = one(Array.isArray(service.offers) ? service.offers : [service.offers], item => item?.['@type'] === 'Offer', `${note}: ${name} offer`);
+      assert.equal(offer.price, price, `${note}: ${name} page and JSON-LD CHF agree`);
+    }
   }
   if (page === 'ai') {
     const coaching = one(nodes, node => node.attrs.id === 'coaching', `${note}: coaching section`);
-    const coachingRow = one(elements(coaching), node => cls(node, 'site-ai-coaching'), `${note}: coaching row`);
-    assert.ok(!cls(coachingRow, 'site-ai-offer'), `${note}: coaching is not a numbered step`);
-    const coachingPrice = one(elements(coachingRow), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: coaching price`);
-    assert.deepEqual(['chf','eur','usd'].map(currency => coachingPrice.attrs[`data-price-${currency}`]), contracts.ai.prices[0], `${note}: coaching price table`);
-    assert.equal(text(coachingPrice), 'CHF\u00a0900', `${note}: coaching static CHF`);
+    const coachingPrice = one(elements(coaching), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: coaching price`);
+    assert.deepEqual(['chf', 'eur', 'usd'].map(currency => coachingPrice.attrs[`data-price-${currency}`]), contracts.ai.prices[0], `${note}: coaching price table`);
     const integration = one(nodes, node => node.attrs.id === 'integration', `${note}: integration section`);
     const offers = elements(integration).filter(node => cls(node, 'site-ai-offer'));
     assert.equal(offers.length, 3, `${note}: AI steps`);
     assert.deepEqual(nodes.filter(node => cls(node, 'site-ai-offer')), offers, `${note}: AI steps stay in integration`);
-    for (const offer of offers) {
-      const parts = children(offer);
-      assert.deepEqual(parts.map(n => n.tag), ['h3', 'p', 'p'], `${note}: AI step order`);
-      assert.ok(cls(parts[2], 'site-ai-price') && elements(parts[2]).some(n => n.attrs['data-price-chf']), `${note}: AI step price`);
-    }
     for (const [offer, expectedPrice] of offers.map((offer, index) => [offer, contracts.ai.prices[index + 1]])) {
-      const price = one(elements(offer), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: AI step price occurrence`);
-      assert.deepEqual(['chf','eur','usd'].map(currency => price.attrs[`data-price-${currency}`]), expectedPrice, `${note}: AI step price table`);
+      const parts = children(offer);
+      assert.deepEqual(parts.map(part => part.tag), ['h3', 'p', 'p'], `${note}: AI step order`);
+      const price = one(elements(offer), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: AI step price`);
+      assert.deepEqual(['chf', 'eur', 'usd'].map(currency => price.attrs[`data-price-${currency}`]), expectedPrice, `${note}: AI step price table`);
     }
-    one(elements(children(offers[0])[2]), n => n.tag === 'small' && n.attrs['data-i18n'] === 'ai.bsr.note', `${note}: credit note in price`);
-    const descriptions = nodes.filter(node => node.tag === 'meta' && node.attrs.name === 'description');
-    const description = one(descriptions, () => true, `${note}: description`).attrs.content;
+    one(elements(children(offers[0])[2]), node => node.tag === 'small' && node.attrs['data-i18n'] === 'ai.bsr.note', `${note}: credit note in price`);
+    const description = one(nodes, node => node.tag === 'meta' && node.attrs.name === 'description', `${note}: description`).attrs.content;
     const descriptionPrice = description.match(/\bCHF\s+([\d’]+)/)?.[1];
     assert.ok(descriptionPrice, `${note}: description coaching CHF`);
     assert.equal(Number(descriptionPrice.replaceAll('’', '')), Number(coachingPrice.attrs['data-price-chf']), `${note}: description coaching CHF agrees`);
     const services = jsonLdObjects(nodes, note).filter(object => (Array.isArray(object['@type']) ? object['@type'].includes('Service') : object['@type'] === 'Service'));
-    const coachingService = one(services, service => service.name === 'AI coaching', `${note}: AI coaching service`);
-    const coachingOffer = one(Array.isArray(coachingService.offers) ? coachingService.offers : [coachingService.offers], offer => offer?.['@type'] === 'Offer', `${note}: AI coaching offer`);
-    assert.equal(coachingOffer.price, coachingPrice.attrs['data-price-chf'], `${note}: coaching page and JSON-LD CHF agree`);
+    const service = one(services, item => item.name === 'AI coaching', `${note}: AI coaching service`);
+    const offer = one(Array.isArray(service.offers) ? service.offers : [service.offers], item => item?.['@type'] === 'Offer', `${note}: AI coaching offer`);
+    assert.equal(offer.price, coachingPrice.attrs['data-price-chf'], `${note}: coaching page and JSON-LD CHF agree`);
+    const review = one(services, item => item.name === 'Business Systems Review', `${note}: systems-review service`);
+    const reviewOffer = one(Array.isArray(review.offers) ? review.offers : [review.offers], item => item?.['@type'] === 'Offer', `${note}: systems-review offer`);
+    const reviewPrice = one(elements(offers[0]), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${note}: systems-review page price`);
+    assert.equal(reviewOffer.price, reviewPrice.attrs['data-price-chf'], `${note}: systems-review page and JSON-LD CHF agree`);
     for (const [section, position] of [[coaching, 'coaching'], [integration, 'implementation']]) {
-      const href = action('book', 'ai', position, lang);
-      const booking = one(elements(section), node => node.tag === 'a' && node.attrs.href === href, `${note}: ${position} booking`);
+      const booking = one(elements(section), node => node.tag === 'a' && node.attrs.href === action('book', 'ai', position, lang), `${note}: ${position} booking`);
       one(elements(booking), node => node.attrs['data-i18n'] === 'site.cta.book', `${note}: ${position} booking label`);
     }
-    const aiSections = elements(one(nodes, node => node.tag === 'main' && node.attrs.id === 'main', `${note}: main`)).filter(node => node.tag === 'section');
-    for (let index = 0; index < aiSections.length - 1; index++) if (cls(aiSections[index], 'site-sand')) assert.ok(!cls(aiSections[index + 1], 'site-sand'), `${note}: no neighboring sand sections`);
   }
 }
-function checkForm(html, lang) {
-  const nodes = elements(parseHTML(html)), form = one(nodes,n => n.tag === 'form' && n.attrs.id === 'case-study-form',`${lang}/ai: form`), fields = elements(form);
-  const fieldset = one(fields,n => n.tag === 'fieldset',`${lang}/ai: fieldset`); one(elements(fieldset),n => n.tag === 'legend' && n.attrs['data-i18n'] === 'ai.cases.legend',`${lang}/ai: legend`);
-  for (const value of ['cs1','cs2','cs3']) one(elements(fieldset),n => n.tag === 'input' && n.attrs.type === 'checkbox' && n.attrs.value === value,`${lang}/ai: ${value}`);
-  for (const [name,error] of [['firstName','caseform.name_missing'],['email','caseform.email_bad']]) {
-    const input = one(fields,n => n.tag === 'input' && n.attrs.name === name,`${lang}/ai: ${name}`);
-    assert.ok(input.attrs.autocomplete,`${lang}/ai: ${name} autocomplete`);
-    const message = one(fields,n => n.attrs.id === `${input.attrs.id}-error` && n.attrs['data-i18n'] === error,`${lang}/ai: ${name} error`);
-    assert.ok(Object.hasOwn(message.attrs,'hidden'),`${lang}/ai: ${name} error hidden`);
-  }
-  for (const field of [fieldset, ...fields.filter(n => n.tag === 'input' && ['cases', 'firstName', 'email'].includes(n.attrs.name))]) {
-    for (const attribute of ['aria-describedby', 'aria-invalid']) assert.ok(!Object.hasOwn(field.attrs, attribute), `${lang}/ai: no hidden-error ${attribute}`);
-  }
-  assert.equal(fields.find(n => n.attrs.name === 'email').attrs.spellcheck, 'false', `${lang}/ai: email spellcheck`);
-  const company = one(fields,n => n.tag === 'input' && n.attrs.name === 'company',`${lang}/ai: company`); assert.ok(company.attrs.autocomplete,`${lang}/ai: company autocomplete`);
-  const selectionError = one(elements(fieldset), n => n.attrs.id === 'caseform-cases-error' && n.attrs['data-i18n'] === 'caseform.pick', `${lang}/ai: selection error inside fieldset`);
-  assert.equal(children(fieldset)[0].tag, 'legend', `${lang}/ai: legend first`);
-  assert.equal(children(fieldset)[1], selectionError, `${lang}/ai: selection error after legend`);
-  const honey = one(fields,n => n.tag === 'input' && n.attrs.name === 'website',`${lang}/ai: honeypot`); assert.ok(Object.hasOwn(honey.attrs,'hidden') || honey.attrs['aria-hidden'] === 'true',`${lang}/ai: hidden honeypot`);
-  for (const key of ['caseform.pick','caseform.error','caseform.done','caseform.sending']) { const message = one(nodes,n => n.attrs['data-i18n'] === key,`${lang}/ai: ${key}`); assert.ok(Object.hasOwn(message.attrs,'hidden'),`${lang}/ai: ${key} hidden`); }
-  const serverError = one(fields,n => n.attrs['data-i18n'] === 'caseform.error',`${lang}/ai: server error`); assert.equal(serverError.attrs.role,'alert',`${lang}/ai: server error alert`);
-  const sending = fields.find(n => n.attrs['data-i18n'] === 'caseform.sending'); assert.equal(sending.attrs.role, 'status', `${lang}/ai: sending status`);
-  const done = one(nodes,n => n.attrs['data-i18n'] === 'caseform.done',`${lang}/ai: completion`); assert.equal(done.attrs.role,'status',`${lang}/ai: completion status`); assert.ok(done.attrs.tabindex,`${lang}/ai: completion focusable`);
-  const submit = one(fields, n => n.tag === 'button' && n.attrs.type === 'submit', `${lang}/ai: submit`);
-  assert.ok(!Object.hasOwn(submit.attrs, 'disabled'), `${lang}/ai: submit focusable`);
-  const formParts = children(form), privacy = formParts[formParts.indexOf(submit) - 1];
-  assert.equal(privacy?.tag, 'p', `${lang}/ai: privacy paragraph directly before submit`);
-  one(children(privacy), n => n.tag === 'span' && n.attrs['data-i18n'] === 'caseform.privacy', `${lang}/ai: privacy statement`);
-  const privacyLink = one(children(privacy), n => n.tag === 'a' && n.attrs['data-i18n'] === 'site.footer.privacy', `${lang}/ai: privacy link`);
-  assert.equal(privacyLink.attrs.href, `${lang === 'en' ? '' : `/${lang}`}/legal#privacy`, `${lang}/ai: localized form privacy`);
+
+function checkFormRevFour(html, lang) {
+  const nodes = elements(parseHTML(html)), note = `${lang}/ai`, form = one(nodes,n => n.tag === 'form' && n.attrs.id === 'case-study-form',`${note}: form`), fields = elements(form);
+  assert.equal(form.attrs.method,'post',`${note}: form POST`); assert.equal(form.attrs.action,undefined,`${note}: no native action`);
+  const fieldset = one(fields,n => n.tag === 'fieldset',`${note}: case list`), contact = one(fields,n => n.attrs.id === 'caseform-contact',`${note}: contact`), fallback = one(fields,n => n.attrs.id === 'caseform-fallback',`${note}: fallback`);
+  assert.ok(Object.hasOwn(contact.attrs,'hidden'),`${note}: contact hidden`); assert.ok(!Object.hasOwn(fallback.attrs,'hidden'),`${note}: fallback visible`);
+  const copyText = {en:'Tell us by email which ones you would like:',de:'Schreiben Sie uns, welche Sie möchten:',fr:'Écrivez-nous lesquelles vous intéressent :'}, fallbackSpan=one(elements(fallback),n=>n.tag==='span'&&n.attrs['data-i18n']==='caseform.fallback',`${note}: fallback span`); assert.equal(norm(text(fallback)),norm(`${copyText[lang]} hello@gamperklimmek.com`),`${note}: fallback text`); if(lang==='fr')assert.ok(text(fallbackSpan).includes(' :'),`${note}: French no-break space`); assert.equal(one(elements(fallback),n => n.tag === 'a',`${note}: fallback mail`).attrs.href,'mailto:hello@gamperklimmek.com',`${note}: fallback destination`);
+  one(elements(fieldset),n => n.tag === 'legend' && n.attrs['data-i18n'] === 'ai.cases.legend',`${note}: legend`);
+  const selectionError=one(elements(fieldset),n=>n.attrs.id==='caseform-cases-error'&&n.attrs['data-i18n']==='caseform.pick',`${note}: selection error`); const fieldsetChildren=children(fieldset); assert.equal(fieldsetChildren[0].tag,'legend',`${note}: legend first`);assert.equal(fieldsetChildren[1],selectionError,`${note}: selection error after legend`);
+  for (const value of ['cs1','cs2','cs3']) { const input = one(elements(fieldset),n => n.tag === 'input' && n.attrs.type === 'checkbox' && n.attrs.value === value,`${note}: ${value}`); assert.ok(Object.hasOwn(input.attrs,'disabled'),`${note}: ${value} disabled`); assert.ok(!elements(contact).includes(input),`${note}: ${value} outside hidden contact`); }
+  for (const [name,error] of [['firstName','caseform.name_missing'],['email','caseform.email_bad']]) { const input=one(elements(contact),n=>n.tag==='input'&&n.attrs.name===name,`${note}: ${name}`);assert.ok(input.attrs.autocomplete,`${note}: ${name} autocomplete`);const message=one(elements(contact),n=>n.attrs.id===`${input.attrs.id}-error`&&n.attrs['data-i18n']===error,`${note}: ${name} error`);assert.ok(Object.hasOwn(message.attrs,'hidden'),`${note}: ${name} error hidden`); }
+  for (const field of [fieldset,...fields.filter(n=>n.tag==='input'&&['cases','firstName','email'].includes(n.attrs.name))]) for (const attr of ['aria-describedby','aria-invalid']) assert.ok(!Object.hasOwn(field.attrs,attr),`${note}: hidden errors not described`);
+  assert.equal(one(elements(contact),n=>n.attrs.name==='email',`${note}: email`).attrs.spellcheck,'false',`${note}: email spellcheck`); one(elements(contact),n=>n.attrs.name==='company'&&n.attrs.autocomplete,`${note}: company autocomplete`);
+  const honey=one(elements(contact),n=>n.attrs.name==='website',`${note}: honeypot`);assert.ok(Object.hasOwn(honey.attrs,'hidden')||honey.attrs['aria-hidden']==='true',`${note}: honeypot hidden`);
+  const submit=one(elements(contact),n=>n.tag==='button'&&n.attrs.type==='submit',`${note}: submit`);assert.ok(Object.hasOwn(submit.attrs,'disabled'),`${note}: submit disabled`);
+  const server=one(elements(contact),n=>n.attrs['data-i18n']==='caseform.error',`${note}: server error`);assert.equal(server.attrs.role,'alert',`${note}: server alert`); const sending=one(elements(contact),n=>n.attrs['data-i18n']==='caseform.sending',`${note}: sending`);assert.equal(sending.attrs.role,'status',`${note}: sending status`);
+  const done=one(nodes,n=>n.attrs.id==='caseform-done'&&n.attrs['data-i18n']==='caseform.done',`${note}: done`);assert.equal(done.attrs.role,'status',`${note}: done status`);assert.ok(done.attrs.tabindex,`${note}: done focusable`);
+  const privacy=one(elements(contact),n=>cls(n,'site-form-privacy'),`${note}: privacy`);one(elements(privacy),n=>n.tag==='span'&&n.attrs['data-i18n']==='caseform.privacy',`${note}: privacy text`);assert.equal(one(elements(privacy),n=>n.tag==='a'&&n.attrs['data-i18n']==='site.footer.privacy',`${note}: privacy link`).attrs.href,`${lang==='en'?'':`/${lang}`}/legal#privacy`,`${note}: localized privacy`);
+  const contactChildren=children(contact); assert.equal(contactChildren[contactChildren.indexOf(submit)-1],privacy,`${note}: privacy directly above submit`);
 }
 function checkResources(html) {
   assert.doesNotMatch(html, /recovered|Always-on|Full-Time/, 'resources: no running-assistant claim');
   const nodes = elements(parseHTML(html));
-  const hero = one(nodes, n => cls(n, 'hero-stat') && elements(n).some(child => child.attrs['data-i18n'] === 'resources_stat_3'), 'resources: tradeshow hero stat');
-  const heroHours = text(one(elements(hero), n => n.tag === 'strong', 'resources: hero hours')).trim();
   const card = one(nodes, n => n.attrs['data-i18n'] === 'resources_card_1_stat', 'resources: card 1 stat');
-  const cardHours = text(card).match(/\b\d+(?:-\d+)? hrs\b/)?.[0];
-  assert.equal(heroHours, cardHours, 'resources: hero hours equal card 1 hours');
+  assert.equal(norm(text(card)), 'Estimated 5-15 hrs of manual research saved', 'resources: research-hours stat');
+}
+function checkQuiz(html) {
+  const booking='https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=event-quiz-de&lang=de';
+  assert.ok(html.includes(`/fonts.css?v=${hashes['fonts.css']}`),'event quiz: fonts cache version');
+  assert.ok(html.includes(booking.replaceAll('&','&amp;')),'event quiz: German booking URL');
+  assert.match(html,/\.serif-h1 em\s*\{[^}]*color:\s*#1a6b7a/i,'event quiz: headline teal');
 }
 for (const page of pages) for (const lang of langs) checkPage(docs.get(route(page,lang)),lang,page);
-for (const lang of langs) checkForm(docs.get(route('ai',lang)),lang);
+for (const lang of langs) checkFormRevFour(docs.get(route('ai',lang)),lang);
 const resourcesHtml = await read('resources.html'); checkResources(resourcesHtml);
+const quizHtml = await read('event-quiz.html'); checkQuiz(quizHtml);
+for (const name of ['operators.html','legal.html','resources.html','404.html','calculator.html']) assert.ok(!/<(?:img|source)\b[^>]+(?:src|srcset)=["'][^"']*https?:\/\//i.test(await read(name)),`${name}: no outside image`);
 const partials = [await read('scripts/partials/header.html'),await read('scripts/partials/footer.html')].join('\n');
 const used = new Set([...pages.map(page => docs.get(route(page,'en'))),partials].flatMap(source => elements(parseHTML(source)).flatMap(n => [n.attrs['data-i18n'],n.attrs['data-i18n-ph']]).filter(Boolean)));
 for (const key of Object.keys(copy)) assert.ok(used.has(key),`copy key used: ${key}`);
 let mutations = 0;
+function withJsonLdOfferPrice(html, serviceName, price) {
+  const tree = parseHTML(html), script = one(elements(tree), node => node.tag === 'script' && node.attrs.type === 'application/ld+json', 'JSON-LD mutation script');
+  const value = JSON.parse(script.children.map(child => child.value ?? serialize(child)).join(''));
+  const objects = value['@graph'] ?? value;
+  const service = one(objects, item => item.name === serviceName, `JSON-LD ${serviceName} mutation service`);
+  const offer = Array.isArray(service.offers) ? service.offers[0] : service.offers;
+  offer.price = price;
+  script.children = [{type: 'text', value: JSON.stringify(value)}];
+  return serialize(tree);
+}
 for (const page of ['calculator','legal','operators','resources']) for (const lang of page === 'resources' ? ['en'] : langs) {
   const source = await read(file(page,lang));
   checkStructuredData(elements(parseHTML(source)),page,`${lang}/${page}`);
@@ -294,7 +546,44 @@ for (const page of ['calculator','legal','operators','resources']) for (const la
   mutations++;
 }
 assert.throws(() => checkResources(resourcesHtml.replace('Working demo · Multilingual', '2-4 hrs/day recovered · Always-on')), error => { assert.match(error.message.split('\n')[0], /resources: no running-assistant claim$/, 'resources old line fired a different assertion'); return true; }, 'resources: old running-assistant line'); mutations++;
-assert.throws(() => checkResources(resourcesHtml.replace('<strong>5-15 hrs</strong>', '<strong>15 hrs</strong>')), error => { assert.match(error.message.split('\n')[0], /resources: hero hours equal card 1 hours$/, 'resources old hero hours fired a different assertion'); return true; }, 'resources: old hero hours'); mutations++;
+assert.throws(() => checkResources(resourcesHtml.replace('Estimated 5-15 hrs of manual research saved', 'Estimated 15 hrs of manual research saved')), /research-hours stat/, 'resources: changed research-hours stat'); mutations++;
+assert.throws(() => checkQuiz(quizHtml.replace('event-quiz-de','event-quiz-en')),/German booking URL/,'quiz booking mutation'); mutations++;
+assert.throws(() => checkQuiz(quizHtml.replace(`/fonts.css?v=${hashes['fonts.css']}`,'/fonts.css')),/fonts cache version/,'quiz fonts version mutation'); mutations++;
+for (const lang of langs) {
+  const html=docs.get(route('index',lang));
+  assert.throws(() => checkPage(html.replace('class="site-stack" data-move aria-hidden="true"','class="site-stack" data-move'),lang,'index'),/build stack aria hidden/,`${lang}/index: build stack aria mutation`);
+  mutations++;
+}
+for (const lang of langs) {
+  const html=docs.get(route('ai',lang));
+  assert.throws(() => checkFormRevFour(html.replace('<fieldset>','<div id="caseform-contact" hidden><fieldset>'),lang),/case list|contact/,`${lang}/ai: cases moved into hidden contact`);
+  mutations++;
+}
+assert.throws(() => checkPage(docs.get('/fr').replace('utm_content=home-close-fr','utm_content=home-close-removed'),'fr','index'),/exact book actions/,'fr home-close label mutation'); mutations++;
+for (const lang of langs) {
+  const websites = docs.get(route('websites', lang));
+  assert.throws(() => checkPage(websites.replace('id="website-refresh"', 'id="refresh-removed"'), lang, 'websites'), /package IDs and order/, `${lang}/websites: package IDs mutation`); mutations++;
+  assert.throws(() => checkPage(websites.replace('site-package-featured site-refresh', 'site-refresh'), lang, 'websites'), /featured refresh/, `${lang}/websites: featured refresh mutation`); mutations++;
+  assert.throws(() => checkPage(websites.replace('href="#payment"', 'href="#offers"'), lang, 'websites'), /payment link target/, `${lang}/websites: payment target mutation`); mutations++;
+  assert.throws(() => checkPage(websites.replace('data-price-chf="195"', 'data-price-chf="194"'), lang, 'websites'), /prices|care price amount/, `${lang}/websites: care price mutation`); mutations++;
+  assert.throws(() => checkRoundTwo(elements(parseHTML(websites.replace('data-i18n="web.own"', 'data-i18n="web.own-removed"'))), 'websites', lang, `${lang}/websites`), /ownership statements/, `${lang}/websites: ownership mutation`); mutations++;
+  const proofQuoteTree = parseHTML(websites);
+  one(elements(proofQuoteTree), node => node.attrs['data-i18n'] === 'quote.nico', `${lang}/websites: proof quote mutation target`).children = [{type: 'text', value: 'Changed quote'}];
+  assert.throws(() => checkRoundTwo(elements(proofQuoteTree), 'websites', lang, `${lang}/websites`), /proof quote matches Home/, `${lang}/websites: proof quote mutation`); mutations++;
+  assert.throws(() => checkRoundTwo(elements(parseHTML(withJsonLdOfferPrice(websites, 'Website Refresh', '4800'))), 'websites', lang, `${lang}/websites`), /Website Refresh page and JSON-LD CHF agree/, `${lang}/websites: refresh JSON-LD mutation`); mutations++;
+  assert.throws(() => checkRoundTwo(elements(parseHTML(withJsonLdOfferPrice(websites, 'Website Care', '194'))), 'websites', lang, `${lang}/websites`), /Website Care page and JSON-LD CHF agree/, `${lang}/websites: care JSON-LD mutation`); mutations++;
+  const swappedOfferTree = parseHTML(websites), swappedOfferNodes = elements(swappedOfferTree);
+  const refreshPrice = one(elements(one(swappedOfferNodes, node => node.attrs.id === 'website-refresh', `${lang}/websites: refresh swap target`)), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${lang}/websites: refresh price swap target`);
+  const landingPrice = one(elements(one(swappedOfferNodes, node => node.attrs.id === 'landing-page', `${lang}/websites: landing swap target`)), node => Object.hasOwn(node.attrs, 'data-price-chf'), `${lang}/websites: landing price swap target`);
+  for (const currency of ['chf', 'eur', 'usd']) [refreshPrice.attrs[`data-price-${currency}`], landingPrice.attrs[`data-price-${currency}`]] = [landingPrice.attrs[`data-price-${currency}`], refreshPrice.attrs[`data-price-${currency}`]];
+  assert.throws(() => checkRoundTwo(elements(swappedOfferTree), 'websites', lang, `${lang}/websites`), /Website Refresh page and JSON-LD CHF agree/, `${lang}/websites: named offer price swap mutation`); mutations++;
+  const ai = docs.get(route('ai', lang));
+  assert.throws(() => checkPage(ai.replace('data-price-usd="940"', 'data-price-usd="941"'), lang, 'ai'), /coaching price table|prices/, `${lang}/ai: coaching price mutation`); mutations++;
+  assert.throws(() => checkRoundTwo(elements(parseHTML(withJsonLdOfferPrice(ai, 'AI coaching', '800'))), 'ai', lang, `${lang}/ai`), /coaching page and JSON-LD CHF agree/, `${lang}/ai: coaching JSON-LD mutation`); mutations++;
+  assert.throws(() => checkRoundTwo(elements(parseHTML(withJsonLdOfferPrice(ai, 'Business Systems Review', '951'))), 'ai', lang, `${lang}/ai`), /systems-review page and JSON-LD CHF agree/, `${lang}/ai: systems-review JSON-LD mutation`); mutations++;
+  assert.throws(() => checkPage(ai.replace('class="site-ai-offer"', 'class="site-ai-offer removed"').replace('class="site-ai-offer"', 'class="removed"'), lang, 'ai'), /AI steps/, `${lang}/ai: integration count mutation`); mutations++;
+  assert.throws(() => checkPage(ai.replace('data-i18n="ai.bsr.note"', 'data-i18n="ai.bsr.note-removed"'), lang, 'ai'), /credit note in price/, `${lang}/ai: credit-note mutation`); mutations++;
+}
 for (const page of pages) for (const lang of langs) {
   const html = docs.get(route(page,lang));
   const reject = (mutate,note,expectedPattern) => { const tree = parseHTML(html); mutate(tree,elements(tree)); const expected = expectedPattern && (error => { assert.match(error.message.split('\n')[0], expectedPattern, `${lang}/${page}: ${note} fired a different assertion`); return true; }); assert.throws(() => checkPage(serialize(tree),lang,page),expected,`${lang}/${page}: ${note}`); mutations++; };
@@ -304,7 +593,7 @@ for (const page of pages) for (const lang of langs) {
   reject(tree => { tree.children.push(parseHTML('<script src="/i18n.js"></script>')); },'runtime i18n added');
   reject(tree => { tree.children.push({type:'text',value:'Matthias'}); },'forbidden name');
   if (lang === 'de') reject(tree => { tree.children.push({type:'text',value:'ß'}); },'German ß');
-  for (const [id,key] of contracts[page].sections) { reject((_,nodes) => { const main = nodes.find(n => n.tag === 'main'); main.children = main.children.filter(n => n.attrs?.id !== id); },`${id} removed`); reject((_,nodes) => { delete nodes.find(n => n.attrs['data-i18n'] === key).attrs['data-i18n']; },`${key} removed`); }
+  for (const [id,key] of contracts[page].sections) { reject((_,nodes) => { nodes.find(n=>n.tag==='section'&&n.attrs.id===id).attrs.id = 'removed'; },`${id} removed`); reject((_,nodes) => { const section=nodes.find(n=>n.tag==='section'&&n.attrs.id===id); delete elements(section).find(n => n.attrs['data-i18n'] === key).attrs['data-i18n']; },`${key} removed`); }
   for (const link of elements(parseHTML(html)).filter(n => n.tag === 'a' && /https:\/\/(?:link|audit)\.gamperklimmek\.com/.test(n.attrs.href ?? ''))) reject((_,nodes) => { nodes.find(n => n.attrs.href === link.attrs.href).attrs.href += '&wrong=1'; },'action changed');
   reject((_,nodes) => { nodes.find(n => n.tag === 'main').children.reverse(); },'section order');
   if (contracts[page].prices.length) { reject((_,nodes) => { nodes.find(n => Object.hasOwn(n.attrs,'data-price-chf')).attrs['data-price-usd'] = '1'; },'price table'); reject((_,nodes) => { nodes.find(n => Object.hasOwn(n.attrs,'data-price-chf')).children = [{type:'text',value:'USD 1'}]; },'static CHF'); }
@@ -326,84 +615,36 @@ for (const page of pages) for (const lang of langs) {
   reject((_,nodes) => { const free = findKey(nodes, 'site.cta.free'), parent = nodes.find(n => children(n).includes(free)); parent.children.unshift(...parent.children.splice(parent.children.indexOf(free), 1)); }, 'hero note adjacency');
   if (['index', 'websites'].includes(page)) reject((_,nodes) => { const free = findKey(nodes, 'site.cta.free'), wrapper = nodes.find(n => children(n).includes(free)), actions = nodes.find(n => children(n).includes(wrapper)); actions.children.splice(actions.children.indexOf(wrapper), 1, ...wrapper.children); }, 'hero note wrapper');
   for (const key of ['site.nav.menu', 'site.nav.close']) reject((_,nodes) => { const toggle = nodes.find(n => cls(n, 'site-menu-toggle')); delete elements(toggle).find(n => n.attrs['data-i18n'] === key).attrs['data-i18n']; }, 'menu labels');
-  if (page === 'websites') {
-    reject((_,nodes) => { nodes.find(node => node.tag === 'title').children = [{type:'text', value:'Old title'}]; }, 'old Websites title', /title names redesign$/);
-    reject((_,nodes) => { const question = findKey(nodes, 'faq.move.q'); const details = nodes.find(node => children(node).includes(question)); details.children = details.children.filter(node => node !== question); }, 'move question removed', /move question$/);
-    for (const id of ['landing-page', 'website-refresh', 'larger-site']) {
-      reject((_,nodes) => { const card = nodes.find(n => n.attrs.id === id); card.children.reverse(); }, 'package order');
-      reject((_,nodes) => { children(nodes.find(n => n.attrs.id === id))[1].attrs.class = ''; }, 'package price style');
-      reject((_,nodes) => { nodes.find(n => n.attrs.id === id).attrs.id = 'wrong'; }, 'package target');
-    }
-    reject((_,nodes) => { nodes.find(n => cls(n, 'site-package-featured')).attrs.class = 'site-package'; }, 'refresh highlighted');
-    reject((_,nodes) => { findKey(nodes, 'web.own').attrs.class = ''; }, 'ownership lead');
-    reject((_,nodes) => { const own = findKey(nodes, 'web.own'), parent = nodes.find(n => children(n).includes(own)); parent.children.push(...parent.children.splice(parent.children.indexOf(own), 1)); }, 'ownership below heading');
-    reject((_,nodes) => { nodes.find(n => n.tag === 'a' && n.attrs['data-i18n'] === 'faq.pay.q').attrs.href = '#offers'; }, 'payment destination');
-    reject((_,nodes) => { const link = nodes.find(n => n.tag === 'a' && n.attrs['data-i18n'] === 'faq.pay.q'), parent = nodes.find(n => children(n).includes(link)); parent.children.unshift(...parent.children.splice(parent.children.indexOf(link), 1)); }, 'payment below cards');
-    reject((_,nodes) => { nodes.find(n => n.attrs.id === 'payment').attrs.id = 'other'; }, 'payment details id');
-    for (const index of [1, 2, 3]) {
-      reject((_,nodes) => { findKey(nodes, `web.fit.a${index}`).tag = 'span'; }, 'fit answer link');
-      reject((_,nodes) => { findKey(nodes, `web.fit.a${index}`).attrs.href = '#offers'; }, 'fit answer destination');
-    }
-    for (const key of ['web.care.h2', 'web.extra.h3']) reject((_,nodes) => { findKey(nodes, key).tag = 'h3'; }, 'matching care headings');
-    reject((_,nodes) => { nodes.find(n => cls(n, 'site-care-price')).attrs.class = ''; }, 'care price style');
-    reject((_,nodes) => { nodes.find(n => n.attrs.id === 'proof').attrs.class += ' site-sand'; }, 'proof cream');
-    for (const className of ['site-project', 'site-quote']) reject((_,nodes) => { const proof = nodes.find(n => n.attrs.id === 'proof'); elements(proof).find(n => cls(n, className)).children.pop(); }, 'proof matches Home');
-    reject((_,nodes) => { findKey(elements(nodes.find(n => n.attrs.id === 'proof')), 'home.work.link').attrs.href = route('story', lang); }, 'proof work destination');
-  }
-  if (page === 'index') {
-    reject((_,nodes) => { nodes.find(node => node.tag === 'title').children = [{type:'text', value:'Old title'}]; }, 'old Home title', /title names redesign$/);
-    reject((_,nodes) => { findKey(nodes, 'home.eyebrow').children = [{type:'text', value:'Websites and landing pages'}]; }, 'old Home eyebrow', /first screen names redesign$/);
-    reject((_,nodes) => { findKey(nodes, 'site.portrait.caption').tag = 'p'; }, 'portrait caption');
-    reject((_,nodes) => { const figure = elements(nodes.find(n => n.attrs.id === 'hero')).find(n => n.tag === 'figure'); children(figure)[0].tag = 'figure'; }, 'portrait wrapper');
-    reject((_,nodes) => { const figure = elements(nodes.find(n => n.attrs.id === 'hero')).find(n => n.tag === 'figure'); figure.attrs.class = 'site-portrait'; }, 'portrait frame excludes caption');
-  }
+
   if (page === 'work') for (const [key,value] of [['loading','lazy'], ['fetchpriority','auto']]) reject((_,nodes) => { elements(nodes.find(n => n.attrs.id === 'jahresanzeigen')).find(n => n.tag === 'img').attrs[key] = value; }, 'first screenshot priority');
-  if (page === 'ai') {
-    reject((_,nodes) => { const main = nodes.find(node => node.tag === 'main'); main.children = main.children.filter(node => node.attrs?.id !== 'coaching'); }, 'coaching section removed', /section order$/);
-    reject((_,nodes) => { const main = nodes.find(node => node.tag === 'main'), cases = main.children.findIndex(node => node.attrs?.id === 'cases'), who = main.children.findIndex(node => node.attrs?.id === 'who'); [main.children[cases], main.children[who]] = [main.children[who], main.children[cases]]; }, 'cases after who', /section order$/);
-    const coachingPrice = nodes => elements(nodes.find(node => node.attrs.id === 'coaching')).find(node => Object.hasOwn(node.attrs, 'data-price-chf'));
-    const reviewPriceRow = nodes => { const credit = findKey(nodes, 'ai.bsr.note'); return nodes.find(node => cls(node, 'site-ai-price') && children(node).includes(credit)); };
-    const reviewPrice = nodes => elements(reviewPriceRow(nodes)).find(node => Object.hasOwn(node.attrs, 'data-price-chf'));
-    reject((_,nodes) => { const price = coachingPrice(nodes); for (const currency of ['chf','eur','usd']) delete price.attrs[`data-price-${currency}`]; }, 'coaching price missing', /coaching price$/);
-    reject((_,nodes) => { coachingPrice(nodes).attrs['data-price-usd'] = '1'; }, 'coaching price USD 1', /coaching price table$/);
-    reject((_,nodes) => { const coaching = coachingPrice(nodes), review = reviewPrice(nodes); for (const currency of ['chf','eur','usd']) [coaching.attrs[`data-price-${currency}`], review.attrs[`data-price-${currency}`]] = [review.attrs[`data-price-${currency}`], coaching.attrs[`data-price-${currency}`]]; [coaching.children, review.children] = [review.children, coaching.children]; }, 'coaching and review prices swapped', /coaching price table$/);
-    reject((_,nodes) => { const booking = elements(nodes.find(node => node.attrs.id === 'coaching')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'coaching', lang)); const parent = nodes.find(node => children(node).includes(booking)); parent.children = parent.children.filter(node => node !== booking); }, 'coaching booking removed', /exact book actions$/);
-    reject((_,nodes) => { const booking = elements(nodes.find(node => node.attrs.id === 'integration')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'implementation', lang)); const parent = nodes.find(node => children(node).includes(booking)); parent.children = parent.children.filter(node => node !== booking); }, 'implementation booking removed', /exact book actions$/);
-    for (const [section, position] of [['coaching', 'coaching'], ['integration', 'implementation']]) reject((_,nodes) => { const booking = elements(nodes.find(node => node.attrs.id === section)).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', position, lang)); delete elements(booking).find(node => node.attrs['data-i18n'] === 'site.cta.book').attrs['data-i18n']; }, `${position} booking label removed`, new RegExp(`${position} booking label$`));
-    reject((_,nodes) => { const coaching = elements(nodes.find(node => node.attrs.id === 'coaching')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'coaching', lang)); const implementation = elements(nodes.find(node => node.attrs.id === 'integration')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'implementation', lang)); [coaching.attrs.href, implementation.attrs.href] = [implementation.attrs.href, coaching.attrs.href]; }, 'coaching and implementation labels swapped', /coaching booking$/);
-    if (lang === 'de') {
-      reject((_,nodes) => { const booking = elements(nodes.find(node => node.attrs.id === 'coaching')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'coaching', lang)); booking.attrs.href = action('book', 'ai', 'coaching', 'en'); }, 'German coaching booking uses English calendar', /exact book actions$/);
-      reject((_,nodes) => { const booking = elements(nodes.find(node => node.attrs.id === 'integration')).find(node => node.tag === 'a' && node.attrs.href === action('book', 'ai', 'implementation', lang)); booking.attrs.href = action('book', 'ai', 'implementation', 'en'); }, 'German implementation booking uses English calendar', /exact book actions$/);
-    }
-    reject((_,nodes) => { elements(nodes.find(node => node.attrs.id === 'coaching')).find(node => cls(node, 'site-ai-coaching')).attrs.class += ' site-ai-offer'; }, 'coaching row made a numbered step', /coaching is not a numbered step$/);
-    reject((_,nodes) => { findKey(nodes, 'ai.cs3.name').children = [{type:'text', value:'A customer assistant built in 3 hours'}]; }, 'case study 3 old running-assistant name', /ai\.cs3\.name says demo$/);
-    reject((_,nodes) => { findKey(nodes, 'ai.cs3.text').children = [{type:'text', value:'A multilingual chatbot that answers recurring customer questions around the clock.'}]; }, 'case study 3 old running-assistant text', /ai\.cs3\.text says demo$/);
-    reject((tree,nodes) => { const script = nodes.find(node => node.tag === 'script' && node.attrs.type === 'application/ld+json'); const value = JSON.parse(script.children.map(child => child.value ?? serialize(child)).join('')); const objects = value['@graph'] ?? value; const service = objects.find(entry => entry.name === 'AI coaching'); service.offers.price = '901'; script.children = [{type:'text', value:JSON.stringify(value)}]; }, 'AI coaching JSON-LD price 901', /coaching page and JSON-LD CHF agree$/);
-    reject((_,nodes) => { const question = findKey(nodes, 'ai.faq5.q'); const details = nodes.find(node => children(node).includes(question)); details.children = details.children.filter(node => node !== question); }, 'AI confidential-data question removed', /AI confidential-data question$/);
-    reject((_,nodes) => { nodes.find(n => cls(n, 'site-ai-offer')).children.reverse(); }, 'AI step order');
-    reject((_,nodes) => { reviewPriceRow(nodes).attrs.class = ''; }, 'AI price class');
-    reject((_,nodes) => { findKey(nodes, 'ai.bsr.note').tag = 'p'; }, 'AI credit note');
-    reject((_,nodes) => { const price = reviewPriceRow(nodes), offer = nodes.find(n => children(n).includes(price)), credit = findKey(nodes, 'ai.bsr.note'); price.children = price.children.filter(n => n !== credit); offer.children.push(credit); }, 'AI credit placement');
-  }
+
 
 }
 // Form mutations run separately so every accessibility/privacy rule is exercised.
 for (const lang of langs) {
   const html = docs.get(route('ai',lang));
-  const reject = (mutate, note) => { const tree = parseHTML(html); mutate(elements(tree)); assert.throws(() => checkForm(serialize(tree), lang), undefined, `${lang}/ai: ${note}`); mutations++; };
+  checkFormRevFour(html,lang);
+  const reject = (mutate, note) => { const tree = parseHTML(html); mutate(elements(tree)); assert.throws(() => checkFormRevFour(serialize(tree), lang), undefined, `${lang}/ai: ${note}`); mutations++; };
   for (const target of ['fieldset', 'cs1', 'cs2', 'cs3', 'firstName', 'email']) for (const attribute of ['aria-describedby', 'aria-invalid']) reject(nodes => { const field = nodes.find(n => target === 'fieldset' ? n.tag === 'fieldset' : n.attrs.value === target || n.attrs.name === target); field.attrs[attribute] = attribute === 'aria-invalid' ? 'false' : 'caseform-cases-error'; }, 'hidden errors not described');
   reject(nodes => { nodes.find(n => n.attrs.name === 'email').attrs.spellcheck = 'true'; }, 'email spellcheck');
   reject(nodes => { const fieldset = nodes.find(n => n.tag === 'fieldset'); fieldset.children.reverse(); }, 'selection error order');
   reject(nodes => { const fieldset = nodes.find(n => n.tag === 'fieldset'), error = nodes.find(n => n.attrs.id === 'caseform-cases-error'); fieldset.children = fieldset.children.filter(n => n !== error); nodes.find(n => n.tag === 'form').children.push(error); }, 'selection error containment');
   reject(nodes => { delete nodes.find(n => n.attrs.id === 'caseform-sending').attrs.role; }, 'sending status');
-  reject(nodes => { nodes.find(n => n.tag === 'button' && n.attrs.type === 'submit').attrs.disabled = ''; }, 'submit focus retained');
   reject(nodes => { const form = nodes.find(n => n.tag === 'form'), link = elements(form).find(n => n.attrs['data-i18n'] === 'site.footer.privacy'); link.attrs.href = lang === 'en' ? '/de/legal#privacy' : '/legal#privacy'; }, 'localized privacy URL');
   reject(nodes => { const statement = nodes.find(n => n.attrs['data-i18n'] === 'caseform.privacy'); statement.tag = 'div'; }, 'privacy statement span');
-  reject(nodes => { const form = nodes.find(n => n.tag === 'form'), paragraph = children(form).find(n => elements(n).some(n => n.attrs['data-i18n'] === 'caseform.privacy')); form.children.push(...form.children.splice(form.children.indexOf(paragraph), 1)); }, 'privacy directly above submit');
+  reject(nodes => { const contact = nodes.find(n => n.attrs.id === 'caseform-contact'), paragraph = children(contact).find(n => elements(n).some(n => n.attrs['data-i18n'] === 'caseform.privacy')); contact.children.push(...contact.children.splice(contact.children.indexOf(paragraph), 1)); }, 'privacy directly above submit');
 }
 const changed = structuredClone(copy); changed['home.h1'].en = 'Changed'; assert.throws(() => checkPage(docs.get('/'),'en','index',changed),/exact|drift/,'copy mutation fails'); mutations++;
 const absent = new Set(used); absent.delete(Object.keys(copy)[0]); assert.throws(() => { for (const key of Object.keys(copy)) assert.ok(absent.has(key),`copy key used: ${key}`); },/copy key used/,'coverage mutation fails'); mutations++;
-const css = await read('site.css'); assert.ok(!css.includes('html.js'),'menu no html.js'); assert.match(css,/@media\s*\(max-width:\s*959px\)[\s\S]*?\.site-menu\s*\{\s*display:\s*none/s,'menu default closed'); assert.match(css,/\.site-menu\.site-menu-open\s*\{\s*display:\s*flex/s,'menu open class'); assert.match(css,/@media\s*\(scripting:\s*none\)[\s\S]*?\.site-menu\s*\{\s*display:\s*flex/s,'noscript menu'); assert.match(css,/@media\s*\(max-width:\s*479px\)[\s\S]*?body\.site\s+\.site-header-row\s*>\s*\.site-button\s*\{\s*display:\s*none/s,'specific mobile header hide');
+const css = await read('site.css'); assert.ok(!css.includes('html.js'),'menu no html.js'); assert.match(css,/@media\s*\(max-width:\s*959px\)[\s\S]*?\.site-menu\s*\{\s*display:\s*none/s,'menu default closed'); assert.match(css,/\.site-menu\.site-menu-open\s*\{\s*display:\s*flex/s,'menu open class'); assert.match(css,/@media\s*\(scripting:\s*none\)[\s\S]*?\.site-menu\s*\{\s*display:\s*flex/s,'noscript menu');
+function checkMobileHeaderButton(source) {
+  assert.match(source, /@media\s*\(max-width:\s*559px\)\s*\{[\s\S]*?\.site-header\s+\.site-header-row\s*>\s*\.site-button\s*\{\s*display:\s*none/s, 'mobile header booking button hidden');
+}
+checkMobileHeaderButton(css);
+assert.throws(() => checkMobileHeaderButton(css.replace('.site-header .site-header-row > .site-button { display: none; }', '.site-header .site-header-row > .site-button { display: flex; }')), /mobile header booking button hidden/, 'mobile header booking mutation'); mutations++;
+for (const page of pages) for (const lang of langs) checkScenes(docs.get(route(page,lang)),css,`${lang}/${page}`);
+assert.throws(() => checkScenes(docs.get('/'),css.replace('@keyframes sc-price','@keyframes sc-price-renamed'),'mutation'),/sc-price keyframes exist/,'renamed scroll keyframe'); mutations++;
+assert.throws(() => checkScenes(docs.get('/'),css.replace('@keyframes sc-price {','@keyframes sc-price { 0% { width: 1px; }'),'mutation'),/approved properties/,'forbidden scroll keyframe property'); mutations++;
 function checkCSSDeclarations(source) {
   const seen = new Map();
   // Read rule blocks recursively, excluding media-specific and keyframe rules.
@@ -439,7 +680,6 @@ function checkCSSDeclarations(source) {
 checkCSSDeclarations(css);
 assert.throws(() => checkCSSDeclarations(`${css}\nbody.site p { max-width: 68ch; }`), /duplicate CSS property/); mutations++;
 assert.throws(() => assert.ok(!`${css}\nhtml.js .site-menu { display: none; }`.includes('html.js')),'runtime-only menu hiding is rejected');
-assert.throws(() => { const changedHome = docs.get('/').replace('/assets/img/site/jess-face-560.webp','/assets/img/site/jess-640.webp'); const face = one(elements(parseHTML(changedHome)),n => n.tag === 'img' && n.attrs.src === '/assets/img/site/jess-face-560.webp','Jess face'); assert.equal(face.attrs.loading,'lazy'); },'incorrect Jess portrait is rejected');
 const booking = 'https://link.gamperklimmek.com/widget/bookings/30min_conversation', audit = 'https://audit.gamperklimmek.com/';
 for (const lang of ['de','fr']) for (const url of [booking,`${booking}?foo=bar&utm_content=home-hero#end`,audit,`${audit}?foo=bar&utm_content=home-check#end`]) { const result = localizeAction(url,lang), before = new URL(url), actual = new URL(result); assert.equal(localizeAction(result,lang),result,'action idempotence'); assert.equal(actual.hash,before.hash); assert.equal(actual.searchParams.get('foo'),before.searchParams.get('foo')); assert.equal(actual.searchParams.get('utm_content'),before.searchParams.has('utm_content') ? `${before.searchParams.get('utm_content')}-${lang}` : null); assert.equal(actual.pathname,lang === 'de' ? (url.startsWith(booking) ? '/widget/bookings/30min_gespraech' : '/de/') : before.pathname); if (lang === 'de' && url.startsWith(booking)) assert.equal(actual.searchParams.get('lang'),'de'); }
 for (const url of ['https://example.com/?utm_content=hero',`${audit}other?utm_content=hero`,`${booking}-other?utm_content=hero`,'/work','#main','mailto:hello@example.com']) for (const lang of langs) assert.equal(localizeAction(url,lang),url,'foreign unchanged');
@@ -462,6 +702,31 @@ for (const [source,destination] of redirectPairs) {
   assert.throws(() => checkRedirects(redirects.filter(rule => rule.source !== source),new Set(deployed)),/redirect/); mutations++;
   const files = new Set(deployed); files.delete(`${destination.slice(1)}.html`); assert.throws(() => checkRedirects(redirects,files),/deployed redirect target/); mutations++;
 }
+function checkRemovedMedia(files, sources) {
+  const removedNames = [
+    'dmsans-italic.woff2', 'dmsans-normal.woff2', 'playfair-italic.woff2', 'playfair-normal.woff2', 'syne-normal.woff2',
+    '200bar-1440.webp', '200bar-700.webp', 'jahresanzeigen-1400.webp', 'jahresanzeigen-700.webp', 'jess-1200.webp', 'jess-640.webp', 'jess-face-560.webp', 'logo.png',
+    'planet-scuba-mexico-1400.webp', 'planet-scuba-mexico-700.webp', 'planet-scuba-travel-1400.webp', 'planet-scuba-travel-700.webp', 'xolo-1400.webp', 'xolo-700.webp'
+  ];
+  for (const name of removedNames) {
+    assert.ok(!files.has(`fonts/${name}`) && !files.has(`assets/img/site/${name}`), `removed media absent: ${name}`);
+    assert.ok(!sources.some(source => source.includes(name)), `removed media unreferenced: ${name}`);
+  }
+}
+const deployedSources = await Promise.all(deployed.filter(name => /\.(?:html|css|js)$/.test(name)).map(read));
+checkRemovedMedia(new Set(deployed), deployedSources);
+assert.throws(() => checkRemovedMedia(new Set([...deployed, 'fonts/dmsans-normal.woff2']), deployedSources), /removed media absent: dmsans-normal\.woff2/, 'removed font mutation'); mutations++;
+assert.throws(() => checkRemovedMedia(new Set(deployed), [...deployedSources, 'xolo-700.webp']), /removed media unreferenced: xolo-700\.webp/, 'removed image reference mutation'); mutations++;
+function checkNoUnsplash(legal, i18n, vercel) {
+  assert.ok(!legal.includes('legal_tech_images'), 'legal: removed technical-image paragraph');
+  assert.ok(!i18n.includes('legal_tech_images'), 'i18n: removed technical-image key');
+  assert.ok(!vercel.includes('images.unsplash.com'), 'CSP: no Unsplash image host');
+}
+const awaitedLegal = await read('legal.html'), awaitedI18n = await read('i18n.js'), awaitedVercel = await read('vercel.json');
+checkNoUnsplash(awaitedLegal, awaitedI18n, awaitedVercel);
+assert.throws(() => checkNoUnsplash(`${awaitedLegal} legal_tech_images`, awaitedI18n, awaitedVercel), /technical-image paragraph/, 'legal removed paragraph mutation'); mutations++;
+assert.throws(() => checkNoUnsplash(awaitedLegal, `${awaitedI18n} legal_tech_images`, awaitedVercel), /technical-image key/, 'i18n removed key mutation'); mutations++;
+assert.throws(() => checkNoUnsplash(awaitedLegal, awaitedI18n, `${awaitedVercel} images.unsplash.com`), /CSP: no Unsplash image host/, 'CSP Unsplash mutation'); mutations++;
 function checkReferences(source,name) { assert.ok(!/ipapi/i.test(source),`${name}: no ipapi`); assert.ok(!/\b(?:href|src)\s*[:=]\s*["'](?:\/(?:de|fr))?\/?(?:businesses|insurance|start)(?:\.html)?(?:["'#?]|$)/.test(source),`${name}: deleted route reference`); }
 for (const name of deployed.filter(name => /\.(?:html|js|css|xml)$/.test(name))) checkReferences(await read(name),name);
 for (const name of deleted) { assert.throws(() => checkReferences(`<a href="/${name}">old</a>`,'mutation'),/deleted route reference/); mutations++; }
@@ -469,4 +734,5 @@ assert.throws(() => checkReferences('fetch("https://ipapi.co/json")','mutation')
 function checkSitemap(source) { for (const old of ['/businesses','/insurance','/start']) assert.ok(!source.includes(old),`sitemap excludes ${old}`); }
 const sitemap = await read('sitemap.xml'); checkSitemap(sitemap);
 for (const old of ['/businesses','/insurance','/start']) { assert.throws(() => checkSitemap(`${sitemap}<loc>${origin}${old}</loc>`),/sitemap excludes/); mutations++; }
+mutations += await checkLook();
 console.log(`Site checks passed: ${pages.length} core pages in three languages; ${mutations} rejected mutations; actions, sections, copy, prices, redirects, deletion references and mobile contracts verified.`);

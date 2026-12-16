@@ -87,7 +87,6 @@ checkConsentSource(consentSource);
 assert.throws(() => checkConsentSource(consentSource.replace(/ad_storage:\s*['"]denied['"]/, "ad_storage: 'granted'")),
   'The checker must reject the old advertising-granted behavior');
 
-
 // Static pages select their server language synchronously, so dynamic callers can translate before DOM ready.
 {
   const runState = run({ staticLang: 'de', saved: 'fr', browser: 'fr-CH' });
@@ -186,7 +185,7 @@ console.log('i18n runtime checks passed: static content, alternate navigation, E
 
 // Execute the site's interaction code with measured rectangles and changed-only
 // observer batches. No DOM library or network is needed for these regressions.
-function runSite() {
+function runSite({ scenes = false, legacyMql = false } = {}) {
   const listeners = {}, windowListeners = {}, observers = [], mutations = [], scrolls = [], requests = [];
   const ids = new Map();
   let document;
@@ -195,7 +194,7 @@ function runSite() {
       this.id = id; this.attrs = {}; this.listeners = {}; this.children = []; this.value = ''; this.checked = false; this.hidden = false;
       this.rect = { top, bottom, left: 0, right: 390 };
       const classes = new Set();
-      this.classList = { add: name => classes.add(name), contains: name => classes.has(name), toggle(name, enabled) { enabled ? classes.add(name) : classes.delete(name); } };
+      this.classList = { add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name), toggle(name, enabled) { enabled ? classes.add(name) : classes.delete(name); } };
       if (id) ids.set(id, this);
     }
     setAttribute(name, value) { this.attrs[name] = value; }
@@ -206,7 +205,8 @@ function runSite() {
     addEventListener(name, fn) { this.listeners[name] = fn; }
     contains(node) { return node === this || this.children.some(child => child.contains(node)); }
     focus() { document.activeElement = this; }
-    closest(selector) { return selector === 'fieldset' ? this.fieldset : selector === 'a[href]' ? this.link : null; }
+    closest(selector) { return selector === 'fieldset' ? this.fieldset : selector === 'a[href]' ? this.link : selector === '.site-build' ? this.build : null; }
+    matches() { return false; }
     querySelector(selector) { return selector === 'legend' ? this.legend : null; }
   }
   const hero = new Node('hero-button', -100, -52), first = new Node('first-booking'), second = new Node('second-booking'), closeButton = new Node('close-booking', 2100);
@@ -214,8 +214,15 @@ function runSite() {
   const booking = [hero, first, second, closeButton];
   main.querySelectorAll = () => booking;
   const details = new Node('payment'); details.tagName = 'DETAILS';
-  const form = new Node('case-study-form'), submit = new Node('submit'), fieldset = new Node('fieldset');
-  const cases = [1, 2, 3].map(i => { const input = new Node(`cs${i}`); input.value = `cs${i}`; input.fieldset = fieldset; return input; });
+  const form = new Node('case-study-form'), submit = new Node('submit'), fieldset = new Node('fieldset'), contact = new Node('caseform-contact'), fallback = new Node('caseform-fallback');
+  let enabledAfterHandler = true;
+  const cases = [1, 2, 3].map(i => {
+    const input = new Node(`cs${i}`); let disabled = true;
+    input.value = `cs${i}`; input.fieldset = fieldset;
+    Object.defineProperty(input, 'disabled', { get: () => disabled, set: value => { if (value === false) enabledAfterHandler &&= Boolean(form.listeners.submit); disabled = value; } });
+    return input;
+  });
+  contact.hidden = true; fallback.hidden = false; submit.attrs.disabled = '';
   const firstName = new Node('caseform-first'), email = new Node('caseform-email'), company = new Node('company'), website = new Node('website');
   for (const id of ['caseform-cases-error','caseform-first-error','caseform-email-error','caseform-server-error','caseform-sending','caseform-done']) new Node(id);
   ids.get('caseform-cases-error').parentElement = fieldset;
@@ -226,25 +233,28 @@ function runSite() {
   document = {
     activeElement: submit,
     body: { classList: { add() {} }, children: [], style: {} },
+    documentElement: { classList: { contains: name => scenes && name === 'scenes', toggle() {}, add() {}, remove() {} } },
     querySelector: selector => ({ '.site-bar': bar, '.site-hero .site-button': hero, '.site-close': close, main }[selector] ?? null),
+    querySelectorAll: () => [],
     getElementById: id => ids.get(id) ?? null,
     addEventListener: (name, fn) => { listeners[name] = fn; }
   };
   class IntersectionObserver { constructor(fn) { observers.push(fn); } observe() {} }
   const window = {
     innerWidth: 390, innerHeight: 800, location: new URL('https://www.gamperklimmek.com/websites#payment'), IntersectionObserver,
-    matchMedia: query => ({ matches: query.includes('max-width'), addEventListener() {} }),
+    matchMedia: query => legacyMql ? ({ matches: query.includes('max-width'), addListener(fn) { this.change = fn; } }) : ({ matches: query.includes('max-width'), addEventListener() {} }),
     addEventListener: (name, fn) => { windowListeners[name] = fn; },
     getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1' }),
-    scrollBy: (...args) => scrolls.push(args)
+    scrollBy: (...args) => scrolls.push(args), scrollTo: (...args) => scrolls.push(args)
   };
   vm.runInNewContext(fs.readFileSync(new URL('../site.js', import.meta.url), 'utf8'), {
     document, window, URL, Element: Node, IntersectionObserver,
     MutationObserver: class { constructor(fn) { mutations.push(fn); } observe() {} },
-    requestAnimationFrame: fn => fn(),
+    requestAnimationFrame: fn => fn(), matchMedia: window.matchMedia, CSS: { supports: () => false }, innerHeight: window.innerHeight,
+    addEventListener: window.addEventListener,
     fetch: (url, options) => new Promise(resolve => requests.push({ url, options, resolve }))
   });
-  return { document, window, listeners, windowListeners, observers, mutations, scrolls, requests, ids, Node, hero, first, second, closeButton, close, bar, details, form, submit, fieldset, cases, firstName, email };
+  return { document, window, listeners, windowListeners, observers, mutations, scrolls, requests, ids, Node, hero, first, second, closeButton, close, bar, details, form, submit, fieldset, cases, contact, fallback, firstName, email, enabledAfterHandler };
 }
 {
   const state = runSite();
@@ -275,6 +285,10 @@ function runSite() {
 {
   const state = runSite(), event = { preventDefault() {} };
   const { form, cases, fieldset, firstName, email, submit, ids, requests } = state;
+  assert.equal(state.contact.hidden, false, 'The contact fields are only revealed after the submit handler is installed');
+  assert.equal(state.fallback.hidden, true, 'The no-script email fallback is hidden only after enhancement');
+  assert.ok(cases.every(input => input.disabled === false), 'The script enables case checkboxes after it owns submission');
+  assert.equal(state.enabledAfterHandler, true, 'Checkboxes cannot be enabled before submit prevention is installed');
   await form.listeners.submit(event);
   for (const input of [fieldset, ...cases]) {
     assert.equal(input.attrs['aria-invalid'], 'true', 'Checkbox group and every checkbox report invalid');
@@ -297,10 +311,93 @@ function runSite() {
   const retry = form.listeners.submit(event); requests[1].resolve({ ok: true }); await retry;
   assert.equal(state.document.activeElement, ids.get('caseform-done'), 'Success focuses confirmation');
 }
-console.log('Site interaction runtime checks passed: fragments, phone bar, focus overlap and form validation/submission');
+{
+  const state = runSite();
+  Object.defineProperty(state.cases[0], 'checked', { get() { throw new Error('field access failed'); } });
+  const event = { prevented: false, preventDefault() { this.prevented = true; } };
+  await assert.rejects(state.form.listeners.submit(event), /field access failed/);
+  assert.equal(event.prevented, true, 'Submission is prevented before any field access can fail');
+}
+{
+  const state = runSite({ scenes: true }), build = new state.Node('build', 0, 2800), link = new state.Node('build-link');
+  link.build = build; link.focusVisible = true; link.matches = selector => selector === ':focus-visible' && link.focusVisible;
+  state.window.scrollY = 400; state.listeners.focusin({ target: link });
+  assert.equal(state.scrolls.at(-1)[0].top, 2400, 'Keyboard focus reaches the end of a build scene');
+  const before = state.scrolls.length; link.focusVisible = false; state.listeners.focusin({ target: link });
+  assert.equal(state.scrolls.length, before, 'A mouse click does not force the build scene to its end');
+}
+// Exercise the motion IIFE directly, keeping its scroll listener separate from
+// the booking-bar listener tested above.
+function runMotion({ timelines = false, motion = true, io = true, editTop = 1000, source, missingAnimations = false, throwingAnimations = false, emptyAnimations = false, legacyMql = false, noCss = false } = {}) {
+  const siteSource = source ?? fs.readFileSync(new URL('../site.js', import.meta.url), 'utf8');
+  const motionSource = siteSource.slice(siteSource.indexOf('// The pen:'));
+  const listeners = {}, observers = [], classes = new Set();
+  const images = [{ loading: 'lazy' }];
+  const media = legacyMql ? { matches: motion, addListener(fn) { this.change = fn; } } : { matches: motion, addEventListener(type, fn) { this.change = fn; } };
+  const move = name => ({ animationName: name, currentTime: undefined });
+  const pin = { dataset: { scene: 'pin' }, rect: { top: 0, height: 1800, bottom: 1800 }, moves: [move('sc-pin')], collections: 0, getBoundingClientRect() { return this.rect; }, matches: () => false, querySelector: () => ({}), getAnimations() { this.collections++; if (throwingAnimations) throw new Error('animation collection failed'); return emptyAnimations ? [] : this.moves; } };
+  if (missingAnimations) delete pin.getAnimations;
+  const pass = { dataset: { scene: 'pass' }, rect: { top: 800, height: 800, bottom: 1600 }, moves: [move('sc-pass')], collections: 0, getBoundingClientRect() { return this.rect; }, matches: () => false, querySelector: () => ({}), getAnimations() { this.collections++; return emptyAnimations ? [] : this.moves; } };
+  const edit = { rect: { top: editTop }, classList: { add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name) }, getBoundingClientRect() { return this.rect; } };
+  class Observer { constructor(fn) { this.fn = fn; this.unobserved = 0; observers.push(this); } observe() {} unobserve() { this.unobserved++; } }
+  const document = {
+    documentElement: { classList: { toggle: (name, on) => on ? classes.add(name) : classes.delete(name), add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name) } },
+    querySelector: selector => selector === '[data-scene]' ? pin : null,
+    querySelectorAll: selector => selector === '[data-scene]' ? [pin, pass] : selector === '.site-edit' ? [edit] : selector === '.site-build img' ? images : []
+  };
+  const window = io ? { IntersectionObserver: Observer } : {};
+  vm.runInNewContext(motionSource, { window, document, IntersectionObserver: io ? Observer : undefined, matchMedia: () => media, ...(noCss ? {} : { CSS: { supports: () => timelines } }), innerHeight: 800, requestAnimationFrame: fn => fn(), addEventListener(type, fn, options) { (listeners[type] ??= []).push({ fn, options }); } });
+  return { pin, pass, edit, classes, media, listeners, observers, images };
+}
+{
+  const state = runMotion();
+  assert.ok(state.classes.has('scenes'), 'Fallback scenes are enabled only by site.js');
+  assert.equal(state.pin.moves[0].currentTime, 0, 'Pinned scenes start at 0ms');
+  state.pass.moves[0].currentTime = undefined; state.pass.rect = { top: 2401, height: 800, bottom: 3201 }; state.listeners.scroll[0].fn();
+  assert.equal(state.pass.moves[0].currentTime, undefined, 'Scenes far from the viewport are left alone');
+  state.pin.rect = { top: -500, height: 1800, bottom: 1300 }; state.listeners.scroll[0].fn();
+  assert.equal(state.pin.moves[0].currentTime, 500, 'Pinned scenes use their sticky travel distance');
+  state.pin.rect = { top: -1000, height: 1800, bottom: 800 }; state.listeners.scroll[0].fn();
+  assert.equal(state.pin.moves[0].currentTime, 1000, 'Pinned scenes end at 1000ms');
+  state.pass.rect = { top: 800, height: 800, bottom: 1600 }; state.listeners.scroll[0].fn();
+  assert.equal(state.pass.moves[0].currentTime, 0, 'Passing scenes start at 0ms as they enter the viewport');
+  state.pass.rect = { top: 0, height: 800, bottom: 800 }; state.listeners.scroll[0].fn();
+  assert.equal(state.pass.moves[0].currentTime, 500, 'Passing scenes use viewport crossing, not pinned travel');
+  state.pass.rect = { top: -800, height: 800, bottom: 0 }; state.listeners.scroll[0].fn();
+  assert.equal(state.pass.moves[0].currentTime, 1000, 'Passing scenes end at 1000ms');
+  assert.ok(state.classes.has('pen-wait'), 'Edits below the fold wait for their observer');
+  state.observers.at(-1).fn([{ isIntersecting: true, target: state.edit }]);
+  assert.ok(state.classes.has('pen-go') && !state.classes.has('pen-wait') && state.observers.at(-1).unobserved === 1, 'The pen draws once when its edit arrives');
+  state.media.matches = false; state.media.change(); assert.ok(!state.classes.has('scenes'), 'Reduced motion removes scenes');
+  state.media.matches = true; state.media.change(); assert.ok(state.classes.has('scenes') && state.pin.collections === 2, 'Preference changes collect scenes again');
+  state.listeners.resize[0].fn();
+  assert.equal(state.pin.collections, 3, 'Resizing collects fallback scene animations again');
+}
+{
+  const native = runMotion({ timelines: true });
+  assert.ok(native.classes.has('scenes'), 'Native scroll timelines still enable scenes');
+  assert.equal(native.listeners.scroll.length, 1, 'Native timelines add only the one-shot layer-image listener');
+  assert.equal(native.listeners.scroll[0].options.once, true, 'The first scroll eagerly loads building layers only once');
+  native.listeners.scroll[0].fn(); assert.equal(native.images[0].loading, 'eager', 'The first scroll eagerly loads building layers');
+  const reduced = runMotion({ motion: false });
+  assert.ok(!reduced.classes.has('scenes') && !reduced.classes.has('pen-wait'), 'Reduced motion leaves the complete page visible');
+  const legacy = runMotion({ io: false });
+  assert.ok(!legacy.classes.has('scenes') && !legacy.classes.has('pen-wait'), 'Without IntersectionObserver nothing is hidden');
+  const firstScreen = runMotion({ editTop: 100 });
+  assert.ok(firstScreen.classes.has('pen-go') && !firstScreen.classes.has('pen-wait'), 'An edit in the first screen draws immediately');
+  for (const state of [runMotion({ missingAnimations: true }), runMotion({ throwingAnimations: true }), runMotion({ emptyAnimations: true })]) {
+    assert.ok(!state.classes.has('scenes') && state.classes.has('pen-wait'), 'A scene collection failure leaves the complete page visible while keeping the pen usable');
+  }
+  const legacyMql = runMotion({ legacyMql: true }); legacyMql.media.matches = false; legacyMql.media.change();
+  assert.ok(!legacyMql.classes.has('scenes'), 'Legacy MediaQueryList listeners update scene availability');
+  assert.ok(runMotion({ noCss: true }).classes.has('scenes'), 'Missing CSS.supports safely selects the JS scene fallback');
+  assert.ok(runSite({ legacyMql: true }).form.listeners.submit, 'Legacy MediaQueryList listeners keep site interactions running');
+}
+console.log('Site interaction runtime checks passed: fragments, phone bar, form enhancement, pen and scenes');
 
-function runConsent(saved = null) {
-  const timers = new Map(), events = [], storage = new Map(saved ? [['gk_cookie_consent', saved]] : []);
+function runConsent(saved = null, { loading = false, refuseWrites = false, refuseStorage = false, throwStorage = false, name = '', source = consentSource } = {}) {
+  const timers = new Map(), events = [], listeners = {}, storage = new Map(saved ? [['gk_cookie_consent', saved]] : []);
+  let reloads = 0;
   let timerId = 0, document;
   class Node {
     constructor(tag = 'div') { this.tagName = tag.toUpperCase(); this.children = []; this.attrs = {}; this.style = {}; this.listeners = {}; this.classList = { add() {} }; }
@@ -319,24 +416,33 @@ function runConsent(saved = null) {
       if (value.includes('class="gk-cp"')) { const placeholder = new Node(); placeholder.placeholder = true; const button = new Node('button'); placeholder.appendChild(button); this.appendChild(placeholder); }
     }
   }
-  const head = new Node('head'), body = new Node('body'), main = new Node('main'), gate = new Node(), footerButton = new Node('button');
+  const head = new Node('head'), body = new Node('body'), main = new Node('main'), gate = new Node(), footerButton = new Node('button'), gates = [gate];
   body.appendChild(main); main.appendChild(gate); body.appendChild(footerButton);
   gate.attrs = { 'data-consent-src': 'https://example.test/form', 'data-consent-title': 'Newsletter' };
   const descendants = node => [node, ...node.children.flatMap(descendants)];
   document = {
-    head, body, activeElement: footerButton, documentElement: { lang: 'en' }, readyState: 'complete',
+    head, body, activeElement: footerButton, documentElement: { lang: 'en' }, readyState: loading ? 'loading' : 'complete',
     createElement: tag => new Node(tag),
     getElementById: id => [...descendants(head), ...descendants(body)].find(node => node.id === id) ?? null,
     querySelector: selector => selector === 'main' ? main : null,
-    querySelectorAll: selector => selector === '.gk-consent-gate' ? [gate] : []
+    querySelectorAll: selector => selector === '.gk-consent-gate' ? gates : [],
+    addEventListener: (type, fn) => { (listeners[`document:${type}`] ??= []).push(fn); }
   };
-  const window = { gtag: (...args) => events.push(args) };
-  vm.runInNewContext(consentSource, {
+  const window = {
+    name, gtag: (...args) => events.push(args), location: { reload: () => { reloads++; } },
+    addEventListener: (type, fn) => { listeners[type] = fn; }
+  };
+  const storageApi = {
+    getItem: key => { if (throwStorage) throw new Error('storage blocked'); return storage.get(key) ?? null; },
+    setItem: (key, value) => { if (throwStorage) throw new Error('storage blocked'); if (!refuseWrites && !refuseStorage) storage.set(key, value); },
+    removeItem: key => { if (throwStorage) throw new Error('storage blocked'); if (!refuseStorage) storage.delete(key); }
+  };
+  vm.runInNewContext(source, {
     document, window, Date, requestAnimationFrame: fn => fn(),
     setTimeout: fn => { timers.set(++timerId, fn); return timerId; }, clearTimeout: id => timers.delete(id),
-    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }
+    localStorage: storageApi
   });
-  return { document, window, events, main, gate, footerButton, timers,
+  return { document, window, events, main, gate, gates, Node, footerButton, timers, storage, listeners, get reloads() { return reloads; },
     choose: choice => document.getElementById(`gk-cb-${choice}`).listeners.click(),
     flush: () => { for (const [id, fn] of [...timers]) { timers.delete(id); fn(); } }
   };
@@ -385,4 +491,120 @@ function runConsent(saved = null) {
   assert.equal(update[2].analytics_storage, 'granted', 'Saved analytics acceptance is retained');
   assert.equal(update[2].ad_storage, 'denied', 'Saved acceptance never grants advertising');
 }
-console.log('Cookie runtime checks passed: analytics-only consent, opener restoration, replaced gates and removal/reopen race');
+{
+  const state = runConsent('granted');
+  const scripts = () => state.document.head.children.filter(node => node.tagName === 'SCRIPT');
+  assert.equal(scripts().length, 3, 'Saved consent starts each tracking script once');
+  state.window.GK_openCookieSettings(state.footerButton);
+  state.choose('decline');
+  assert.equal(state.reloads, 1, 'Declining after activation reloads to unload CRM and analytics');
+  assert.equal(JSON.parse(state.storage.get('gk_cookie_consent')).value, 'denied', 'Withdrawal persists a denied choice before reload');
+}
+{
+  const state = runConsent('granted');
+  state.storage.set('gk_cookie_consent', JSON.stringify({ value: 'denied', ts: Date.now(), v: '1' }));
+  state.listeners.storage({ key: 'gk_cookie_consent', newValue: 'not used' });
+  assert.equal(state.reloads, 1, 'A denial in another tab reloads an activated page');
+  const untouched = runConsent('granted');
+  untouched.storage.delete('gk_cookie_consent');
+  untouched.listeners.storage({ key: 'gk_cookie_consent', newValue: null });
+  assert.equal(untouched.reloads, 0, 'Opening settings in another tab does not reload this page');
+  state.listeners.pageshow({ persisted: true });
+  assert.equal(state.reloads, 2, 'A restored page checks the current consent again');
+}
+{
+  const state = runConsent('granted', { refuseStorage: true });
+  state.window.GK_openCookieSettings(state.footerButton);
+  state.choose('decline');
+  assert.equal(state.window.name, 'gk-consent-denied', 'A failed denial write marks this tab for the reload');
+  assert.equal(state.reloads, 1, 'A failed denial write still reloads the active page');
+  const denied = runConsent('granted', { name: 'gk-consent-denied' });
+  assert.equal(denied.document.getElementById('gk-cb'), null, 'window.name overrides an obsolete granted value');
+}
+{
+  const state = runConsent('granted', { loading: true });
+  state.storage.set('gk_cookie_consent', JSON.stringify({ value: 'denied', ts: Date.now(), v: '1' }));
+  state.listeners['document:DOMContentLoaded'].forEach(fn => fn());
+  assert.equal(state.document.head.children.filter(node => node.tagName === 'SCRIPT').length, 0, 'A queued start does nothing after consent changed to denied');
+}
+{
+  const state = runConsent('granted', { loading: true, refuseStorage: true });
+  state.window.GK_openCookieSettings(state.footerButton);
+  state.choose('decline');
+  assert.equal(state.window.name, 'gk-consent-denied', 'A refused pre-load denial marks the pending tab too');
+  state.listeners['document:DOMContentLoaded'].forEach(fn => fn());
+  assert.equal(state.document.head.children.filter(node => node.tagName === 'SCRIPT').length, 0, 'A refused pre-load denial cannot start queued tracking');
+}
+{
+  const expired = JSON.stringify({ value: 'granted', ts: Date.now() - 181 * 24 * 60 * 60 * 1000, v: '1' });
+  for (const state of [runConsent(expired), runConsent('{'), runConsent(null, { throwStorage: true })]) {
+    assert.ok(state.document.getElementById('gk-cb'), 'Expired or unreadable consent is treated as no choice');
+    assert.equal(state.document.head.children.filter(node => node.tagName === 'SCRIPT').length, 0, 'Unreadable consent cannot start tracking');
+  }
+}
+{
+  const state = runConsent(null, { name: 'gk-consent-denied' });
+  state.window.GK_openCookieSettings(state.footerButton);
+  state.choose('accept'); state.choose('accept');
+  assert.equal(state.window.name, '', 'Accepting clears the refusal marker');
+  assert.equal(state.document.head.children.filter(node => node.tagName === 'SCRIPT').length, 3, 'Accepting twice starts each tracking script once');
+}
+{
+  const state = runConsent('denied', { loading: true });
+  state.window.GK_openCookieSettings(state.footerButton);
+  state.choose('accept');
+  const lateGate = new state.Node(); lateGate.attrs = { 'data-consent-src': 'https://example.test/late', 'data-consent-title': 'Newsletter' }; state.gates.push(lateGate);
+  state.listeners['document:DOMContentLoaded'].forEach(fn => fn());
+  assert.equal(state.document.head.children.filter(node => node.tagName === 'SCRIPT').length, 3, 'Accepting before DOMContentLoaded starts each script once');
+  assert.ok(lateGate.querySelector('iframe'), 'The DOM-ready pass renders gates parsed after pre-load acceptance');
+}
+// These are deliberately broken runtime variants. Each assertion proves its
+// neighbouring behavior would turn red for the specified regression.
+{
+  const siteSource = fs.readFileSync(new URL('../site.js', import.meta.url), 'utf8');
+  const badPass = siteSource.replace('(view - top) / (view + height)', '-top / (height - view)');
+  assert.throws(() => {
+    const state = runMotion({ source: badPass }); state.pass.rect = { top: 0, height: 800, bottom: 800 }; state.listeners.scroll[0].fn();
+    assert.equal(state.pass.moves[0].currentTime, 500);
+  }, 'The runtime test rejects passing scenes calculated like pinned scenes');
+  assert.throws(() => runMotion({ io: false, source: siteSource.replace("if (!('IntersectionObserver' in window)) return;", '') }),
+    'The runtime test rejects hiding logic without IntersectionObserver');
+  assert.throws(() => {
+    const state = runMotion({ source: siteSource.replace('onMediaChange(scenesWanted, setScenes);', '') }); state.media.matches = false; state.media.change();
+  }, 'The runtime test rejects removing the preference-change scene refresh');
+  const withoutResizeRefresh = siteSource.replace("addEventListener('resize', setScenes);", '');
+  assert.throws(() => {
+    const state = runMotion({ source: withoutResizeRefresh }); state.listeners.resize[0].fn();
+    assert.equal(state.pin.collections, 2);
+  }, 'The runtime test rejects removing the resize scene refresh');
+  const noCollectionRollback = siteSource.replace("} catch {\n      scenes = [];\n      document.documentElement.classList.remove('scenes');\n      return;\n    }", '} catch { throw new Error(\'scene collection failed\'); }');
+  assert.throws(() => runMotion({ source: noCollectionRollback, throwingAnimations: true }),
+    'The runtime test rejects a fallback that cannot recover from animation collection failure');
+  const acceptsEmptyCollections = siteSource.replace("if (!moves.length && (element.matches('[data-move], [data-moves]') || element.querySelector('[data-move], [data-moves]'))) throw new Error('Scene animations unavailable');", '');
+  assert.throws(() => {
+    const state = runMotion({ source: acceptsEmptyCollections, emptyAnimations: true });
+    assert.ok(!state.classes.has('scenes'));
+  }, 'The runtime test rejects an empty animation collection that would freeze a moving scene');
+}
+{
+  const withoutReload = consentSource.replace('window.location.reload();', 'void 0;');
+  assert.throws(() => {
+    const state = runConsent('granted', { source: withoutReload }); state.window.GK_openCookieSettings(state.footerButton); state.choose('decline');
+    assert.equal(state.reloads, 1);
+  }, 'The runtime test rejects declining after activation without a reload');
+  const rawStorage = consentSource.replace('if (event.key === CONSENT_KEY) reloadAfterExternalDenial();', "if (event.newValue === 'denied') reloadAfterExternalDenial();");
+  assert.throws(() => {
+    const state = runConsent('granted', { source: rawStorage }); state.storage.set('gk_cookie_consent', JSON.stringify({ value: 'denied', ts: Date.now(), v: '1' })); state.listeners.storage({ key: 'gk_cookie_consent', newValue: 'not used' });
+    assert.equal(state.reloads, 1);
+  }, 'The runtime test rejects comparing storage event payloads with a word');
+  const queuedWithoutCheck = consentSource.replace("if (getConsent() === 'granted') startTracking();", 'startTracking();');
+  assert.throws(() => {
+    const state = runConsent('granted', { loading: true, source: queuedWithoutCheck }); state.storage.set('gk_cookie_consent', JSON.stringify({ value: 'denied', ts: Date.now(), v: '1' })); state.listeners['document:DOMContentLoaded'].forEach(fn => fn());
+    assert.equal(state.document.head.children.filter(node => node.tagName === 'SCRIPT').length, 0);
+  }, 'The runtime test rejects a queued start that skips its consent recheck');
+  const withoutName = consentSource.replace("if (window.name === 'gk-consent-denied') return 'denied';", '');
+  assert.throws(() => {
+    const state = runConsent('granted', { name: 'gk-consent-denied', source: withoutName }); assert.equal(state.document.head.children.filter(node => node.tagName === 'SCRIPT').length, 0);
+  }, 'The runtime test rejects ignoring the refusal marker');
+}
+console.log('Cookie runtime checks passed: consent activation, withdrawal, storage refusal and cross-tab reloads');

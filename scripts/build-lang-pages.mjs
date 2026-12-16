@@ -401,7 +401,7 @@ async function updateURLs(tree, lang, meta) {
     if (a.srcset) a.srcset = rewriteSrcset(a.srcset, asset);
     if (a.style) a.style = rewriteCSS(a.style, asset);
     if (node.tag === 'style') node.children.forEach(child => { child.value = rewriteCSS(child.value, asset); });
-    if ((node.tag === 'script' && a.src) || (node.tag === 'link' && a.href === '/site.css')) assets.push(node);
+    if ((node.tag === 'script' && a.src) || (node.tag === 'link' && /^\/(?:site|fonts)\.css(?:\?|$)/.test(a.href ?? ''))) assets.push(node);
   });
   for (const asset of assets) {
     const attr = asset.tag === 'script' ? 'src' : 'href';
@@ -416,14 +416,14 @@ async function updateURLs(tree, lang, meta) {
 }
 
 /** Stamp local scripts and styles in EN without reserializing the source HTML. */
-export async function stampLocalAssetVersions(html, origin) {
+export async function stampLocalAssetVersions(html, origin, fontsOnly = false) {
   const tag = /<(script|link)\b[^>]*>/gi;
   let result = '', cursor = 0, match;
   while ((match = tag.exec(html))) {
     const [source, kind] = match;
-    const isStylesheet = kind.toLowerCase() === 'link' && /\bhref\s*=\s*(["'])\/site\.css(?:\?[^"']*)?\1/i.test(source);
+    const isStylesheet = kind.toLowerCase() === 'link' && /\bhref\s*=\s*(["'])\/(?:site|fonts)\.css(?:\?[^"']*)?\1/i.test(source);
     const attribute = kind.toLowerCase() === 'script' ? 'src' : isStylesheet ? 'href' : null;
-    if (!attribute) continue;
+    if (!attribute || (fontsOnly && !(isStylesheet && /\/fonts\.css(?:\?|["'])/.test(source)))) continue;
     const attr = new RegExp(`(\\b${attribute}\\s*=\\s*)(["'])([^"']*)\\2`, 'i').exec(source);
     if (!attr) continue;
     let url;
@@ -501,6 +501,9 @@ export async function build() {
       if (error.code !== 'ENOENT') throw error;
     }
   }
+  // The quiz is not a language template: only invalidate its immutable font stylesheet.
+  const quiz = await readFile(path.join(ROOT, 'event-quiz.html'), 'utf8');
+  outputs.set('event-quiz.html', await stampLocalAssetVersions(quiz, meta.origin, true));
   outputs.set('sitemap.xml', sitemapXML(await readFile(path.join(ROOT, 'sitemap.xml'), 'utf8'), meta));
   if (errors.size) throw new Error(`Language build failed (${errors.size} issues):\n${[...errors].map(error => ` - ${error}`).join('\n')}`);
   for (const [name, content] of outputs) {

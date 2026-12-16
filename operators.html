@@ -68,171 +68,9 @@
 }
 </script>
 
-<link rel="stylesheet" href="/fonts.css">
-<style>
-  :root {
-    --ink: #0a0a0f;
-    --paper: #f4f1ec;
-    --gold: #c9a84c;
-    --gold-light: #e8c97a;
-    --teal: #1a6b7a;
-    --teal-deep: #0d3d47;
-    --white: #ffffff;
-    --muted: #6b6b7a;
-  }
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  img, video, iframe { max-width: 100%; height: auto; }
-  html { scroll-behavior: smooth; }
-  body { font-family: 'DM Sans', sans-serif; background: var(--ink); color: var(--white); }
-
-  /* HERO */
-  .page-hero {
-    min-height: 90vh; position: relative; overflow: hidden;
-    display: flex; flex-direction: column; justify-content: flex-end;
-    padding: 10rem 4rem 6rem;
-  }
-  .page-hero-bg {
-    position: absolute; inset: 0;
-    background: linear-gradient(135deg, rgba(13,61,71,0.8) 0%, rgba(10,10,15,0.92) 65%),
-      url('https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1400&q=80') center/cover no-repeat;
-    filter: saturate(0.75);
-  }
-  .page-hero-grid {
-    position: absolute; inset: 0;
-    background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
-    background-size: 80px 80px;
-    mask-image: radial-gradient(ellipse at 30% 60%, black 20%, transparent 70%);
-  }
-  .page-hero-inner { position: relative; z-index: 2; max-width: 780px; }
-  .page-eyebrow { font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
-  .page-eyebrow::before { content: ''; display: block; width: 40px; height: 1px; background: var(--gold); }
-  .page-hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.8rem, 5.5vw, 5.5rem); font-weight: 900; line-height: 1.02; margin-bottom: 2rem; }
-  .page-hero h1 em { font-style: italic; color: var(--gold); }
-  .page-hero-sub { font-size: 1.15rem; line-height: 1.75; color: rgba(255,255,255,0.6); max-width: 580px; margin-bottom: 3rem; }
-  .btn-primary { font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink); text-decoration: none; background: var(--gold); padding: 1rem 2.5rem; display: inline-block; transition: all 0.3s; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
-  .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 12px 40px rgba(201,168,76,0.3); }
-  .btn-primary:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--gold-light); }
-
-  /* SHARED */
-  .section-label { font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
-  .section-label::before { content: ''; display: block; width: 30px; height: 1px; background: var(--gold); }
-  .section-title { font-family: 'Playfair Display', serif; font-size: clamp(2.2rem, 4vw, 3.8rem); font-weight: 900; line-height: 1.1; }
-
-  /* CREDIBILITY BAND */
-  .cred-band { background: var(--teal-deep); padding: 3rem 4rem; }
-  .cred-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 4rem; flex-wrap: wrap; }
-  .cred-text { font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255,255,255,0.4); flex-shrink: 0; }
-  .cred-items { display: flex; gap: 3rem; flex-wrap: wrap; }
-  .cred-item { font-family: 'Syne', sans-serif; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.7); display: flex; align-items: center; gap: 0.5rem; }
-  .cred-item::before { content: '◉'; font-size: 0.5rem; color: var(--gold); }
-
-  /* PAIN POINTS */
-  .pain { background: var(--paper); color: var(--ink); padding: 7rem 4rem; }
-  .pain-inner { max-width: 1100px; margin: 0 auto; }
-  .pain .section-label { color: var(--teal); }
-  .pain .section-label::before { background: var(--teal); }
-  .pain-header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4rem; align-items: end; margin-bottom: 5rem; }
-  .pain-intro { font-size: 1.05rem; line-height: 1.8; color: rgba(10,10,15,0.6); padding-top: 0.5rem; }
-  .pain-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
-  .pain-card { min-width: 0; overflow-wrap: anywhere; padding: 2.5rem; border: 1px solid rgba(10,10,15,0.1); transition: all 0.3s; }
-  .pain-card:hover { border-color: var(--teal); transform: translateY(-4px); box-shadow: 0 20px 60px rgba(26,107,122,0.08); }
-  .pain-icon { font-size: 2rem; margin-bottom: 1.25rem; }
-  .pain-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem; }
-  .pain-body { font-size: 0.92rem; line-height: 1.75; color: rgba(10,10,15,0.6); }
-
-  /* WHY US */
-  .why { background: var(--ink); padding: 7rem 4rem; }
-  .why-inner { max-width: 1100px; margin: 0 auto; }
-  .why-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6rem; align-items: center; margin-top: 4rem; }
-  .why-text p { font-size: 1rem; line-height: 1.85; color: rgba(255,255,255,0.55); margin-bottom: 1.25rem; }
-  .why-text p strong { color: var(--white); font-weight: 600; }
-  .why-visual { position: relative; }
-  .why-img { width: 100%; aspect-ratio: 4/5; object-fit: cover; filter: saturate(0.7); }
-  .why-img-border { position: absolute; inset: 0; border: 1px solid rgba(201,168,76,0.25); pointer-events: none; }
-  .why-img-border::before { content: ''; position: absolute; top: 12px; left: 12px; right: -12px; bottom: -12px; border: 1px solid rgba(201,168,76,0.12); }
-  .why-credentials { margin-top: 2.5rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  .why-tag { font-family: 'Syne', sans-serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal); border: 1px solid rgba(26,107,122,0.3); padding: 0.35rem 0.85rem; }
-
-  /* HOW */
-  .how { background: var(--paper); color: var(--ink); padding: 7rem 4rem; }
-  .how-inner { max-width: 1100px; margin: 0 auto; }
-  .how .section-label { color: var(--teal); }
-  .how .section-label::before { background: var(--teal); }
-  .how-header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4rem; align-items: end; margin-bottom: 5rem; }
-  .how-intro { font-size: 1.05rem; line-height: 1.8; color: rgba(10,10,15,0.6); padding-top: 0.5rem; }
-  .how-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid rgba(10,10,15,0.1); }
-  .how-step { min-width: 0; overflow-wrap: anywhere; padding: 3rem 2.5rem 3rem 0; border-right: 1px solid rgba(10,10,15,0.1); }
-  .how-step:first-child { padding-left: 0; }
-  .how-step:nth-child(2) { padding-left: 2.5rem; }
-  .how-step:last-child { border-right: none; padding-right: 0; padding-left: 2.5rem; }
-  .how-step-num { font-family: 'Playfair Display', serif; font-size: 4rem; font-weight: 900; color: rgba(10,10,15,0.07); line-height: 1; margin-bottom: 1.5rem; }
-  .how-step-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem; }
-  .how-step-body { font-size: 0.92rem; line-height: 1.75; color: rgba(10,10,15,0.6); }
-  .how-step-tag { display: inline-block; margin-top: 1.25rem; font-family: 'Syne', sans-serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal); border: 1px solid rgba(26,107,122,0.3); padding: 0.35rem 0.85rem; }
-
-  /* OUTCOMES */
-  .outcomes { background: var(--ink); padding: 7rem 4rem; }
-  .outcomes-inner { max-width: 1100px; margin: 0 auto; }
-  .outcomes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; margin-top: 4rem; }
-  .outcome-item { min-width: 0; overflow-wrap: anywhere; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); padding: 2.5rem; transition: border-color 0.3s; }
-  .outcome-item:hover { border-color: rgba(201,168,76,0.25); }
-  .outcome-num { font-family: 'Playfair Display', serif; font-size: 0.85rem; font-weight: 700; color: var(--gold); letter-spacing: 0.15em; margin-bottom: 1rem; }
-  .outcome-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem; }
-  .outcome-body { font-size: 0.92rem; line-height: 1.75; color: rgba(255,255,255,0.5); }
-
-  /* QUOTE */
-  .quote-band { background: linear-gradient(135deg, var(--teal-deep) 0%, #0a1520 100%); padding: 6rem 4rem; text-align: center; position: relative; overflow: hidden; }
-  .quote-band::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(201,168,76,0.08) 0%, transparent 60%); }
-  .quote-inner { position: relative; z-index: 2; }
-  .quote-mark { font-family: 'Playfair Display', serif; font-size: 12rem; color: rgba(255,255,255,0.03); position: absolute; top: -3rem; left: 50%; transform: translateX(-50%); line-height: 1; pointer-events: none; }
-  .quote-text { font-family: 'Playfair Display', serif; font-style: italic; font-size: clamp(1.2rem, 2.5vw, 1.9rem); color: var(--gold); max-width: 750px; margin: 0 auto 1.5rem; line-height: 1.55; }
-  .quote-attr { font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: rgba(255,255,255,0.35); }
-
-  /* CTA */
-  .page-cta { background: var(--paper); color: var(--ink); padding: 7rem 4rem; text-align: center; }
-  .page-cta h2 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 900; line-height: 1.1; margin-bottom: 1.5rem; }
-  .page-cta h2 em { font-style: italic; color: var(--teal); }
-  .page-cta p { font-size: 1.1rem; color: rgba(10,10,15,0.55); max-width: 500px; margin: 0 auto 3rem; line-height: 1.7; }
-  .cta-btn-dark { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--white); text-decoration: none; background: var(--ink); padding: 1.2rem 3.5rem; display: inline-block; transition: all 0.3s; }
-  .cta-btn-dark:hover { background: var(--teal); box-shadow: 0 20px 60px rgba(26,107,122,0.25); transform: translateY(-3px); }
-  .cta-btn-dark:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--gold-light); }
-
-  /* REVEAL */
-  .js .reveal { opacity: 0; transform: translateY(25px); transition: opacity 0.7s ease, transform 0.7s ease; }
-  .js .reveal.visible { opacity: 1; transform: translateY(0); }
-  .js .reveal-d1 { transition-delay: 0.1s; }
-  .js .reveal-d2 { transition-delay: 0.2s; }
-  .js .reveal-d3 { transition-delay: 0.3s; }
-
-  /* Reduced motion */
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
-    .js .reveal, .js .reveal.visible { opacity: 1 !important; transform: none !important; transition: none !important; }
-    html { scroll-behavior: auto; }
-  }
-
-  /* Long translated text must wrap within its grid track. */
-  .pain-header > *, .how-header > *, .why-grid > * { min-width: 0; overflow-wrap: anywhere; }
-
-  /* RESPONSIVE */
-  @media (768px < width < 1280px) {
-    .pain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 768px) {
-    .page-hero { padding: 8rem 1.5rem 4rem; }
-    .cred-band { padding: 2rem 1.5rem; }
-    .cred-inner { gap: 1.5rem; }
-    .cred-items { gap: 1.5rem; }
-    .pain, .why, .how, .outcomes, .quote-band, .page-cta { padding: 4rem 1.5rem; }
-    .pain-header, .how-header { grid-template-columns: 1fr; gap: 1.5rem; margin-bottom: 3rem; }
-    .pain-grid { grid-template-columns: 1fr; }
-    .why-grid { grid-template-columns: 1fr; gap: 3rem; }
-    .how-steps { grid-template-columns: 1fr; border-top: none; }
-    .how-step { border-right: none; border-top: 1px solid rgba(10,10,15,0.1); padding: 2rem 0 !important; }
-    .outcomes-grid { grid-template-columns: 1fr; }
-  }
-</style>
-<link rel="stylesheet" href="/site.css?v=d904f4ab33">
+<link rel="stylesheet" href="/fonts.css?v=a6de7bdca0">
+<style>.operators-content .site-creds{list-style:none;margin:0;padding:0;display:grid;gap:14px;font:700 clamp(19px,1.5vw,24px)/1.3 var(--sans)}</style>
+<link rel="stylesheet" href="/site.css?v=d0211a0a19">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -255,12 +93,12 @@
   <link rel="alternate" hreflang="x-default" href="https://www.gamperklimmek.com/operators">
   <!-- static-language-alternates:end -->
 </head>
-<body data-i18n-page="operators">
+<body class="site" data-i18n-page="operators">
 <!-- site-header:start -->
 <header class="site-header">
   <a data-i18n="site.skip" class="site-skip" href="#main">Skip to content</a>
   <div class="site-wrap site-header-row">
-    <a class="site-logo" href="/"><img src="/assets/img/site/logo.png" width="640" height="61" alt="Gamper Klimmek"></a>
+    <a class="site-logo" href="/"><img src="/assets/img/site/logo-white.png" width="640" height="61" alt="Gamper Klimmek"></a>
     <nav class="site-nav" data-i18n="site.nav.label" data-i18n-attr="aria-label" aria-label="Main menu"><a data-i18n="site.nav.websites" href="/websites">Websites</a>
 <a data-i18n="site.nav.work" href="/work">Work</a>
 <a data-i18n="site.nav.about" href="/story">About</a>
@@ -282,186 +120,15 @@
 
 <!-- site-header:end -->
 <main id="main" class="operators-content">
-
-<!-- HERO -->
-<section class="page-hero">
-  <div class="page-hero-bg"></div>
-  <div class="page-hero-grid"></div>
-  <div class="page-hero-inner">
-    <div class="page-eyebrow" data-i18n="eyebrow">For Operators & Experience Brands</div>
-    <h1 data-i18n="operators_hero_title">Built from real high-season experience.<br><em>Designed for what breaks.</em></h1>
-    <p class="page-hero-sub" data-i18n="operators_hero_sub">
-      Inquiry overload. Guest communication that falls through the cracks. SOPs that live in one person's head. Staff time lost to questions that should answer themselves. This work is built from years inside demanding service operations — and designed to fix exactly those problems.
-    </p>
-    <a href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-hero" target="_blank" class="btn-primary" data-i18n="operators_cta_btn">Book a 30-minute consultation</a>
-    <p style="margin-top:0.75rem;font-size:0.78rem;color:rgba(244,241,236,0.35);letter-spacing:0.04em;">Consultation → Business Systems Review → Implementation Sprint</p>
-  </div>
-</section>
-
-<!-- CREDIBILITY BAND -->
-<div class="cred-band">
-  <div class="cred-inner">
-    <div class="cred-text" data-i18n="operators_cred_text">Operational background</div>
-    <div class="cred-items">
-      <span class="cred-item" data-i18n="operators_cred_1">PADI IDC Staff Instructors</span>
-      <span class="cred-item" data-i18n="operators_cred_2">TDI Full Cave Divers</span>
-      <span class="cred-item" data-i18n="operators_cred_3">Liveaboard Cruise Directors</span>
-      <span class="cred-item" data-i18n="operators_cred_4">5-Star Resort Management</span>
-      <span class="cred-item" data-i18n="operators_cred_5">Own Dive Operation · Mexico</span>
-    </div>
-  </div>
-</div>
-
-<!-- PAIN POINTS -->
-<section class="pain" id="problems">
-  <div class="pain-inner">
-    <div class="pain-header">
-      <div>
-        <div class="section-label reveal" data-i18n="operators_pain_label">Sound familiar?</div>
-        <h2 class="section-title reveal reveal-d1" data-i18n="operators_pain_title">The problems<br>this work solves.</h2>
-      </div>
-      <p class="pain-intro reveal reveal-d2" data-i18n="operators_pain_intro">Built from years of managing dive operations, running a five-star resort, directing liveaboard expeditions, and building a dive, snorkel, and tour business from scratch. This is not guesswork. These are familiar problems with practical fixes.</p>
-    </div>
-    <div class="pain-grid">
-      <div class="pain-card reveal">
-        <div class="pain-icon">🌊</div>
-        <div class="pain-title" data-i18n="operators_pain_1_title">High season inquiry overload</div>
-        <p class="pain-body" data-i18n="operators_pain_1_body">Peak season hits and your inbox becomes unmanageable. Enquiries come in faster than you can respond. Some get answered. Some don't. Every missed response is a lost booking.</p>
-      </div>
-      <div class="pain-card reveal reveal-d1">
-        <div class="pain-icon">💬</div>
-        <div class="pain-title" data-i18n="operators_pain_2_title">Guest comms that fall through</div>
-        <p class="pain-body" data-i18n="operators_pain_2_body">Pre-arrival information. Waiver reminders. Post-trip follow-up. Review requests. Each one requires someone to remember to send it. When it doesn't happen, your guest experience suffers.</p>
-      </div>
-      <div class="pain-card reveal reveal-d2">
-        <div class="pain-icon">🧠</div>
-        <div class="pain-title" data-i18n="operators_pain_3_title">Everything runs through your best person</div>
-        <p class="pain-body" data-i18n="operators_pain_3_body">Your most experienced guide or instructor carries the whole operation in their head. When they're sick, on holiday, or gone — new staff don't know how to handle things, standards slip, and you're constantly re-explaining. This work builds systems so that knowledge lives somewhere your whole team can access it.</p>
-      </div>
-      <div class="pain-card reveal">
-        <div class="pain-icon">🔁</div>
-        <div class="pain-title" data-i18n="operators_pain_4_title">Repetitive staff questions</div>
-        <p class="pain-body" data-i18n="operators_pain_4_body">Your instructors and guides spend significant time answering the same guest questions — conditions, equipment, certification requirements, logistics. An AI-powered FAQ handles it automatically, in any language.</p>
-      </div>
-      <div class="pain-card reveal reveal-d1">
-        <div class="pain-icon">📅</div>
-        <div class="pain-title" data-i18n="operators_pain_5_title">Booking and scheduling friction</div>
-        <p class="pain-body" data-i18n="operators_pain_5_body">Availability requests, date changes, group bookings — each one requires back-and-forth. This work builds automated booking flows and communication sequences that handle the admin so your team handles the guests.</p>
-      </div>
-      <div class="pain-card reveal reveal-d2">
-        <div class="pain-icon">🌐</div>
-        <div class="pain-title" data-i18n="operators_pain_6_title">Multilingual communication gaps</div>
-        <p class="pain-body" data-i18n="operators_pain_6_body">Your guests speak six languages. Your staff speaks two. AI-assisted communication tools mean every guest gets a prompt, professional response in their own language — without adding staff.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- WHY US -->
-<section class="why">
-  <div class="why-inner">
-    <div class="section-label reveal" data-i18n="operators_why_label">Why This Is Different</div>
-    <h2 class="section-title reveal reveal-d1" data-i18n="operators_why_title">Not consulting theory.<br><em>Built from lived operations.</em></h2>
-    <div class="why-grid">
-      <div class="why-text reveal reveal-d1">
-        <p data-i18n="operators_why_body_1">Since 2009, Jessica has worked in frontline and leadership roles across dive operations and resorts in Thailand, Egypt, Corsica, Canada, Honduras, Belize, and Mexico.</p>
-        <p data-i18n="operators_why_body_2">That includes running multilingual guest briefings, managing equipment for multi-day liveaboard expeditions, building five-star guest experiences, and launching a dive operation in Mexico.</p>
-        <p data-i18n="operators_why_body_3"><strong>When high-season problems come up — whether in a dive center, surf school, ski school, or tour operation — the context is already familiar.</strong> That operator-grounded perspective is what makes these systems practical.</p>
-        <div class="why-credentials">
-          <span class="why-tag" data-i18n="operators_why_tag_1">Thailand · Egypt · Corsica</span>
-          <span class="why-tag" data-i18n="operators_why_tag_2">Canada · Honduras · Belize</span>
-          <span class="why-tag" data-i18n="operators_why_tag_3">Mexico · Koh Phi Phi</span>
-          <span class="why-tag" data-i18n="operators_why_tag_4">PADI IDC Staff Instructors</span>
-          <span class="why-tag" data-i18n="operators_why_tag_5">TDI Full Cave Divers</span>
-          <span class="why-tag" data-i18n="operators_why_tag_6">Own Operation · Mexico</span>
-        </div>
-      </div>
-      <div class="why-visual reveal">
-        <img class="why-img" src="https://images.unsplash.com/photo-1583212292454-1fe6229603b7?w=800&q=80" alt="Scuba divers underwater" width="800" height="1000" loading="lazy" decoding="async" data-i18n="operators_why_image_alt" data-i18n-attr="alt" />
-        <div class="why-img-border"></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- HOW IT WORKS -->
-<section class="how" id="how-it-works">
-  <div class="how-inner">
-    <div class="how-header">
-      <div>
-        <div class="section-label reveal" data-i18n="operators_how_label">How It Works</div>
-        <h2 class="section-title reveal reveal-d1" data-i18n="operators_how_title">Fast, practical,<br>built for operators.</h2>
-      </div>
-      <p class="how-intro reveal reveal-d2" data-i18n="operators_how_intro">You don't have time for a six-month consulting engagement. This work moves fast, builds what actually works in an operational environment, and makes sure your team can run it independently.</p>
-    </div>
-    <div class="how-steps">
-      <div class="how-step reveal">
-        <div class="how-step-num">01</div>
-        <div class="how-step-title" data-i18n="operators_how_1_title">Discovery Call</div>
-        <p class="how-step-body" data-i18n="operators_how_1_body">A 30-minute conversation about your operation. What does your high season look like? Where does communication break down? What does a good outcome look like for you? This is a practical operator-led diagnostic conversation, not a generic sales call.</p>
-        <span class="how-step-tag" data-i18n="operators_how_1_tag">30 minutes</span>
-      </div>
-      <div class="how-step reveal reveal-d1">
-        <div class="how-step-num">02</div>
-        <div class="how-step-title" data-i18n="operators_how_2_title">Business Systems Review</div>
-        <p class="how-step-body" data-i18n="operators_how_2_body">The review maps your operation end-to-end, identifies bottlenecks where inquiries, bookings, and guest communication leak time or revenue, and delivers a full review report with estimated time and cost savings per bottleneck plus prioritized fixes.</p>
-        <span class="how-step-tag" data-i18n="operators_how_2_tag">Fixed scope · Full review report + savings estimates</span>
-      </div>
-      <div class="how-step reveal reveal-d2">
-        <div class="how-step-num">03</div>
-        <div class="how-step-title" data-i18n="operators_how_3_title">Implementation Sprint</div>
-        <p class="how-step-body" data-i18n="operators_how_3_body">Implementation builds the full system — guest communication workflows, multilingual inquiry tools, booking automation, and a staff answer guide your team can actually use. Delivered, tested in your actual operation, and handed over ready to run.</p>
-        <span class="how-step-tag" data-i18n="operators_how_3_tag">2–3 weeks · Fully built</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- OUTCOMES -->
-<section class="outcomes" id="what-changes">
-  <div class="outcomes-inner">
-    <div class="section-label reveal" data-i18n="operators_outcomes_label">What Changes</div>
-    <h2 class="section-title reveal reveal-d1" data-i18n="operators_outcomes_title">What your operation<br>looks like after.</h2>
-    <div class="outcomes-grid">
-      <div class="outcome-item reveal">
-        <div class="outcome-num" data-i18n="operators_outcome_1_num">OUTCOME 01</div>
-        <div class="outcome-title" data-i18n="operators_outcome_1_title">Every enquiry gets a fast response</div>
-        <p class="outcome-body" data-i18n="operators_outcome_1_body">Automated first responses handle the volume. Your team focuses on the conversations that need them — not the ones that just need an answer.</p>
-      </div>
-      <div class="outcome-item reveal reveal-d1">
-        <div class="outcome-num" data-i18n="operators_outcome_2_num">OUTCOME 02</div>
-        <div class="outcome-title" data-i18n="operators_outcome_2_title">Guest communication runs on autopilot</div>
-        <p class="outcome-body" data-i18n="operators_outcome_2_body">Pre-arrival info, waiver reminders, post-trip follow-up, review requests — all triggered automatically. Nothing falls through the cracks because nothing depends on someone remembering.</p>
-      </div>
-      <div class="outcome-item reveal">
-        <div class="outcome-num" data-i18n="operators_outcome_3_num">OUTCOME 03</div>
-        <div class="outcome-title" data-i18n="operators_outcome_3_title">Your operation doesn't depend on one person</div>
-        <p class="outcome-body" data-i18n="operators_outcome_3_body">How-to guides and AI-assisted tools mean standards stay consistent regardless of who's working, who's on holiday, or who just handed in their notice. New staff get up to speed faster and ask fewer questions.</p>
-      </div>
-      <div class="outcome-item reveal reveal-d1">
-        <div class="outcome-num" data-i18n="operators_outcome_4_num">OUTCOME 04</div>
-        <div class="outcome-title" data-i18n="operators_outcome_4_title">You're ready for next high season</div>
-        <p class="outcome-body" data-i18n="operators_outcome_4_body">Built before the rush, not during it. Your systems are in place, your team is trained on them, and your operation is ready to handle volume without the scramble.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- QUOTE -->
-<div class="quote-band">
-  <div class="quote-inner">
-    <div class="quote-mark">"</div>
-    <p class="quote-text reveal" data-i18n="operators_quote_text">"The busiest week of your season shouldn't be the week your team falls behind on communication."</p>
-    <div class="quote-attr reveal reveal-d1" data-i18n="operators_quote_attr">— Gamper Klimmek Consulting · Operator Approach</div>
-  </div>
-</div>
-
-<!-- CTA -->
-<section class="page-cta">
-  <h2 class="reveal" data-i18n="operators_cta_title">Talk to someone who's<br><em>worked your season.</em></h2>
-  <p class="reveal reveal-d1" data-i18n="operators_cta_body">We map your busiest workflows, identify what to automate first, and show exactly what one well-built system would change — a direct, practical conversation.</p>
-  <a href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-close" target="_blank" class="cta-btn-dark" data-i18n="operators_cta_btn">Book a 30-minute consultation</a>
-</section>
+<section class="site-hero site-deep"><div class="site-wrap"><h1 data-i18n="operators_hero_title">Built from real high-season experience.<br><em>Designed for what breaks.</em></h1>
+<div class="site-half"><p class="site-lead" data-i18n="operators_hero_sub">Inquiry overload. Guest communication that falls through the cracks. SOPs that live in one person's head. Staff time lost to questions that should answer themselves. This work is built from years inside demanding service operations — and designed to fix exactly those problems.</p><div><a class="site-button" href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-hero" target="_blank" rel="noopener"><span data-i18n="operators_cta_btn">Book a 30-minute consultation</span></a></div></div></div></section>
+<section class="site-section" id="problems"><div class="site-wrap"><div class="site-intro"><h2 data-i18n="operators_pain_title">The problems<br>this work solves.</h2><p data-i18n="operators_pain_intro">Built from years of managing dive operations, running a five-star resort, directing liveaboard expeditions, and building a dive, snorkel, and tour business from scratch. This is not guesswork. These are familiar problems with practical fixes.</p></div>
+<ul class="site-plain"><li><h3 data-i18n="operators_pain_1_title">High season inquiry overload</h3><p data-i18n="operators_pain_1_body">Peak season hits and your inbox becomes unmanageable. Enquiries come in faster than you can respond. Some get answered. Some don't. Every missed response is a lost booking.</p></li><li><h3 data-i18n="operators_pain_2_title">Guest comms that fall through</h3><p data-i18n="operators_pain_2_body">Pre-arrival information. Waiver reminders. Post-trip follow-up. Review requests. Each one requires someone to remember to send it. When it doesn't happen, your guest experience suffers.</p></li><li><h3 data-i18n="operators_pain_3_title">Everything runs through your best person</h3><p data-i18n="operators_pain_3_body">Your most experienced guide or instructor carries the whole operation in their head. When they're sick, on holiday, or gone — new staff don't know how to handle things, standards slip, and you're constantly re-explaining. This work builds systems so that knowledge lives somewhere your whole team can access it.</p></li><li><h3 data-i18n="operators_pain_4_title">Repetitive staff questions</h3><p data-i18n="operators_pain_4_body">Your instructors and guides spend significant time answering the same guest questions — conditions, equipment, certification requirements, logistics. An AI-powered FAQ handles it automatically, in any language.</p></li><li><h3 data-i18n="operators_pain_5_title">Booking and scheduling friction</h3><p data-i18n="operators_pain_5_body">Availability requests, date changes, group bookings — each one requires back-and-forth. This work builds automated booking flows and communication sequences that handle the admin so your team handles the guests.</p></li><li><h3 data-i18n="operators_pain_6_title">Multilingual communication gaps</h3><p data-i18n="operators_pain_6_body">Your guests speak six languages. Your staff speaks two. AI-assisted communication tools mean every guest gets a prompt, professional response in their own language — without adding staff.</p></li></ul></div></section>
+<section class="site-section site-ink"><div class="site-wrap"><h2 data-i18n="operators_why_title">Not consulting theory.<br><em>Built from lived operations.</em></h2><div class="site-half"><ul class="site-creds"><li data-i18n="operators_cred_1">PADI IDC Staff Instructors</li><li data-i18n="operators_cred_2">TDI Full Cave Divers</li><li data-i18n="operators_cred_3">Liveaboard Cruise Directors</li><li data-i18n="operators_cred_4">5-Star Resort Management</li><li data-i18n="operators_cred_5">Own Dive Operation · Mexico</li></ul><div><p data-i18n="operators_why_body_1">Since 2009, Jessica has worked in frontline and leadership roles across dive operations and resorts in Thailand, Egypt, Corsica, Canada, Honduras, Belize, and Mexico.</p><p data-i18n="operators_why_body_2">That includes running multilingual guest briefings, managing equipment for multi-day liveaboard expeditions, building five-star guest experiences, and launching a dive operation in Mexico.</p><p data-i18n="operators_why_body_3"><strong>When high-season problems come up — whether in a dive center, surf school, ski school, or tour operation — the context is already familiar.</strong> That operator-grounded perspective is what makes these systems practical.</p></div></div></div></section>
+<section class="site-section" id="how-it-works"><div class="site-wrap"><div class="site-intro"><h2 data-i18n="operators_how_title">Fast, practical,<br>built for operators.</h2><p data-i18n="operators_how_intro">You don't have time for a six-month consulting engagement. This work moves fast, builds what actually works in an operational environment, and makes sure your team can run it independently.</p></div>
+<ol class="site-ai-sequence"><li class="site-ai-offer"><h3 data-i18n="operators_how_1_title">Discovery Call</h3><p data-i18n="operators_how_1_body">A 30-minute conversation about your operation. What does your high season look like? Where does communication break down? What does a good outcome look like for you? This is a practical operator-led diagnostic conversation, not a generic sales call.</p><p class="site-ai-price" data-i18n="operators_how_1_tag">30 minutes</p></li><li class="site-ai-offer"><h3 data-i18n="operators_how_2_title">Business Systems Review</h3><p data-i18n="operators_how_2_body">The review maps your operation end-to-end, identifies bottlenecks where inquiries, bookings, and guest communication leak time or revenue, and delivers a full review report with estimated time and cost savings per bottleneck plus prioritized fixes.</p><p class="site-ai-price" data-i18n="operators_how_2_tag">Fixed scope · Full review report + savings estimates</p></li><li class="site-ai-offer"><h3 data-i18n="operators_how_3_title">Implementation Sprint</h3><p data-i18n="operators_how_3_body">Implementation builds the full system — guest communication workflows, multilingual inquiry tools, booking automation, and a staff answer guide your team can actually use. Delivered, tested in your actual operation, and handed over ready to run.</p><p class="site-ai-price" data-i18n="operators_how_3_tag">2–3 weeks · Fully built</p></li></ol></div></section>
+<section class="site-section site-deep" id="what-changes"><div class="site-wrap"><h2 data-i18n="operators_outcomes_title">What your operation<br>looks like after.</h2><ul class="site-plain"><li><h3 data-i18n="operators_outcome_1_title">Every enquiry gets a fast response</h3><p data-i18n="operators_outcome_1_body">Automated first responses handle the volume. Your team focuses on the conversations that need them — not the ones that just need an answer.</p></li><li><h3 data-i18n="operators_outcome_2_title">Guest communication runs on autopilot</h3><p data-i18n="operators_outcome_2_body">Pre-arrival info, waiver reminders, post-trip follow-up, review requests — all triggered automatically. Nothing falls through the cracks because nothing depends on someone remembering.</p></li><li><h3 data-i18n="operators_outcome_3_title">Your operation doesn't depend on one person</h3><p data-i18n="operators_outcome_3_body">How-to guides and AI-assisted tools mean standards stay consistent regardless of who's working, who's on holiday, or who just handed in their notice. New staff get up to speed faster and ask fewer questions.</p></li><li><h3 data-i18n="operators_outcome_4_title">You're ready for next high season</h3><p data-i18n="operators_outcome_4_body">Built before the rush, not during it. Your systems are in place, your team is trained on them, and your operation is ready to handle volume without the scramble.</p></li></ul></div></section>
+<section class="site-section site-close site-gold"><div class="site-wrap"><h2 data-i18n="operators_cta_title">Talk to someone who's<br><em>worked your season.</em></h2><div class="site-half"><p data-i18n="operators_cta_body">We map your busiest workflows, identify what to automate first, and show exactly what one well-built system would change — a direct, practical conversation.</p><div><a class="site-button" href="https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&amp;utm_medium=site&amp;utm_campaign=main-site&amp;utm_content=operators-close" target="_blank" rel="noopener"><span data-i18n="operators_cta_btn">Book a 30-minute consultation</span></a></div></div></div></section>
 </main>
 <!-- site-footer:start -->
 <footer class="site-footer">
@@ -482,9 +149,9 @@
 </footer>
 
 <!-- site-footer:end -->
-<script src="/i18n.js?v=3ae3131de9"></script>
+<script src="/i18n.js?v=6465f15ac6"></script>
 <script src="/currency.js?v=3360bed52c"></script>
-<script defer src="/site.js?v=a8318d4df8"></script>
-<script src="/cookie-consent.js?v=d730c78a5e"></script>
+<script defer src="/site.js?v=23c222c2ea"></script>
+<script src="/cookie-consent.js?v=506035c0ec"></script>
 </body>
 </html>

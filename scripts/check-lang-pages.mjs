@@ -5,7 +5,8 @@
  * when the files it produced also pass checks made from a fresh read.
  */
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
@@ -225,6 +226,12 @@ function snapshotFiles() {
     const file = outputPath(lang, page);
     result.set(file, existsSync(file) ? Buffer.from(requireRead(file)) : null);
   }
+  // The builder also stamps standalone pages. Snapshot them before it runs,
+  // otherwise a missing quiz font version could be silently repaired by tests.
+  for (const name of readdirSync(root).filter(name => name.endsWith('.html'))) {
+    const file = path.join(root, name);
+    result.set(file, Buffer.from(requireRead(file)));
+  }
   const sitemap = path.join(root, 'sitemap.xml');
   result.set(sitemap, existsSync(sitemap) ? Buffer.from(requireRead(sitemap)) : null);
   return result;
@@ -239,13 +246,25 @@ function readFileSyncCompat(file) {
   // snapshot byte-for-byte, including untracked generated pages.
   return Buffer.from(process.getBuiltinModule('node:fs').readFileSync(file));
 }
+function changedSnapshots(before, after) {
+  return [...before].filter(([file, oldValue]) => {
+    const newValue = after.get(file);
+    return !oldValue || !newValue || !oldValue.equals(newValue);
+  }).map(([file]) => file);
+}
 function runGeneratorAndCheckDeterminism(before) {
+  assert.deepEqual(changedSnapshots(before, before), [], 'unchanged snapshot positive control');
+  for (const name of ['event-quiz.html', 'resources.html', '404.html']) {
+    const file = path.join(root, name);
+    assert.ok(before.has(file), `standalone snapshot includes ${name}`);
+    const mutated = new Map(before);
+    mutated.set(file, Buffer.concat([before.get(file), Buffer.from('\nmutation')]));
+    assert.deepEqual(changedSnapshots(before, mutated), [file], `standalone snapshot detects ${name} mutation`);
+  }
   const result = spawnSync(process.execPath, [path.join(root, 'scripts/build-lang-pages.mjs')], { cwd: root, encoding: 'utf8' });
   if (result.status !== 0) fail(`generator failed during determinism check:\n${result.stderr || result.stdout}`);
-  for (const [file, oldValue] of before) {
-    const newValue = existsSync(file) ? readFileSyncCompat(file) : null;
-    if (oldValue === null || newValue === null || !oldValue.equals(newValue)) fail(`generator is not deterministic: ${path.relative(root, file)} changed on a second build`);
-  }
+  const after = new Map([...before.keys()].map(file => [file, existsSync(file) ? readFileSyncCompat(file) : null]));
+  for (const file of changedSnapshots(before, after)) fail(`generator is not deterministic: ${path.relative(root, file)} changed on a second build`);
 }
 function checkEnglishSourcesOnlyChangedForAlternates() {
   const marker = /<!-- static-language-alternates:start -->[\s\S]*?<!-- static-language-alternates:end -->/;
