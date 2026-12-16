@@ -4,12 +4,14 @@ The marketing site is static HTML at `https://www.gamperklimmek.com`. Vercel ser
 
 ## Pages (website-first, December 2026)
 
-Websites, website refreshes and landing pages are the main offer; AI integration and training come second. Core pages: `/` (index), `/websites`, `/work`, `/story` (About) and `/ai`, each in EN, DE and FR. `calculator`, `legal` and `operators` keep their existing browser language behavior and generated DE/FR routes. `resources` and `404` remain English with the shared header/footer; `event-quiz` remains German with its own layout. `kit/` and `ki-transparenz-kit.html` are separate. `/businesses`, `/insurance` and `/start` redirect to `/ai` (`vercel.json`).
+Websites, website refreshes and landing pages are the main offer, followed by customer acquisition, marketing, sales, everyday AI and business systems (Home, `#beyond`). Core pages: `/` (index), `/websites`, `/work`, `/story` (About) and `/ai`, each in EN, DE and FR, plus GKC Notes (`/notes`) in EN and DE. `calculator`, `legal` and `operators` keep their existing browser language behavior and generated DE/FR routes. `resources` and `404` remain English with the shared header/footer; `event-quiz` remains German with its own layout. `kit/` and `ki-transparenz-kit.html` are separate. `/businesses`, `/insurance` and `/start` redirect to `/ai` (`vercel.json`).
 
 - **Copy:** `scripts/site-copy.json` holds every text of the core pages in three languages. The EN text also stands in the HTML; the build stops when the two differ. Older pages still use `i18n.js`. A key may exist in only one of the two.
 - **Header and footer:** `scripts/partials/`. The build writes them between the `site-header` and `site-footer` markers.
 - **Styles and behaviour:** `site.css` and `site.js` (menu, phone booking bar, case-study form, pen and scroll scenes, focus handling).
 - **Booking and website check:** write the EN link; the build turns it into the German calendar and the German check, and adds the language to `utm_content`.
+- **Two free checks:** the Website Self-Check (`check.gamperklimmek.com`, German at `/de`; seven questions, nothing is scanned, the result stands on the screen) and the Website and AI check (`audit.gamperklimmek.com`, German at `/de/`; first results after about a minute, private report link by email on request). Two separate tools in two other repositories. Say only what they do; a click on the first one sends `self_check_clicked`.
+- **Campaign for a landing page** (`/websites#campaign`): always a separate quote, the advertising budget goes from the client to the platform, never a number of inquiries. `check-site.mjs` holds a literal list of every text with a promise word; a new one belongs there only after somebody has read it.
 - **Currency:** `/api/currency` reads Vercel's location headers: CHF in Switzerland, EUR in the rest of Europe, USD elsewhere, CHF when unknown. No outside service, nothing stored until a visitor picks a currency (`gk_currency_choice`). Every price carries `data-price-chf`, `-eur` and `-usd`; there is no conversion.
 - **Consent:** the cookie notice covers analytics and the CRM only. `ad_storage` always stays `denied`.
 
@@ -21,11 +23,14 @@ Websites, website refreshes and landing pages are the main offer; AI integration
 
 Core section order (IDs):
 
-- Home: hero, words, build, work, offers, jess, ai, check, close.
-- Websites: hero, offers, process, proof, care, count, questions, close.
+- Home: hero, words, build, work (with xolo), offers, jess, beyond, check, close.
+- Websites: hero, offers (with `#campaign`), process, proof, care, count, questions, close.
 - Work: hero, jahresanzeigen, xolo, planet-scuba-mexico, planet-scuba-travel, 200bar, close.
 - Story: hero, why, timeline, close.
-- AI: hero, coaching, integration, who, cases, questions, newsletter, close.
+- AI: hero, coaching, integration, who, cases, questions, close.
+- Notes: hero, articles, notes-signup (only while `signup` is true), close.
+
+XOLO has a full-width scene of its own on Home and a still can wall on `/work`. Its cans are the client's real renders; never draw or generate cans or label text. The menu folds below 1100px, in `site.css` and `site.js` alike.
 
 Client pictures use local long screenshots and phone variants. `.site-shot` scrolls the picture on hover or keyboard focus. The picture link is hidden from assistive technology and the tab order; the project name links to the same destination. Images have dimensions and alt text, and load lazily below the opening. The first Work image stays eager with high priority.
 
@@ -43,11 +48,24 @@ Printing holds scenes off through resize and media changes, writes the edits, op
 
 Every `sc-` animation ends fully shown and written (including the soft edge at `calc(100% + 2em) 100%`), except the literal list of intentional exits, each of which must hold an opaque readable interval.
 
+## GKC Notes
+
+Articles of our own, written once here and then shared on LinkedIn and by email. EN at `/notes`, DE at `/de/notes`; there is no French edition, so the French menu leads to the English index and the language switch to `/fr`.
+
+To add an article:
+
+1. Add an entry to `scripts/notes/index.json`: `id`, `date`, `author`, `image`, and per language `slug`, `title`, `metaTitle`, `description`, `imageAlt`. With `"date": null` it stays unpublished. The newest date becomes the large opening, all others become rows.
+2. Write the body in `scripts/notes/<id>.en.html` and `scripts/notes/<id>.de.html` (paragraphs, `h2`, lists, links). Write links in their English form, internal ones as `/path`, `/path#id` or `#id`; the build turns them into the German page, calendar and check. Copy links to the calendar and the two checks from the first article or from `scripts/check-site.mjs`, because their address and label are checked exactly.
+3. Put the pictures into `assets/img/site/`: `<image>-2000.webp` (2000 x 1116), `<image>-900.webp` (900 x 900), `<image>-share-en.jpg` and `<image>-share-de.jpg` (1200 x 630).
+4. `npm run build:lang`, then `npm test`. The build writes the pages, the sitemap and the language links, and removes pages of unpublished articles. An address that was published once should stay.
+
+`signup` in the same file switches the newsletter form on. Leave it `false` until the confirmation email (double opt-in) is live in FEA Create for both forms.
+
 ## Internationalization
 
 `i18n.js` contains the EN/DE/FR dictionaries, plus dormant ES/IT data that no page uses. Since 2026-11-17 the root EN pages stay English: no browser-language detection, no in-place translation on load. The EN/DE/FR buttons navigate to the page's hreflang alternate, using the alternate's path on the current origin (so previews stay on the preview). Pages without DE/FR versions (`resources`) hide the switcher. In-place translation remains only as a fallback for pages without alternates.
 
-Other runtime behaviour (2026-11-17): the cookie banner and consent placeholders follow `document.documentElement.lang` (EN/DE/FR); at up to 560px the notice is compact and its visually hidden heading remains available to screen readers. The newsletter is the GoHighLevel form `P7rkFHPH4cRMVQgSEH80`, embedded behind the same consent gate as the contact form (the old custom `fetch` posted to a URL that answers 404). The `api/` handlers accept only the production origins and this project's previews, require the hidden `website` honeypot field from every caller, cap and type-check inputs, return 502 when the CRM step fails, and rate-limit per instance in memory (no KV, so the limit is per warm instance).
+Other runtime behaviour (2026-11-17): the cookie banner and consent placeholders follow `document.documentElement.lang` (EN/DE/FR); at up to 560px the notice is compact and its visually hidden heading remains available to screen readers. The old newsletter section on `/ai` is gone; GKC Notes has its own two forms (see below), behind the same consent gate. The `api/` handlers accept only the production origins and this project's previews, require the hidden `website` honeypot field from every caller, cap and type-check inputs, return 502 when the CRM step fails, and rate-limit per instance in memory (no KV, so the limit is per warm instance).
 
 On generated pages, `<html lang="de|fr" data-static-lang="de|fr">` selects the language immediately. Initial page load does **not** call `applyTranslations`; the HTML already contains translated content. `t()` remains available for dynamic calculator text. A language button on a static page stores `gk_lang` and navigates to its matching hreflang URL; if no alternate exists, it uses the previous translation fallback. Pages without `data-static-lang` retain their previous behavior.
 
