@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import vm from 'node:vm';
@@ -13,6 +13,7 @@ import { checkLook, scrollKeyframeProperties } from './check-look.mjs';
 const root = new URL('../', import.meta.url), origin = 'https://www.gamperklimmek.com';
 const rootPath = fileURLToPath(root);
 const read = name => readFile(new URL(name, root), 'utf8');
+const allowed = (await read('.vercelignore')).trim().split(/\r?\n/).slice(1).map(line => line.slice(2));
 const copy = JSON.parse(await read('scripts/site-copy.json')).copy;
 const notesRenderContext = await (async () => {
   const meta = JSON.parse(await read('scripts/lang-meta.json')), bindings = JSON.parse(await read('scripts/lang-bindings.json'));
@@ -388,6 +389,31 @@ const expected = (kind, page, lang) => {
 };
 const expectedAt = (kind, page, lang, position) => one(actionExpect(page, lang, kind) ?? [], ([, at]) => at === position, `${page}:${lang}: literal ${kind} ${position}`)[2];
 
+// Article prose has its own closed set of actions.  Keep these literal: article
+// copy may name any action, so a host is not enough to tell us which one it is.
+const articleToolAddresses = {
+  en: [
+    'https://link.gamperklimmek.com/widget/bookings/30min_conversation?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article',
+    'https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article',
+    'https://audit.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article'
+  ],
+  de: [
+    'https://link.gamperklimmek.com/widget/bookings/30min_gespraech?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-de&lang=de',
+    'https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-de',
+    'https://audit.gamperklimmek.com/de/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-de'
+  ]
+};
+const firstArticleLinks = {
+  en: [
+    ['7-question Website Self-Check', 'https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article'],
+    ['Website Refresh', '/websites#website-refresh']
+  ],
+  de: [
+    ['Website-Selbstcheck mit 7 Fragen', 'https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-de'],
+    ['Website Refresh', '/de/websites#website-refresh']
+  ]
+};
+
 // These navigation addresses are deliberately independent of the shared
 // partials.  Order is part of the contract: a correct destination in the
 // wrong footer slot is still a regression.
@@ -602,7 +628,104 @@ assert.equal(noteVisibleDate('2026-12-17', 'en'), '17 December 2026', 'Notes dat
 assert.equal(noteVisibleDate('2026-12-17', 'de'), '17. Dezember 2026', 'Notes date formatter German fixture');
 function noteMeta(nodes, predicate, note) { return one(nodes, node => node.tag === 'meta' && predicate(node), note).attrs.content; }
 function noteJSONLD(nodes, note) { const script = one(nodes, node => node.tag === 'script' && node.attrs.type === 'application/ld+json', `${note}: JSON-LD`); return JSON.parse(script.children.map(node => node.value ?? serialize(node)).join('')); }
-function checkNotesContent(html, entry) {
+const ownHosts = new Set(['www.gamperklimmek.com', 'gamperklimmek.com']);
+const jpegDimensions = buffer => {
+  assert.ok(buffer?.length >= 4 && buffer[0] === 0xff && buffer[1] === 0xd8, 'share picture: JPEG');
+  for (let offset = 2; offset + 8 < buffer.length;) {
+    if (buffer[offset++] !== 0xff) continue;
+    let marker = buffer[offset++]; while (marker === 0xff) marker = buffer[offset++];
+    if (marker === 0xd8 || marker === 0xd9) continue;
+    const length = buffer.readUInt16BE(offset); assert.ok(length >= 2 && offset + length <= buffer.length, 'share picture: JPEG segment');
+    if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) return [buffer.readUInt16BE(offset + 5), buffer.readUInt16BE(offset + 3)];
+    offset += length;
+  }
+  assert.fail('share picture: JPEG size frame');
+};
+function pageCandidates(pathname) {
+  try { pathname = decodeURIComponent(pathname); } catch { return []; }
+  if (pathname.includes('\\') || pathname.split('/').some(part => part === '..' || part === '.')) return [];
+  if (pathname === '/') return ['index.html'];
+  const clean = pathname.slice(1).replace(/\/+$/u, '');
+  if (clean.endsWith('.html')) return [clean];
+  return [`${clean}.html`, `${clean}/index.html`];
+}
+function makeSiteLookup(renderedPages = new Map(), renderedAssets = new Map()) {
+  return ({ type, path }) => {
+    if (type === 'page') {
+      for (const candidate of pageCandidates(path)) {
+        if (renderedPages.has(candidate)) return { content: renderedPages.get(candidate), path: candidate, rendered: true };
+      }
+      for (const candidate of pageCandidates(path)) {
+        if (!allowed.some(entry => candidate === entry || candidate.startsWith(`${entry}/`))) continue;
+        const file = new URL(candidate, root);
+        if (existsSync(file) && statSync(file).isFile()) return { content: readFileSync(file, 'utf8'), path: candidate, rendered: false };
+      }
+      return null;
+    }
+    if (type === 'asset') {
+      if (renderedAssets.has(path)) return { content: renderedAssets.get(path), path, rendered: true };
+      const file = new URL(path, root);
+      return existsSync(file) && statSync(file).isFile() ? { content: readFileSync(file), path, rendered: false } : null;
+    }
+    assert.fail(`site lookup: unknown ${type}`);
+  };
+}
+const repositoryLookup = makeSiteLookup();
+function articleGermanRoute(pathname) {
+  const routePath = decodeURIComponent(pathname).replace(/\/index\.html$/u, '').replace(/\.html$/u, '').replace(/\/+$/u, '') || '/';
+  for (const article of publishedNotes) if ([noteRoute(article, 'en'), noteRoute(article, 'de')].includes(routePath)) return noteRoute(article, 'de');
+  const neutral = routePath.replace(/^\/(?:en|fr)(?=\/|$)/, '') || '/';
+  return neutral === '/' ? '/de' : `/de${neutral}`;
+}
+function checkArticleInternalLinks(nodes, entry, note, lookup) {
+  const prose = one(nodes, node => cls(node, 'site-prose'), `${note}: article body`);
+  const bodyLinks = elements(prose).filter(node => node.tag === 'a' && Object.hasOwn(node.attrs, 'href'));
+  for (const link of bodyLinks) {
+    const href = link.attrs.href;
+    const absolute = /^[a-z][a-z0-9+.-]*:/iu.test(href) || href.startsWith('//');
+    const parsed = new URL(href, origin);
+    if (absolute && !ownHosts.has(parsed.hostname)) continue;
+    assert.ok(!href.split('#')[0].includes('\\') && /^(?:#[^\s#?]+|\/(?!\/)[^\s?#]*(?:#[^\s#?]+)?)$/u.test(href), `${note}: internal link must use #id, /path or /path#id: ${href}`);
+    const targetPath = href.startsWith('#') ? noteRoute(entry.article, entry.lang) : parsed.pathname;
+    assert.ok(targetPath.startsWith('/'), `${note}: internal link path: ${href}`);
+    const target = lookup({ type: 'page', path: targetPath });
+    assert.ok(target, `${note}: internal link is a served HTML page: ${href}`);
+    if (entry.lang === 'de' && !href.startsWith('#') && !/^\/de(?:\/|$)/u.test(targetPath)) {
+      const german = articleGermanRoute(targetPath);
+      if (lookup({ type: 'page', path: german })) assert.equal(targetPath, german, `${note}: internal link uses the German page where it exists: ${href}`);
+    }
+    if (parsed.hash) {
+      let fragment;
+      try { fragment = decodeURIComponent(parsed.hash.slice(1)); }
+      catch { assert.fail(`${note}: internal fragment decodes: ${href}`); }
+      const destination = href.startsWith('#') || target.path === entry.path ? nodes : elements(parseHTML(target.content));
+      assert.ok(destination.some(node => node.attrs.id === fragment), `${note}: internal fragment exists on target: ${href}`);
+    }
+  }
+}
+function checkArticleTools(nodes, entry, note) {
+  const prose = one(nodes, node => cls(node, 'site-prose'), `${note}: article body`);
+  const links = elements(prose).filter(node => node.tag === 'a' && node.attrs.href);
+  if (entry.article.id === 'five-minute-check') {
+    assert.deepEqual(links.map(link => [norm(text(link)), link.attrs.href]), firstArticleLinks[entry.lang], `${note}: first article literal links`);
+  }
+  const toolHosts = new Set(['link.gamperklimmek.com', 'check.gamperklimmek.com', 'audit.gamperklimmek.com']);
+  for (const link of links) {
+    const url = new URL(link.attrs.href, origin);
+    const label = norm(text(link));
+    if (/(?:self-check|selbstcheck)/iu.test(label)) assert.equal(link.attrs.href, articleToolAddresses[entry.lang][1], `${note}: Self-Check name leads to Self-Check`);
+    if (/(?:ai check|ki-check)/iu.test(label)) assert.equal(link.attrs.href, articleToolAddresses[entry.lang][2], `${note}: Website and AI check name leads to Website and AI check`);
+    if (toolHosts.has(url.hostname)) assert.ok(articleToolAddresses[entry.lang].includes(link.attrs.href), `${note}: article tool has one literal localized address`);
+  }
+}
+function checkSharePictures(article, note, lookup) {
+  for (const lang of ['en', 'de']) {
+    const path = `assets/img/site/${article.image}-share-${lang}.jpg`, asset = lookup({ type: 'asset', path });
+    assert.ok(asset, `${note}: ${lang} share picture exists`);
+    assert.deepEqual(jpegDimensions(asset.content), [1200, 630], `${note}: ${lang} share picture is 1200 x 630`);
+  }
+}
+function checkNotesContent(html, entry, lookup = repositoryLookup) {
   const note = `${entry.path}: Notes content`, nodes = elements(parseHTML(html)), lang = entry.lang, article = entry.article;
   const current = article ? noteRoute(article, lang) : (lang === 'de' ? '/de/notes' : '/notes');
   const alternates = article ? { en: noteRoute(article, 'en'), de: noteRoute(article, 'de') } : { en: '/notes', de: '/de/notes' };
@@ -617,10 +740,7 @@ function checkNotesContent(html, entry) {
     assert.ok(nodes.some(node => norm(text(node)) === article.author), `${note}: author`);
     const graph = (noteJSONLD(nodes, note)['@graph'] ?? []), post = one(graph, node => node['@type'] === 'BlogPosting', `${note}: BlogPosting`);
     assert.equal(post.headline, article[lang].title, `${note}: JSON-LD title`); assert.equal(post.datePublished, article.date, `${note}: JSON-LD date`); assert.equal(post.author?.name, article.author, `${note}: JSON-LD author`); assert.equal(post.image, share, `${note}: JSON-LD image`);
-    if (article.id === 'five-minute-check') {
-      const links = elements(one(nodes, node => cls(node, 'site-prose'), `${note}: first article body`)).filter(node => node.tag === 'a');
-      assert.ok(links.some(node => ['check.gamperklimmek.com', 'audit.gamperklimmek.com'].includes(new URL(node.attrs.href, origin).hostname)), `${note}: first article check link`);
-    }
+    checkArticleTools(nodes, entry, note); checkArticleInternalLinks(nodes, entry, note, lookup); checkSharePictures(article, note, lookup);
   } else {
     assert.equal(norm(text(h1)), notesIndex.ui[lang].h1, `${note}: index h1`);
     const articles = nodes.filter(node => node.tag === 'article');
@@ -635,7 +755,7 @@ function checkNotesContent(html, entry) {
   if (!notesIndex.signup) { assert.equal(gates.length, 0, `${note}: no signup gate`); assert.ok(!html.includes(notesIndex.forms[lang]), `${note}: no signup address`); }
   else { assert.equal(gates.length, 1, `${note}: one signup gate`); const address = `https://link.gamperklimmek.com/widget/form/${notesIndex.forms[lang]}`; assert.equal(gates[0].attrs['data-consent-src'], address, `${note}: localized signup address behind gate`); assert.equal(nodes.filter(node => node.tag === 'iframe').length, 0, `${note}: no live signup iframe`); assert.equal((html.match(new RegExp(address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) ?? []).length, 1, `${note}: signup address only in consent gate`); }
 }
-function checkInventoryPage(html, entry) {
+function checkInventoryPage(html, entry, lookup = repositoryLookup) {
   const note = `${entry.path}: inventory`, tree = parseHTML(html), listed = descendantsWithAncestors(tree), nodes = listed.map(item => item.node);
   checkNoOutcomeGuarantees(tree, entry.lang, note, usedReviewedPromiseBlocks);
   assert.equal(nodes.filter(node => node.tag === 'h1').length, 1, `${note}: one h1`);
@@ -644,9 +764,8 @@ function checkInventoryPage(html, entry) {
   const allActions = actionsForInventoryEntry(entry);
   assert.ok(allActions?.length, `${note}: literal action order`);
   const actionNodes = listed.filter(({ node }) => node.tag === 'a' && node.attrs.href && ['link.gamperklimmek.com', 'check.gamperklimmek.com', 'audit.gamperklimmek.com'].includes(new URL(node.attrs.href, origin).hostname));
-  const optionalBodyActions = entry.page === 'notes-article' ? actionNodes.filter(({ node, ancestors }) => inventoryPosition(node, ancestors) === 'notes-article') : [];
-  for (const { node } of optionalBodyActions) { const url = new URL(node.attrs.href, origin), kind = url.hostname === 'check.gamperklimmek.com' ? 'self' : 'check', expectedOptional = kind === 'self' ? expectedAt(kind, 'notes-article', entry.lang, 'notes-article') : `https://audit.gamperklimmek.com/${entry.lang === 'de' ? 'de/' : ''}?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article${entry.lang === 'de' ? '-de' : ''}`; assert.equal(node.attrs.href, expectedOptional, `${note}: optional article ${kind} address`); }
-  const shellActions = actionNodes.filter(item => !optionalBodyActions.includes(item));
+  const bodyActions = entry.page === 'notes-article' ? actionNodes.filter(({ ancestors }) => ancestors.some(node => cls(node, 'site-prose'))) : [];
+  const shellActions = actionNodes.filter(item => !bodyActions.includes(item));
   assert.deepEqual(shellActions.map(({ node }) => node.attrs.href), allActions.map(([, , href]) => href), `${note}: all action addresses in document order`);
   assert.deepEqual(shellActions.map(({ node, ancestors }) => inventoryPosition(node, ancestors)), allActions.map(([, position]) => position), `${note}: all action positions`);
   for (const [kind, host] of [['book', 'link.gamperklimmek.com'], ['self', 'check.gamperklimmek.com'], ['check', 'audit.gamperklimmek.com']]) {
@@ -654,7 +773,7 @@ function checkInventoryPage(html, entry) {
     assert.deepEqual(found.map(({ node }) => node.attrs.href), actions.map(([, , href]) => href), `${note}: ${kind} addresses in document order`);
     assert.deepEqual(found.map(({ node, ancestors }) => inventoryPosition(node, ancestors)), actions.map(([, position]) => position), `${note}: ${kind} positions`);
   }
-  if (entry.page === 'notes' || entry.page === 'notes-article') checkNotesContent(html, entry);
+  if (entry.page === 'notes' || entry.page === 'notes-article') checkNotesContent(html, entry, lookup);
 }
 function checkRevFour(html,nodes,sections,page,lang,note,expectedCopy) {
   const toggle=one(nodes,n=>cls(n,'site-menu-toggle'),`${note}: menu toggle`); for(const key of ['site.nav.menu','site.nav.close'])one((toggle.children??[]).filter(n=>n.type==='element'),n=>n.tag==='span'&&n.attrs['data-i18n']===key,`${note}: ${key} label`);
@@ -1085,17 +1204,21 @@ async function renderedNoteVariant(name, data, bodies) {
   const assets = new Set(data.articles.flatMap(article => ['-2000.webp', '-900.webp', '-share-en.jpg', '-share-de.jpg'].map(suffix => `assets/img/site/${article.image}${suffix}`)));
   const result = await renderNotes({ root: rootPath, notes: structuredClone(data), bodies, assets, ...notesRenderContext, write: false });
   setNotesContent(data); inventory = makeInventory();
-  checkRenderedNotesInventory(result.outputs, inventory, name);
+  const shareJPEG = (width = 1200, height = 630) => Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, height >> 8, height & 0xff, width >> 8, width & 0xff, 0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff, 0xd9]);
+  const renderedAssets = new Map(data.articles.flatMap(article => ['en', 'de'].map(lang => [`assets/img/site/${article.image}-share-${lang}.jpg`, shareJPEG()])));
+  result.siteLookup = makeSiteLookup(result.outputs, renderedAssets);
+  result.renderedAssets = renderedAssets;
+  checkRenderedNotesInventory(result.outputs, inventory, name, result.siteLookup);
   if (!notesPresent) for (const page of ['index', 'websites', 'work', 'story', 'ai', 'operators', 'calculator', 'legal', 'resources', '404']) {
     const shell = await read(`${page}.html`), patched = patchPartial(patchPartial(shell, 'header', notesRenderContext.header, page, []), 'footer', notesRenderContext.footer, page, []), nodes = elements(parseHTML(patched));
     checkSharedDestinations(one(nodes, node => cls(node, 'site-header'), `${name}: ${page} header`), one(nodes, node => cls(node, 'site-footer'), `${name}: ${page} footer`), page, 'en', `${name}: ${page}`);
   }
   return result;
 }
-function checkRenderedNotesInventory(outputs, entries, name) {
+function checkRenderedNotesInventory(outputs, entries, name, lookup = repositoryLookup) {
   const expected = entries.filter(entry => entry.page === 'notes' || entry.page === 'notes-article');
   assert.equal(outputs.size, expected.length, `${name}: output inventory size`);
-  for (const entry of expected) { const html = outputs.get(entry.path); assert.ok(html, `${name}: missing ${entry.path}`); checkInventoryPage(html, entry); }
+  for (const entry of expected) { const html = outputs.get(entry.path); assert.ok(html, `${name}: missing ${entry.path}`); checkInventoryPage(html, entry, lookup); }
 }
 const savedNotesContent = notesIndex, savedInventory = inventory;
 try {
@@ -1125,10 +1248,15 @@ try {
     ['all unpublished', variant(baseVariant.articles.map(article => ({ ...article, date: null })))],
     ['empty Notes index', variant([])]
   ]) await renderedNoteVariant(name, data, variantBodies);
-  // Optional check links on later articles are valid; each address still has a contract.
+  // Later body links exercise the closed three-address contract.  An article
+  // without any tool link is covered by the ordinary variants above.
   const optionalBodies = new Map(variantBodies);
-  for (const lang of ['en', 'de']) optionalBodies.set(`${secondNewer.id}.${lang}`, variantBodies.get(`${secondNewer.id}.${lang}`) + `<p><a href="${expectedAt('self', 'notes-article', lang, 'notes-article')}">Self-Check</a> <a href="https://audit.gamperklimmek.com/${lang === 'de' ? 'de/' : ''}?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article${lang === 'de' ? '-de' : ''}">Website and AI check</a></p>`);
-  await renderedNoteVariant('later optional check links', variant([seed, secondNewer]), optionalBodies);
+  for (const lang of ['en', 'de']) optionalBodies.set(`${secondNewer.id}.${lang}`, variantBodies.get(`${secondNewer.id}.${lang}`) + `<p><a href="${articleToolAddresses[lang][0]}">Book a conversation</a> <a href="${articleToolAddresses[lang][1]}">${lang === 'de' ? 'Selbstcheck' : 'Self-Check'}</a> <a href="${articleToolAddresses[lang][2]}">${lang === 'de' ? 'Website- und KI-Check' : 'Website and AI check'}</a></p>`);
+  await renderedNoteVariant('later article has all three localized tool links', variant([seed, secondNewer]), optionalBodies);
+  const bookingOnlyBodies = new Map(variantBodies);
+  for (const lang of ['en', 'de']) bookingOnlyBodies.set(`${secondNewer.id}.${lang}`, variantBodies.get(`${secondNewer.id}.${lang}`) + `<p><a href="${articleToolAddresses[lang][0]}">Book a conversation</a></p>`);
+  await renderedNoteVariant('later article has a correct localized booking link', variant([seed, secondNewer]), bookingOnlyBodies);
+  await renderedNoteVariant('later article has no tool link', variant([seed, secondNewer]), variantBodies);
   const brokenData = variant([{ ...seed, date: '2027-01-05' }, { ...secondNewer, date: '2027-01-06' }], true);
   const broken = await renderedNoteVariant('rendered mutation baseline', brokenData, variantBodies), brokenEntries = makeInventory();
   const englishIndex = brokenEntries.find(entry => entry.page === 'notes' && entry.lang === 'en');
@@ -1139,14 +1267,74 @@ try {
     assert.match(error.message.split('\n')[0], pattern, `${name}: named failure`); return true;
   });
   const rejectRendered = (entry, mutate, pattern, name) => {
-    const original = broken.outputs.get(entry.path); checkInventoryPage(original, entry);
+    const original = broken.outputs.get(entry.path); checkInventoryPage(original, entry, broken.siteLookup);
     const changed = mutate(original); assert.notEqual(changed, original, `${name}: mutation changes target`);
-    namedFailure(() => checkInventoryPage(changed, entry), pattern, name); mutations++;
+    namedFailure(() => checkInventoryPage(changed, entry, broken.siteLookup), pattern, name); mutations++;
   };
+  const englishSecond = brokenEntries.find(entry => entry.article?.id === secondNewer.id && entry.lang === 'en');
+  const firstEnglish = brokenEntries.find(entry => entry.article?.id === seed.id && entry.lang === 'en');
+  const proseLink = (html, link) => html.replace('</div><a class="site-section-link"', `<p><a href="${link.href}">${link.text}</a></p></div><a class="site-section-link"`);
+  const bodyLinkMutation = (entry, link, pattern, name) => rejectRendered(entry, html => proseLink(html, link), pattern, name);
+  bodyLinkMutation(germanSecond, { href: articleToolAddresses.de[1].replace('notes-article-de', 'notes-article'), text: 'Tool öffnen' }, /article tool has one literal localized address/, 'German article tool label lacks -de');
+  bodyLinkMutation(germanSecond, { href: '/websites#website-refresh', text: 'English website page' }, /uses the German page where it exists/, 'German article links to English localized page');
+  for (const [lang, entry] of [['en', englishSecond], ['de', germanSecond]]) {
+    const target = path => lang === 'de' && path.startsWith('/websites') ? `/de${path}` : path;
+    for (const href of ['#main', target('/websites'), target('/websites#website%2Drefresh'), '/resources', '/event-quiz']) {
+      checkInventoryPage(proseLink(broken.outputs.get(entry.path), { href, text: 'Read more' }), entry, broken.siteLookup);
+    }
+    const localPage = proseLink(broken.outputs.get(entry.path), { href: '#added-section', text: 'Local section' }).replace('<div class="site-prose">', '<div class="site-prose"><span id="added-section"></span>');
+    checkInventoryPage(localPage, entry, broken.siteLookup);
+    const missingLocalId = localPage.replace('id="added-section"', 'id="different-section"');
+    assert.notEqual(missingLocalId, localPage, `${lang}: removed local ID changes target`);
+    namedFailure(() => checkInventoryPage(missingLocalId, entry, broken.siteLookup), /internal fragment exists on target/, `${lang}: local fragment removed from current page`); mutations++;
+    for (const [name, label] of [['Self-Check', 'Self-Check'], ['AI check', 'Website AI check']]) {
+      const pattern = name === 'Self-Check' ? /Self-Check name leads to Self-Check/ : /Website and AI check name leads to Website and AI check/;
+      bodyLinkMutation(entry, { href: target('/websites'), text: label }, pattern, `${lang}: ${name} name leads to internal page`);
+      bodyLinkMutation(entry, { href: 'https://example.com', text: label }, pattern, `${lang}: ${name} name leads to external page`);
+    }
+    bodyLinkMutation(entry, { href: '/scripts/partials/header', text: 'Unserved HTML' }, /served HTML page/, `${lang}: internal HTML excluded from deployment`);
+    bodyLinkMutation(entry, { href: articleToolAddresses[lang === 'en' ? 'de' : 'en'][0], text: 'Book a conversation' }, /article tool has one literal localized address/, `${lang}: booking link uses other calendar`);
+    bodyLinkMutation(entry, { href: articleToolAddresses[lang][2], text: '7-question Website Self-Check' }, /Self-Check name leads to Self-Check/, `${lang}: Self-Check name leads to Website and AI check`);
+    bodyLinkMutation(entry, { href: articleToolAddresses[lang][1], text: 'Website- und KI-Check' }, /Website and AI check name leads to Website and AI check/, `${lang}: KI-Check name leads to Self-Check`);
+    bodyLinkMutation(entry, { href: articleToolAddresses[lang][2], text: 'Website <strong>SELF</strong>-CHECK' }, /Self-Check name leads to Self-Check/, `${lang}: split uppercase Self-Check name leads to Website and AI check`);
+    bodyLinkMutation(entry, { href: target('/websites?'), text: 'Empty query path' }, /internal link must use/, `${lang}: internal empty query`);
+    bodyLinkMutation(entry, { href: `https://www.gamperklimmek.com${target('/websites')}`, text: 'Full internal address' }, /internal link must use/, `${lang}: full own-domain address`);
+    rejectRendered(entry, html => html.replace('</article>', `<a href="${articleToolAddresses[lang][1]}">Self-Check</a></article>`), /all action addresses in document order/, `${lang}: tool outside prose belongs to shell`);
+    bodyLinkMutation(entry, { href: articleToolAddresses[lang === 'en' ? 'de' : 'en'][1], text: 'Try the tool' }, /article tool has one literal localized address/, `${lang}: later body check has the wrong language`);
+    bodyLinkMutation(entry, { href: `${articleToolAddresses[lang][1].replace('notes-article-de', 'notes-article').replace('notes-article', 'notes-article-wrong')}`, text: 'Try the tool' }, /article tool has one literal localized address/, `${lang}: later body check has the wrong label`);
+    bodyLinkMutation(entry, { href: articleToolAddresses[lang][1], text: 'Website <strong>KI</strong>-CHECK' }, /Website and AI check name leads to Website and AI check/, `${lang}: split uppercase KI-Check name leads to Self-Check`);
+    bodyLinkMutation(entry, { href: target('/websites#missing-section'), text: 'Missing section' }, /internal fragment exists on target/, `${lang}: internal target missing section`);
+    bodyLinkMutation(entry, { href: '/nowhere', text: 'Nowhere' }, /served HTML page/, `${lang}: internal path does not exist`);
+    bodyLinkMutation(entry, { href: '#missing', text: 'Missing local section' }, /internal fragment exists on target/, `${lang}: local fragment does not exist`);
+    bodyLinkMutation(entry, { href: 'websites', text: 'Relative path' }, /internal link must use/, `${lang}: relative internal path`);
+    bodyLinkMutation(entry, { href: target('/websites?preview'), text: 'Query path' }, /internal link must use/, `${lang}: internal query`);
+    bodyLinkMutation(entry, { href: '/scripts', text: 'Directory' }, /served HTML page/, `${lang}: internal directory`);
+    bodyLinkMutation(entry, { href: '/site.js', text: 'Script' }, /served HTML page/, `${lang}: internal script`);
+    bodyLinkMutation(entry, { href: '/\\evil.example', text: 'Backslash host' }, /internal link must use/, `${lang}: backslash cannot change internal host`);
+  }
+  const renderedWins = new Map(broken.outputs); renderedWins.set('websites.html', '<main><section id="rendered-only"></section></main>');
+  const renderedLookup = makeSiteLookup(renderedWins, broken.renderedAssets), renderedTarget = proseLink(broken.outputs.get(englishSecond.path), { href: '/websites#rendered-only', text: 'Rendered page' });
+  assert.doesNotThrow(() => checkInventoryPage(renderedTarget, englishSecond, renderedLookup), 'rendered page lookup precedes repository');
+  for (const [lang, entry] of [['en', englishSecond], ['de', germanSecond]]) {
+    const badShare = new Map(broken.renderedAssets); badShare.set(`assets/img/site/${secondNewer.image}-share-${lang}.jpg`, Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0x76, 0x04, 0xb1, 0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00, 0xff, 0xd9]));
+    assert.doesNotThrow(() => checkInventoryPage(broken.outputs.get(entry.path), entry, broken.siteLookup), `${lang}: later share picture baseline passes`);
+    assert.notDeepEqual([...badShare], [...broken.renderedAssets], `${lang}: wrong-size picture changes target`);
+    namedFailure(() => checkInventoryPage(broken.outputs.get(entry.path), entry, makeSiteLookup(broken.outputs, badShare)), /share picture is 1200 x 630/, `${lang}: later article share picture wrong size`); mutations++;
+    const missingShare = new Map(broken.renderedAssets); missingShare.delete(`assets/img/site/${secondNewer.image}-share-${lang}.jpg`);
+    checkInventoryPage(broken.outputs.get(entry.path), entry, broken.siteLookup);
+    assert.notDeepEqual([...missingShare], [...broken.renderedAssets], `${lang}: missing picture changes target`);
+    namedFailure(() => checkInventoryPage(broken.outputs.get(entry.path), entry, makeSiteLookup(broken.outputs, missingShare)), /share picture exists/, `${lang}: later article share picture missing`); mutations++;
+  }
+  if (seed.id === 'five-minute-check') for (const [lang, entry] of [['en', firstEnglish], ['de', brokenEntries.find(value => value.article?.id === seed.id && value.lang === 'de')]]) {
+    const selfLabel = lang === 'de' ? 'Website-Selbstcheck mit 7 Fragen' : '7-question Website Self-Check';
+    rejectRendered(entry, html => html.replace(selfLabel, `${selfLabel} changed`), /first article literal links/, `${lang}: first article changed link text`);
+    rejectRendered(entry, html => html.replace(new RegExp(`(<a href=")[^"]+(">${selfLabel}<\\/a>)`, 'u'), `$1${articleToolAddresses[lang][2].replaceAll('&', '&amp;')}$2`), /first article literal links/, `${lang}: first article changed link address`);
+    rejectRendered(entry, html => html.replace(lang === 'de' ? /<p>Oder, wenn Sie lieber Unterstützung möchten,[\s\S]*?<\/p>/u : /<p>Or, if you’d rather have help,[\s\S]*?<\/p>/u, ''), /first article literal links/, `${lang}: first article has one link fewer`);
+  }
   rejectRendered(englishArticle, html => html.replace('datetime="2027-01-05"', 'datetime="2026-12-17"'), /datetime/, 'old article date');
-  checkRenderedNotesInventory(broken.outputs, brokenEntries, 'missing German page unchanged input');
+  checkRenderedNotesInventory(broken.outputs, brokenEntries, 'missing German page unchanged input', broken.siteLookup);
   const withoutGerman = new Map(broken.outputs); assert.ok(withoutGerman.delete(germanSecond.path), 'missing German page: target removed');
-  namedFailure(() => checkRenderedNotesInventory(withoutGerman, brokenEntries, 'missing German page'), /output inventory size/, 'missing German page'); mutations++;
+  namedFailure(() => checkRenderedNotesInventory(withoutGerman, brokenEntries, 'missing German page', broken.siteLookup), /output inventory size/, 'missing German page'); mutations++;
   rejectRendered(englishIndex, html => html.replace(`widget/form/${brokenData.forms.en}`, `widget/form/${brokenData.forms.de}`), /localized signup address behind gate/, 'German form address on English page');
   rejectRendered(englishIndex, html => html.replace('</main>', `<iframe src="https://link.gamperklimmek.com/widget/form/${brokenData.forms.en}"></iframe></main>`), /no live signup iframe/, 'live form iframe beside gate');
   for (const lang of ['en', 'de']) {
@@ -1529,7 +1717,6 @@ const deleted = ['businesses.html','insurance.html','start.html','de/businesses.
 function checkDeleted(files) { for (const name of deleted) assert.ok(!files.has(name),`deleted ${name}`); }
 checkDeleted(new Set(deleted.filter(name => existsSync(new URL(name,root)))));
 for (const name of deleted) { assert.throws(() => checkDeleted(new Set([name])),/deleted/); mutations++; }
-const allowed = (await read('.vercelignore')).trim().split(/\r?\n/).slice(1).map(line => line.slice(2));
 const removed = new Set(execFileSync('git',['ls-files','--deleted'],{cwd:new URL('.',root),encoding:'utf8'}).split(/\r?\n/).filter(Boolean));
 const deployed = execFileSync('git',['ls-files','--cached','--others','--exclude-standard'],{cwd:new URL('.',root),encoding:'utf8'}).split(/\r?\n/).filter(Boolean).filter(name => !removed.has(name) && allowed.some(entry => name === entry || name.startsWith(`${entry}/`)));
 checkRedirects(redirects,new Set(deployed));

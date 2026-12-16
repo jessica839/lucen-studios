@@ -104,7 +104,8 @@ function validatePage(html, file) {
   }
   assert.ok(!/embeds\.beehiiv|widget\/form|gk-consent-gate/.test(html), `${file}: signup false leaves no form address`);
   const label = article ? 'notes-article' : 'notes';
-  for (const node of list.filter(node => node.tag === 'a' && /^https?:/.test(node.attrs.href ?? ''))) {
+  const bodyNodes = new Set(list.filter(node => cls(node, 'site-prose')).flatMap(all));
+  for (const node of list.filter(node => !bodyNodes.has(node) && node.tag === 'a' && /^https?:/.test(node.attrs.href ?? ''))) {
     const url = new URL(node.attrs.href);
     if (!['check.gamperklimmek.com', 'audit.gamperklimmek.com', 'link.gamperklimmek.com'].includes(url.hostname)) continue;
     const expectedPath = url.hostname === 'check.gamperklimmek.com' ? (lang === 'de' ? '/de' : '/') : url.hostname === 'audit.gamperklimmek.com' ? (lang === 'de' ? '/de/' : '/') : `/widget/bookings/30min_${lang === 'de' ? 'gespraech' : 'conversation'}`;
@@ -131,7 +132,7 @@ const findOne = (list, predicate, message) => {
   const found = list.filter(predicate); assert.equal(found.length, 1, message); return found[0];
 };
 const descendants = node => all(node).filter(child => child.type === 'element');
-function assertActionLinks(page, lang, pageKind, requiredCheckLink) {
+function assertActionLinks(page, lang, pageKind) {
   const list = nodes(page), prose = list.find(node => cls(node, 'site-prose')), bodyNodes = new Set(prose ? descendants(prose) : []), actions = list.filter(node => !bodyNodes.has(node) && node.tag === 'a' && /^https?:/.test(node.attrs.href ?? '')).map(node => [node, new URL(node.attrs.href)]).filter(([, url]) => ['check.gamperklimmek.com', 'audit.gamperklimmek.com', 'link.gamperklimmek.com'].includes(url.hostname));
   const expected = { check: lang === 'de' ? '/de' : '/', audit: lang === 'de' ? '/de/' : '/', booking: `/widget/bookings/30min_${lang === 'de' ? 'gespraech' : 'conversation'}` };
   const label = suffix => `${pageKind}${suffix ? `-${suffix}` : ''}${lang === 'de' ? '-de' : ''}`;
@@ -143,13 +144,6 @@ function assertActionLinks(page, lang, pageKind, requiredCheckLink) {
     actualActions.push(`${kind}:${url.searchParams.get('utm_content')}`);
   }
   assert.deepEqual(actualActions.sort(), expectedActions, `${pageKind}: exact action addresses and labels`);
-  const bodyActions = prose ? descendants(prose).filter(node => node.tag === 'a' && /^https?:/.test(node.attrs.href ?? '')).map(node => new URL(node.attrs.href)).filter(url => ['check.gamperklimmek.com', 'audit.gamperklimmek.com'].includes(url.hostname)) : [];
-  for (const url of bodyActions) {
-    const kind = url.hostname.startsWith('check.') ? 'check' : 'audit';
-    assert.equal(url.pathname, expected[kind], `${pageKind}: body check action language`);
-    assert.equal(url.searchParams.get('utm_content'), label(''), `${pageKind}: body check action label`);
-  }
-  if (requiredCheckLink) assert.ok(bodyActions.length > 0, `${pageKind}: five-minute-check has a localized check link in its body`);
 }
 function assertSignupMarkup(page, data, lang, file) {
   const list = nodes(page), gates = list.filter(node => cls(node, 'gk-consent-gate'));
@@ -238,7 +232,7 @@ export function validateRenderedNotes(data, rendered) {
     assert.equal(findOne(list, node => node.tag === 'meta' && node.attrs.name === 'twitter:card', `${indexFile}: Twitter card`).attrs.content, 'summary_large_image', `${indexFile}: Twitter card`);
     assert.equal(findOne(list, node => node.tag === 'meta' && node.attrs.property === 'og:type', `${indexFile}: og type`).attrs.content, 'website', `${indexFile}: og type`);
     assertNotesNavigation(list, lang, indexFile);
-    assertActionLinks(html, lang, 'notes', false);
+    assertActionLinks(html, lang, 'notes');
     assertSignupMarkup(html, data, lang, indexFile);
   }
   for (const article of published) for (const lang of ['en', 'de']) {
@@ -259,7 +253,7 @@ export function validateRenderedNotes(data, rendered) {
     const post = (jsonld(html)['@graph'] ?? []).find(record => record['@type'] === 'BlogPosting');
     assert.ok(post, `${file}: BlogPosting JSON-LD`); assert.equal(post.headline, article[lang].title, `${file}: JSON-LD title`); assert.equal(post.description, article[lang].description, `${file}: JSON-LD description`); assert.equal(post.datePublished, article.date, `${file}: JSON-LD date`); assert.equal(post.author['@type'], 'Person', `${file}: JSON-LD author type`); assert.equal(post.author.name, article.author, `${file}: JSON-LD author`); assert.equal(post.author.url, `${meta.origin}${lang === 'de' ? '/de/story' : '/story'}`, `${file}: JSON-LD author URL`); assert.equal(post.inLanguage, lang, `${file}: JSON-LD language`); assert.equal(post.image, image, `${file}: JSON-LD image`); assert.equal(post.mainEntityOfPage['@id'], canonical, `${file}: JSON-LD identity`);
     assertNotesNavigation(list, lang, file, article);
-    assertActionLinks(html, lang, 'notes-article', article.id === 'five-minute-check');
+    assertActionLinks(html, lang, 'notes-article');
     assertSignupMarkup(html, data, lang, file);
   }
 }
@@ -323,19 +317,12 @@ async function expectContentFailure(name, variant, change, expected) {
 }
 const twoContent = newerContent;
 const secondEnFile = contentFile(second, 'en'), secondDeFile = contentFile(second, 'de');
-const laterBodyLinks = contentWith(contentSeed, second);
-laterBodyLinks.contentBodies.set(`${second.id}.en`, '<p><a href="https://check.gamperklimmek.com/?utm_content=notes-article">Website Self-Check</a> <a href="https://audit.gamperklimmek.com/?utm_content=notes-article">Website and AI check</a></p>');
-laterBodyLinks.contentBodies.set(`${second.id}.de`, '<p><a href="https://check.gamperklimmek.com/de?utm_content=notes-article-de">Website-Selbstcheck</a> <a href="https://audit.gamperklimmek.com/de/?utm_content=notes-article-de">Website- und KI-Check</a></p>');
-validateRenderedNotes(laterBodyLinks.data, await renderVariant(laterBodyLinks));
-ok('later articles may contain localized Self-Check and Website and AI check links');
 await expectContentFailure('old date', moved, output => { const article = moved.data.articles.find(value => value.id === contentSeed.id), oldDate = shiftedDate(movedDate, -1); output.outputs.set(contentFile(article, 'en'), output.outputs.get(contentFile(article, 'en')).replace(movedDate, oldDate)); return output; }, /date/);
 await expectContentFailure('missing German page of second article', twoContent, output => { output.outputs.delete(secondDeFile); return output; }, /inventory/);
 await expectContentFailure('German form address on English page', bothContent, output => { output.outputs.set(secondEnFile, output.outputs.get(secondEnFile).replace(`widget/form/${bothContent.data.forms.en}`, `widget/form/${bothContent.data.forms.de}`)); return output; }, /localized gate address/);
 await expectContentFailure('live iframe beside correct gate', bothContent, output => { output.outputs.set(secondEnFile, output.outputs.get(secondEnFile).replace('</main>', '<iframe src="https://link.gamperklimmek.com/widget/form/live"></iframe></main>')); return output; }, /static iframe/);
 await expectContentFailure('form address outside the gate', bothContent, output => { const address = `https://link.gamperklimmek.com/widget/form/${bothContent.data.forms.en}`; output.outputs.set(secondEnFile, output.outputs.get(secondEnFile).replace('</main>', `<p>${address}</p></main>`)); return output; }, /only lives in the consent gate/);
 await expectContentFailure('wrong exact action label', twoContent, output => { output.outputs.set(secondEnFile, output.outputs.get(secondEnFile).replace('utm_content=notes-article-nav', 'utm_content=notes-article-wrong')); return output; }, /exact action addresses and labels/);
-await expectContentFailure('later body check has the wrong language', laterBodyLinks, output => { output.outputs.set(secondEnFile, output.outputs.get(secondEnFile).replace('https://check.gamperklimmek.com/?utm_content=notes-article', 'https://check.gamperklimmek.com/de?utm_content=notes-article')); return output; }, /body check action language/);
-await expectContentFailure('later body check has the wrong label', laterBodyLinks, output => { output.outputs.set(secondEnFile, output.outputs.get(secondEnFile).replace('utm_content=notes-article"', 'utm_content=notes-article-wrong"')); return output; }, /body check action label/);
 const cardHTML = html => html.match(/<article class="site-note-(?:first|row)[\s\S]*?<\/article>/g) ?? [];
 const cardFor = (html, route) => findOne(cardHTML(html), card => card.includes(`href="${route}"`), `card for ${route}`);
 for (const [file, lang] of [['notes.html', 'en'], ['de/notes.html', 'de']]) {
@@ -495,32 +482,10 @@ const routes = publishedNoteRoutes(fixture);
 assert.equal(rewriteURL('/notes/five-minute-website-check-before-january?from=body#part', 'de', Object.keys(meta.pages), meta.origin, true, routes), '/de/notes/5-minuten-website-check-vor-dem-neuen-jahr?from=body#part');
 assert.equal(rewriteURL('/de/notes/5-minuten-website-check-vor-dem-neuen-jahr', 'en', Object.keys(meta.pages), meta.origin, true, routes), '/notes/five-minute-website-check-before-january');
 assert.equal(rewriteURL('/notes', 'fr', Object.keys(meta.pages), meta.origin, true, routes), '/notes');
-for (const [file, html] of built.outputs) for (const node of nodes(html)) {
-  const href = node.attrs.href; if (node.tag !== 'a' || !href || href.startsWith('#')) continue;
-  const url = new URL(href, meta.origin); if (url.origin !== meta.origin) continue;
-  const target = url.pathname === '/' ? 'index' : url.pathname.slice(1), candidates = [target, `${target}.html`, `${target}/index.html`];
-  assert.ok(candidates.some(name => built.outputs.has(name) || existsSync(path.join(root, name))), `${file}: internal link ${href}`);
-  if (url.hash) {
-    const name = candidates.find(name => built.outputs.has(name) || existsSync(path.join(root, name)));
-    const destination = built.outputs.get(name) ?? await read(name);
-    assert.ok(nodes(destination).some(node => node.attrs.id === decodeURIComponent(url.hash.slice(1))), `${file}: internal fragment ${href}`);
-  }
-}
-function jpegDimensions(buffer) {
-  let offset = 2;
-  while (offset < buffer.length) {
-    if (buffer[offset++] !== 0xff) continue;
-    const marker = buffer[offset++];
-    if ([0xc0, 0xc1, 0xc2].includes(marker)) return [buffer.readUInt16BE(offset + 5), buffer.readUInt16BE(offset + 3)];
-    offset += buffer.readUInt16BE(offset);
-  }
-  throw new Error('JPEG has no size frame');
-}
-for (const lang of ['en', 'de']) assert.deepEqual(jpegDimensions(await readFile(path.join(root, `assets/img/site/note-five-minute-check-share-${lang}.jpg`))), [1200, 630]);
 const renderedContent = await renderContent();
 validateRenderedNotes(notes, renderedContent);
 for (const [file, html] of renderedContent.outputs) assert.ok((await read(file)) === html, `${file}: repository equals build output`);
-ok('localized route pairs, internal destinations/fragments and 1200×630 share pictures');
+ok('localized route pairs and repository pages equal rendered content');
 
 // Temporary fixtures stay inside the allowed worktree and are always removed.
 const temp = await mkdtemp(path.join(root, 'scripts/notes/.check-'));
