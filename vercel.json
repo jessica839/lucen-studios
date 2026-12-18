@@ -55,6 +55,10 @@
     {"source": "/de/businesses", "destination": "/de/ai", "permanent": true},
     {"source": "/de/businesses.html", "destination": "/de/ai", "permanent": true},
     {"source": "/fr/businesses", "destination": "/fr/ai", "permanent": true},
-    {"source": "/fr/businesses.html", "destination": "/fr/ai", "permanent": true}
+    {"source": "/fr/businesses.html", "destination": "/fr/ai", "permanent": true},
+    {"source": "/notes/five-minute-website-check-before-january", "destination": "/notes/five-minute-website-check", "permanent": true},
+    {"source": "/notes/five-minute-website-check-before-january.html", "destination": "/notes/five-minute-website-check", "permanent": true},
+    {"source": "/de/notes/5-minuten-website-check-vor-dem-neuen-jahr", "destination": "/de/notes/5-minuten-website-check", "permanent": true},
+    {"source": "/de/notes/5-minuten-website-check-vor-dem-neuen-jahr.html", "destination": "/de/notes/5-minuten-website-check", "permanent": true}
   ]
 }

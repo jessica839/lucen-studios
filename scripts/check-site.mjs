@@ -408,11 +408,11 @@ const articleToolAddresses = {
 const firstArticleLinks = {
   en: [
     ['7-question Website Self-Check', 'https://check.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article'],
-    ['Website Refresh', '/websites#website-refresh']
+    ['Website Refresh', 'https://refresh.gamperklimmek.com/?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article']
   ],
   de: [
     ['Website-Selbstcheck mit 7 Fragen', 'https://check.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-de'],
-    ['Website Refresh', '/de/websites#website-refresh']
+    ['Website Refresh', 'https://refresh.gamperklimmek.com/de?utm_source=website&utm_medium=site&utm_campaign=main-site&utm_content=notes-article-de']
   ]
 };
 
@@ -570,9 +570,10 @@ function checkActions(nodes, page, lang, note) {
 }
 
 // Notes are content inventory, not a frozen release inventory.  Retain the
-// published address of the first article while it remains published.
+// published address of the first article while it remains published.  Its
+// draft addresses of 16 December 2026 redirect permanently (redirectPairs).
 const historicalNoteAddresses = {
-  'five-minute-check': { en: '/notes/five-minute-website-check-before-january', de: '/de/notes/5-minuten-website-check-vor-dem-neuen-jahr' }
+  'five-minute-check': { en: '/notes/five-minute-website-check', de: '/de/notes/5-minuten-website-check' }
 };
 const noteIndexPath = lang => lang === 'de' ? 'de/notes.html' : 'notes.html';
 for (const article of notesIndex.articles ?? []) if (noteDate(article.date) && historicalNoteAddresses[article.id]) {
@@ -731,7 +732,7 @@ function checkNotesContent(html, entry, lookup = repositoryLookup) {
   const note = `${entry.path}: Notes content`, nodes = elements(parseHTML(html)), lang = entry.lang, article = entry.article;
   const current = article ? noteRoute(article, lang) : (lang === 'de' ? '/de/notes' : '/notes');
   const alternates = article ? { en: noteRoute(article, 'en'), de: noteRoute(article, 'de') } : { en: '/notes', de: '/de/notes' };
-  assert.equal(one(nodes, node => node.tag === 'html', `${note}: html`).attrs.lang, lang, `${note}: language`);
+  assert.equal(one(nodes, node => node.tag === 'html', `${note}: html`).attrs.lang, lang === 'de' ? 'de-CH' : lang, `${note}: language`);
   assert.equal(one(nodes, node => node.tag === 'link' && node.attrs.rel === 'canonical', `${note}: canonical`).attrs.href, `${origin}${current}`, `${note}: canonical address`);
   assert.deepEqual(nodes.filter(node => node.tag === 'link' && node.attrs.rel === 'alternate').map(node => [node.attrs.hreflang, node.attrs.href]), [['en', `${origin}${alternates.en}`], ['de', `${origin}${alternates.de}`], ['x-default', `${origin}${alternates.en}`]], `${note}: exact alternates`);
   const h1 = one(nodes, node => node.tag === 'h1', `${note}: h1`), imageArticle = article ?? publishedNotes[0], share = `${origin}/assets/img/site/${imageArticle.image}-share-${lang}.jpg`;
@@ -1200,7 +1201,7 @@ checkReviewedUsage(reviewedPromiseBlocks, new Set([...usedReviewedPromiseBlocks]
 // the inventory; rendering merely supplies the pages a build would produce.
 const realNoteBodies = new Map(await Promise.all((notesIndex.articles ?? []).flatMap(article => ['en', 'de'].map(async lang => [`${article.id}.${lang}`, await read(`scripts/notes/${article.id}.${lang}.html`)]))));
 function fixtureArticle(id, date) {
-  return { id, date, author: `${id} Author`, image: `note-${id}`, en: { slug: `${id}-en`, title: `${id} English title`, metaTitle: `${id} English title | GKC`, description: `A practical ${id} article with enough words to be a valid Notes description.`, imageAlt: `${id} English image` }, de: { slug: `${id}-de`, title: `${id} deutscher Titel`, metaTitle: `${id} deutscher Titel | GKC`, description: `Ein praktischer ${id} Artikel mit genügend Wörtern für die Notes-Beschreibung.`, imageAlt: `${id} deutsches Bild` } };
+  return { id, date, author: `${id} Author`, image: `note-${id}`, en: { slug: `${id}-en`, title: `${id} English title`, metaTitle: `${id} English title | GKC`, description: `A practical ${id} article with enough words to be a valid Notes description.`, imageAlt: `${id} English image`, category: `${id} category` }, de: { slug: `${id}-de`, title: `${id} deutscher Titel`, metaTitle: `${id} deutscher Titel | GKC`, description: `Ein praktischer ${id} Artikel mit genügend Wörtern für die Notes-Beschreibung.`, imageAlt: `${id} deutsches Bild`, category: `${id} Kategorie` } };
 }
 async function renderedNoteVariant(name, data, bodies) {
   const assets = new Set(data.articles.flatMap(article => ['-2000.webp', '-900.webp', '-share-en.jpg', '-share-de.jpg'].map(suffix => `assets/img/site/${article.image}${suffix}`)));
@@ -1331,7 +1332,7 @@ try {
     const selfLabel = lang === 'de' ? 'Website-Selbstcheck mit 7 Fragen' : '7-question Website Self-Check';
     rejectRendered(entry, html => html.replace(selfLabel, `${selfLabel} changed`), /first article literal links/, `${lang}: first article changed link text`);
     rejectRendered(entry, html => html.replace(new RegExp(`(<a href=")[^"]+(">${selfLabel}<\\/a>)`, 'u'), `$1${articleToolAddresses[lang][2].replaceAll('&', '&amp;')}$2`), /first article literal links/, `${lang}: first article changed link address`);
-    rejectRendered(entry, html => html.replace(lang === 'de' ? /<p>Oder, wenn Sie lieber Unterstützung möchten,[\s\S]*?<\/p>/u : /<p>Or, if you’d rather have help,[\s\S]*?<\/p>/u, ''), /first article literal links/, `${lang}: first article has one link fewer`);
+    rejectRendered(entry, html => html.replace(lang === 'de' ? /<p>Wenn Sie für grössere Korrekturen lieber Unterstützung möchten,[\s\S]*?<\/p>/u : /<p>If you’d rather have help with the bigger fixes,[\s\S]*?<\/p>/u, ''), /first article literal links/, `${lang}: first article has one link fewer`);
   }
   rejectRendered(englishArticle, html => html.replace('datetime="2027-01-05"', 'datetime="2026-12-17"'), /datetime/, 'old article date');
   checkRenderedNotesInventory(broken.outputs, brokenEntries, 'missing German page unchanged input', broken.siteLookup);
@@ -1712,7 +1713,7 @@ const fixture = '<input data-i18n="site.nav.menu" data-i18n-attr="aria-label" ar
 const header = await read('scripts/partials/header.html'); assert.equal(patchPartial('untouched','header',header,'index'),'untouched'); assert.throws(() => patchPartial('<!-- site-header:start -->','header',header,'index'),/unclosed/);
 for (const page of ['index','work','resources','404']) { const nodes = elements(parseHTML(patchPartial('<!-- site-header:start -->old<!-- site-header:end -->','header',header,page))); const languagePage = ['resources','404'].includes(page) ? 'index' : page; for (const lang of langs) assert.ok(nodes.some(n => n.tag === 'a' && n.attrs.hreflang === lang && n.attrs.href === route(languagePage,lang)),`${page}: alternate fallback ${lang}`); }
 const version = '<SCRIPT defer src="/site.js?v=old"></SCRIPT><link href="/site.css?v=old" rel="stylesheet">'; assert.equal(await stampLocalAssetVersions(version,origin),version.replace('/site.js?v=old',`/site.js?v=${hashes['site.js']}`).replace('/site.css?v=old',`/site.css?v=${hashes['site.css']}`));
-const redirectPairs = [['/businesses','/ai'],['/businesses.html','/ai'],['/insurance','/ai'],['/insurance.html','/ai'],['/start','/ai'],['/start.html','/ai'],['/de/businesses','/de/ai'],['/de/businesses.html','/de/ai'],['/fr/businesses','/fr/ai'],['/fr/businesses.html','/fr/ai']];
+const redirectPairs = [['/businesses','/ai'],['/businesses.html','/ai'],['/insurance','/ai'],['/insurance.html','/ai'],['/start','/ai'],['/start.html','/ai'],['/de/businesses','/de/ai'],['/de/businesses.html','/de/ai'],['/fr/businesses','/fr/ai'],['/fr/businesses.html','/fr/ai'],['/notes/five-minute-website-check-before-january','/notes/five-minute-website-check'],['/notes/five-minute-website-check-before-january.html','/notes/five-minute-website-check'],['/de/notes/5-minuten-website-check-vor-dem-neuen-jahr','/de/notes/5-minuten-website-check'],['/de/notes/5-minuten-website-check-vor-dem-neuen-jahr.html','/de/notes/5-minuten-website-check']];
 function checkRedirects(rules, files) { for (const [source,destination] of redirectPairs) { assert.ok(rules.some(rule => rule.source === source && rule.destination === destination && rule.permanent === true),`redirect ${source}`); assert.ok(files.has(`${destination.slice(1)}.html`),`deployed redirect target ${destination}`); } }
 const redirects = JSON.parse(await read('vercel.json')).redirects ?? [];
 const deleted = ['businesses.html','insurance.html','start.html','de/businesses.html','fr/businesses.html'];
