@@ -13,7 +13,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const langs = ['en', 'de'];
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const required = ['id', 'author', 'image'];
-const languageRequired = ['slug', 'title', 'metaTitle', 'description', 'imageAlt'];
+const languageRequired = ['slug', 'title', 'metaTitle', 'description', 'imageAlt', 'category'];
 const text = value => typeof value === 'string' && Boolean(value.trim());
 
 const fail = (article, field) => { throw new Error(`Notes article ${article || '(unknown)'}: ${field}`); };
@@ -27,6 +27,7 @@ const dateValid = value => {
 };
 const words = value => (decode(value.replace(/<[^>]*>/g, ' ')).match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) ?? []).length;
 const readingTime = value => Math.max(1, Math.round(words(value) / 220));
+const minutes = (article, lang) => article.minutes ?? readingTime(article.body[lang]);
 function visibleDate(value, lang) {
   const [year, month, day] = value.split('-').map(Number);
   const en = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -66,6 +67,7 @@ export async function validateNotes(notes, { root = ROOT, bodies, assets } = {})
     if (ids.has(article.id)) fail(article.id, 'duplicate id');
     ids.add(article.id);
     if (article.date !== null && (typeof article.date !== 'string' || !dateValid(article.date))) fail(article.id, 'date');
+    if (article.minutes !== undefined && !(Number.isInteger(article.minutes) && article.minutes >= 1 && article.minutes <= 60)) fail(article.id, 'minutes');
     article.body ??= {};
     for (const lang of langs) {
       for (const field of languageRequired) {
@@ -94,7 +96,7 @@ export async function loadNotes(root = ROOT, options = {}) {
 
 function picture(article, lang, eager = false) {
   const a = article[lang];
-  return `<picture><source media="(max-width: 719px)" srcset="/assets/img/site/${escapeAttr(article.image)}-900.webp" width="900" height="900"><img src="/assets/img/site/${escapeAttr(article.image)}-2000.webp" width="2000" height="1116" alt="${escapeAttr(a.imageAlt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
+  return `<picture><source media="(max-width: 719px)" srcset="/assets/img/site/${escapeAttr(article.image)}-900.webp" width="900" height="472"><img src="/assets/img/site/${escapeAttr(article.image)}-2000.webp" width="1953" height="1025" alt="${escapeAttr(a.imageAlt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
 }
 function signup(notes, lang) {
   if (!notes.signup) return '';
@@ -104,14 +106,15 @@ function signup(notes, lang) {
 function indexMain(notes, articles, lang) {
   const ui = notes.ui[lang];
   const first = articles[0];
+  const cardText = article => `<p class="site-note-category">${escapeAttr(article[lang].category)}</p><h2>${escapeAttr(article[lang].title)}</h2><p class="site-note-summary">${escapeAttr(article[lang].description)}</p><p class="site-note-meta"><time datetime="${article.date}">${visibleDate(article.date, lang)}</time> <span>${minutes(article, lang)} ${escapeAttr(ui.minutes)}</span></p><span class="site-section-link">${escapeAttr(ui.read)}</span>`;
   const hero = `<section class="site-hero site-deep" id="hero"><div class="site-wrap site-edit"><p class="site-struck"><span class="site-vh" data-i18n="site.struck">${escapeAttr(ui.struckLabel)}</span> <del>${escapeAttr(ui.struck)}</del></p><h1>${escapeAttr(ui.h1)}</h1><div class="site-half site-note-intro"><p class="site-lead">${escapeAttr(ui.lead)}</p><div><a class="site-section-link" href="https://www.linkedin.com/in/jessicagamper/" target="_blank" rel="noopener">${escapeAttr(ui.linkedin)}</a></div></div></div></section>`;
-  const feature = article => `<article class="site-note-first site-deep"><a href="${noteRoute(article)[lang]}">${picture(article, lang, true)}<div class="site-wrap"><h2>${escapeAttr(article[lang].title)}</h2><p class="site-note-meta"><time datetime="${article.date}">${visibleDate(article.date, lang)}</time> <span>${readingTime(article.body[lang])} ${escapeAttr(ui.minutes)}</span></p><span class="site-section-link">${escapeAttr(ui.read)}</span></div></a></article>`;
-  const later = articles.slice(1).map(article => `<article class="site-note-row"><a href="${noteRoute(article)[lang]}"><img src="/assets/img/site/${escapeAttr(article.image)}-900.webp" width="900" height="900" loading="lazy" alt=""><div><h2>${escapeAttr(article[lang].title)}</h2><p class="site-note-meta"><time datetime="${article.date}">${visibleDate(article.date, lang)}</time> <span>${readingTime(article.body[lang])} ${escapeAttr(ui.minutes)}</span></p><span class="site-section-link">${escapeAttr(ui.read)}</span></div></a></article>`).join('');
+  const feature = article => `<article class="site-note-first site-deep"><a href="${noteRoute(article)[lang]}">${picture(article, lang, true)}<div class="site-wrap">${cardText(article)}</div></a></article>`;
+  const later = articles.slice(1).map(article => `<article class="site-note-row"><a href="${noteRoute(article)[lang]}"><img src="/assets/img/site/${escapeAttr(article.image)}-900.webp" width="900" height="472" loading="lazy" alt=""><div>${cardText(article)}</div></a></article>`).join('');
   return `<main id="main"><div data-note-copy>${hero}<section id="articles">${feature(first)}${later && `<div class="site-section site-wrap site-note-rows">${later}</div>`}</section></div>${signup(notes, lang)}{{close}}</main>`;
 }
 function articleMain(notes, article, lang) {
   const ui = notes.ui[lang];
-  return `<main id="main"><article class="site-note-article" data-note-copy><header class="site-note-hero site-deep">${picture(article, lang, true)}<div class="site-wrap"><h1>${escapeAttr(article[lang].title)}</h1></div></header><div class="site-wrap"><p class="site-note-meta"><span>${escapeAttr(ui.by)} <a href="${lang === 'de' ? '/de/story' : '/story'}">${escapeAttr(article.author)}</a></span> <time datetime="${article.date}">${visibleDate(article.date, lang)}</time> <span>${readingTime(article.body[lang])} ${escapeAttr(ui.minutes)}</span></p><div class="site-prose">${article.body[lang]}</div><a class="site-section-link" href="${lang === 'de' ? '/de/notes' : '/notes'}">${escapeAttr(ui.all)}</a></div></article>${signup(notes, lang)}{{close}}</main>`;
+  return `<main id="main"><article class="site-note-article" data-note-copy><header class="site-note-hero site-deep">${picture(article, lang, true)}<div class="site-wrap"><h1>${escapeAttr(article[lang].title)}</h1></div></header><div class="site-wrap"><p class="site-note-meta"><span>${escapeAttr(ui.by)} <a href="${lang === 'de' ? '/de/story' : '/story'}">${escapeAttr(article.author)}</a></span> <time datetime="${article.date}">${visibleDate(article.date, lang)}</time> <span>${minutes(article, lang)} ${escapeAttr(ui.minutes)}</span></p><div class="site-prose">${article.body[lang]}</div><a class="site-section-link" href="${lang === 'de' ? '/de/notes' : '/notes'}">${escapeAttr(ui.all)}</a></div></article>${signup(notes, lang)}{{close}}</main>`;
 }
 function noteJSONLD(notes, articles, article, lang, origin, route) {
   const organization = { '@type': 'ProfessionalService', '@id': `${origin}/#organization`, name: 'Gamper Klimmek Consulting', url: `${origin}/`, image: `${origin}/og-image.png`, logo: `${origin}/apple-touch-icon.png`, description: 'Website redesign, new websites and landing pages for owner-run businesses, plus AI coaching and implementation.', email: 'hello@gamperklimmek.com' };
@@ -181,7 +184,7 @@ export async function renderNotes(options = {}) {
       if (errors.size) throw new Error(`Notes translations:\n${[...errors].join('\n')}`);
       await updateURLs(tree, lang, meta, routes);
       setLocalizedPartialAriaCurrent(tree, lang, route, routes);
-      html = serialize(tree).replace(/<html\b[^>]*>/i, tag => tag.replace(/\blang="[^"]*"/i, 'lang="de"').replace(/>$/, ' data-static-lang="de">'));
+      html = serialize(tree).replace(/<html\b[^>]*>/i, tag => tag.replace(/\blang="[^"]*"/i, 'lang="de-CH"').replace(/>$/, ' data-static-lang="de">'));
     }
     html = `<!-- gkc-notes -->\n${await stampLocalAssetVersions(html, meta.origin)}`;
     outputs.set(`${cleanPath(route[lang]) || 'notes'}.html`, html);

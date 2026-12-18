@@ -39,22 +39,25 @@
  "articles": [
   {
    "id": "five-minute-check",
-   "date": "2026-12-16",
+   "date": "2026-12-18",
    "author": "Jessica Gamper",
-   "image": "note-five-minute-check",
+   "image": "note-five-minute-tea",
+   "minutes": 4,
    "en": {
-    "slug": "five-minute-website-check-before-january",
-    "title": "The 5-Minute Website Check I’d Do Before January (With a Cup of Tea)",
-    "metaTitle": "The 5-Minute Website Check Before January | GKC",
-    "description": "Three simple questions to check whether your business website is current, clear and easy to act on. No technical skills needed.",
-    "imageAlt": "A red mug with a white Swiss cross, a pen and an open notebook on a desk"
+    "slug": "five-minute-website-check",
+    "title": "The 5-Minute Website Check (With a Cup of Tea)",
+    "metaTitle": "The 5-Minute Website Check | GKC Notes",
+    "description": "Three honest questions to ask your website. No special tools, just five quiet minutes and a cup of tea.",
+    "imageAlt": "A red mug of tea, a blue notebook and a silver pen on an oak table.",
+    "category": "Website Advice"
    },
    "de": {
-    "slug": "5-minuten-website-check-vor-dem-neuen-jahr",
-    "title": "Der 5-Minuten-Website-Check vor dem neuen Jahr (bei einer Tasse Tee)",
-    "metaTitle": "Der 5-Minuten-Website-Check vor dem neuen Jahr | GKC",
-    "description": "Drei einfache Fragen, mit denen Sie prüfen, ob Ihre Website aktuell, klar und leicht zu nutzen ist. Ohne technisches Wissen.",
-    "imageAlt": "Eine rote Tasse mit weissem Schweizerkreuz, ein Stift und ein offenes Notizbuch auf einem Schreibtisch"
+    "slug": "5-minuten-website-check",
+    "title": "Der 5-Minuten-Website-Check (bei einer Tasse Tee)",
+    "metaTitle": "Der 5-Minuten-Website-Check | GKC Notes",
+    "description": "Drei ehrliche Fragen an Ihre Website. Ohne spezielle Tools, nur fünf ruhige Minuten und eine Tasse Tee.",
+    "imageAlt": "Eine rote Tasse Tee, ein blaues Notizbuch und ein silberner Stift auf einem Eichentisch.",
+    "category": "Website-Tipps"
    }
   }
  ]

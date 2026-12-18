@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 import { parseHTML, decode, loadSiteCopy, rewriteURL, patchPartial, sitemapXML } from './build-lang-pages.mjs';
 import { renderNotes, publishedNoteRoutes } from './build-notes.mjs';
 
@@ -23,9 +24,9 @@ const fixture = {
     de: { struck: 'Neuigkeiten aus unserem Hause.', h1: 'GKC Notes', lead: 'Kurze, praktische Artikel.', linkedin: 'Jess auf LinkedIn folgen', read: 'Artikel lesen', all: 'Alle GKC Notes', by: 'Von', 'signup.h2': 'GKC Notes per E-Mail', 'signup.text': 'Wenn es etwas Lesenswertes gibt.', metaTitle: 'GKC Notes', description: 'Kurze, praktische Artikel.', minutes: 'Min. Lesezeit', struckLabel: 'Auf anderen Websites steht:' }
   },
   articles: [{
-    id: 'five-minute-check', date: '2026-12-17', author: 'Jessica Gamper', image: 'note-five-minute-check',
-    en: { slug: 'five-minute-website-check-before-january', title: 'The 5-Minute Website Check I’d Do Before January (With a Cup of Tea)', metaTitle: 'The 5-Minute Website Check Before January | GKC', description: 'Three simple questions.', imageAlt: 'A red mug and an open notebook' },
-    de: { slug: '5-minuten-website-check-vor-dem-neuen-jahr', title: 'Der 5-Minuten-Website-Check vor dem neuen Jahr (bei einer Tasse Tee)', metaTitle: 'Der 5-Minuten-Website-Check vor dem neuen Jahr | GKC', description: 'Drei einfache Fragen.', imageAlt: 'Eine rote Tasse und ein offenes Notizbuch' }
+    id: 'five-minute-check', date: '2026-12-17', author: 'Jessica Gamper', image: 'note-five-minute-tea',
+    en: { slug: 'five-minute-website-check-before-january', title: 'The 5-Minute Website Check I’d Do Before January (With a Cup of Tea)', metaTitle: 'The 5-Minute Website Check Before January | GKC', description: 'Three simple questions.', imageAlt: 'A red mug and an open notebook', category: 'Website Advice' },
+    de: { slug: '5-minuten-website-check-vor-dem-neuen-jahr', title: 'Der 5-Minuten-Website-Check vor dem neuen Jahr (bei einer Tasse Tee)', metaTitle: 'Der 5-Minuten-Website-Check vor dem neuen Jahr | GKC', description: 'Drei einfache Fragen.', imageAlt: 'Eine rote Tasse und ein offenes Notizbuch', category: 'Website-Tipps' }
   }]
 };
 const fixtureBodies = new Map([['five-minute-check.en', fixtureBody('tea')], ['five-minute-check.de', fixtureBody('Tee')]]);
@@ -64,9 +65,14 @@ assert.deepEqual(new Set(built.outputs.keys()), new Set(['notes.html', 'de/notes
 ok('published future-dated article yields exactly the four EN/DE pages');
 
 const literal = {
-  en: { canonical: 'https://www.gamperklimmek.com/notes/five-minute-website-check-before-january', date: '17 December 2026', minutes: '3 min read', headline: 'The 5-Minute Website Check I’d Do Before January (With a Cup of Tea)', share: 'https://www.gamperklimmek.com/assets/img/site/note-five-minute-check-share-en.jpg' },
-  de: { canonical: 'https://www.gamperklimmek.com/de/notes/5-minuten-website-check-vor-dem-neuen-jahr', date: '17. Dezember 2026', minutes: '3 Min. Lesezeit', headline: 'Der 5-Minuten-Website-Check vor dem neuen Jahr (bei einer Tasse Tee)', share: 'https://www.gamperklimmek.com/assets/img/site/note-five-minute-check-share-de.jpg' }
+  en: { canonical: 'https://www.gamperklimmek.com/notes/five-minute-website-check-before-january', date: '17 December 2026', minutes: '3 min read', headline: 'The 5-Minute Website Check I’d Do Before January (With a Cup of Tea)', share: 'https://www.gamperklimmek.com/assets/img/site/note-five-minute-tea-share-en.jpg' },
+  de: { canonical: 'https://www.gamperklimmek.com/de/notes/5-minuten-website-check-vor-dem-neuen-jahr', date: '17. Dezember 2026', minutes: '3 Min. Lesezeit', headline: 'Der 5-Minuten-Website-Check vor dem neuen Jahr (bei einer Tasse Tee)', share: 'https://www.gamperklimmek.com/assets/img/site/note-five-minute-tea-share-de.jpg' }
 };
+// German Notes pages declare Swiss German; the static marker keeps the runtime language "de".
+function assertNotesLanguage(html, lang, file) {
+  assert.equal(html.attrs.lang, lang === 'de' ? 'de-CH' : 'en', `${file}: lang`);
+  assert.equal(html.attrs['data-static-lang'], lang === 'de' ? 'de' : undefined, `${file}: lang marker`);
+}
 function jsonld(html) {
   const scripts = nodes(html).filter(node => node.tag === 'script' && node.attrs.type === 'application/ld+json');
   assert.equal(scripts.length, 1, 'one whole JSON-LD element');
@@ -75,7 +81,7 @@ function jsonld(html) {
 function validatePage(html, file) {
   const lang = file.startsWith('de/') ? 'de' : 'en', article = !['notes.html', 'de/notes.html'].includes(file), list = nodes(html), expected = literal[lang];
   assert.ok(html.includes('<!-- gkc-notes -->'), `${file}: ownership marker`);
-  assert.equal(list.find(node => node.tag === 'html').attrs.lang, lang, `${file}: lang`);
+  assertNotesLanguage(list.find(node => node.tag === 'html'), lang, file);
   assert.equal(list.filter(node => node.tag === 'h1').length, 1, `${file}: exactly one h1`);
   const canonical = article ? expected.canonical : `https://www.gamperklimmek.com/${lang === 'de' ? 'de/' : ''}notes`;
   assert.equal(list.find(node => node.tag === 'link' && node.attrs.rel === 'canonical').attrs.href, canonical, `${file}: canonical`);
@@ -194,7 +200,7 @@ export function validateRenderedNotes(data, rendered) {
   assert.deepEqual(new Set(rendered.outputs.keys()), expectedFiles, 'Notes inventory follows published index entries');
   for (const lang of ['en', 'de']) {
     const indexFile = lang === 'de' ? 'de/notes.html' : 'notes.html', html = rendered.outputs.get(indexFile), list = nodes(html);
-    assert.equal(findOne(list, node => node.tag === 'html', `${indexFile}: html`).attrs.lang, lang, `${indexFile}: lang`);
+    assertNotesLanguage(findOne(list, node => node.tag === 'html', `${indexFile}: html`), lang, indexFile);
     assert.equal(list.filter(node => node.tag === 'h1').length, 1, `${indexFile}: one h1`);
     assert.equal(text(findOne(list, node => node.tag === 'h1', `${indexFile}: h1`)).trim(), data.ui[lang].h1, `${indexFile}: index title`);
     const canonical = `${meta.origin}${lang === 'de' ? '/de/notes' : '/notes'}`;
@@ -211,6 +217,12 @@ export function validateRenderedNotes(data, rendered) {
       assert.equal(text(findOne(parts, node => node.tag === 'h2', `${indexFile}: ${article.id} title`)).trim(), article[lang].title, `${indexFile}: ${article.id} title`);
       assert.equal(findOne(parts, node => node.tag === 'time', `${indexFile}: ${article.id} date`).attrs.datetime, article.date, `${indexFile}: ${article.id} date`);
       assert.equal(text(findOne(parts, node => node.tag === 'time', `${indexFile}: ${article.id} visible date`)).trim(), formatNoteDate(article.date, lang), `${indexFile}: ${article.id} visible date`);
+      const category = findOne(parts, node => cls(node, 'site-note-category'), `${indexFile}: ${article.id} card category`), summary = findOne(parts, node => cls(node, 'site-note-summary'), `${indexFile}: ${article.id} card description`);
+      assert.equal(text(category).trim(), article[lang].category, `${indexFile}: ${article.id} card category`);
+      assert.equal(text(summary).trim(), article[lang].description, `${indexFile}: ${article.id} card description`);
+      const cardMeta = findOne(parts, node => cls(node, 'site-note-meta'), `${indexFile}: ${article.id} card meta`), heading = findOne(parts, node => node.tag === 'h2', `${indexFile}: ${article.id} card title`);
+      assert.deepEqual([category, heading, summary, cardMeta].map(node => parts.indexOf(node)), [category, heading, summary, cardMeta].map(node => parts.indexOf(node)).sort((a, b) => a - b), `${indexFile}: ${article.id} card order category, title, description, meta`);
+      if (article.minutes !== undefined) assert.ok(elementChildren(cardMeta).some(node => node.tag === 'span' && text(node).trim() === `${article.minutes} ${data.ui[lang].minutes}`), `${indexFile}: ${article.id} card reading time override`);
       const picture = findOne(parts, node => node.tag === 'img', `${indexFile}: ${article.id} picture`);
       if (position === 0) assert.equal(picture.attrs.src, `/assets/img/site/${article.image}-2000.webp`, `${indexFile}: opening picture`);
       else {
@@ -237,7 +249,7 @@ export function validateRenderedNotes(data, rendered) {
   }
   for (const article of published) for (const lang of ['en', 'de']) {
     const file = contentFile(article, lang), html = rendered.outputs.get(file), list = nodes(html), canonical = `${meta.origin}${contentRoute(article, lang)}`;
-    assert.equal(findOne(list, node => node.tag === 'html', `${file}: html`).attrs.lang, lang, `${file}: lang`);
+    assertNotesLanguage(findOne(list, node => node.tag === 'html', `${file}: html`), lang, file);
     assert.equal(list.filter(node => node.tag === 'h1').length, 1, `${file}: one h1`);
     assert.equal(text(findOne(list, node => node.tag === 'h1', `${file}: h1`)).trim(), article[lang].title, `${file}: title`);
     assert.equal(findOne(list, node => node.tag === 'link' && node.attrs.rel === 'canonical', `${file}: canonical`).attrs.href, canonical, `${file}: canonical`);
@@ -245,6 +257,8 @@ export function validateRenderedNotes(data, rendered) {
     const time = findOne(list, node => node.tag === 'time' && node.attrs.datetime === article.date, `${file}: date`);
     assert.equal(text(time).trim(), formatNoteDate(article.date, lang), `${file}: visible date`);
     assert.ok(list.some(node => node.tag === 'a' && text(node).trim() === article.author), `${file}: author`);
+    if (article.minutes !== undefined) assert.ok(list.some(node => node.tag === 'span' && text(node).trim() === `${article.minutes} ${data.ui[lang].minutes}`), `${file}: article reading time override`);
+    assert.ok(!list.some(node => cls(node, 'site-note-category')), `${file}: article page has no category label`);
     const image = `${meta.origin}/assets/img/site/${article.image}-share-${lang}.jpg`;
     assert.equal(findOne(list, node => node.tag === 'meta' && node.attrs.property === 'og:image', `${file}: share picture`).attrs.content, image, `${file}: share picture`);
     assert.equal(findOne(list, node => node.tag === 'meta' && node.attrs.name === 'twitter:image', `${file}: Twitter picture`).attrs.content, image, `${file}: Twitter picture`);
@@ -266,8 +280,8 @@ ok('literal canonicals, alternates, dates, 3-minute reading time, share pictures
 // These variants prove normal editorial changes do not turn the checker red.
 const articleWithOwnFields = (id, date, number) => ({
   id, date, author: `Author ${number}`, image: `note-${id}`,
-  en: { slug: `${id}-en`, title: `Article ${number} in English`, metaTitle: `Article ${number} | GKC`, description: `Description ${number}.`, imageAlt: `Picture ${number}` },
-  de: { slug: `${id}-de`, title: `Artikel ${number} auf Deutsch`, metaTitle: `Artikel ${number} | GKC`, description: `Beschreibung ${number}.`, imageAlt: `Bild ${number}` }
+  en: { slug: `${id}-en`, title: `Article ${number} in English`, metaTitle: `Article ${number} | GKC`, description: `Description ${number}.`, imageAlt: `Picture ${number}`, category: `Category ${number}` },
+  de: { slug: `${id}-de`, title: `Artikel ${number} auf Deutsch`, metaTitle: `Artikel ${number} | GKC`, description: `Beschreibung ${number}.`, imageAlt: `Bild ${number}`, category: `Kategorie ${number}` }
 });
 const addVirtualPictures = (set, article) => {
   for (const suffix of ['-2000.webp', '-900.webp', '-share-en.jpg', '-share-de.jpg']) set.add(`assets/img/site/${article.image}${suffix}`);
@@ -335,7 +349,7 @@ ok('real-index content contracts reject stale pages, wrong gates, live embeds an
 for (const [name, mutation, expected] of [
   ['missing German alternate', html => html.replace(/<link rel="alternate" hreflang="de"[^>]*>/, ''), /alternates/],
   ['French alternate', html => html.replace('</head>', '<link rel="alternate" hreflang="fr" href="https://www.gamperklimmek.com/fr"></head>'), /alternates/],
-  ['wrong German lang', html => html.replace('lang="de"', 'lang="en"'), /lang/],
+  ['wrong German lang', html => html.replace('lang="de-CH"', 'lang="de"'), /lang/],
   ['date shifted', html => html.replace('17. Dezember 2026', '18. Dezember 2026'), /date/],
   ['form while signup false', html => html.replace('</main>', '<div data-consent-src="https://link.gamperklimmek.com/widget/form/forbidden"></div></main>'), /signup false/],
   ['menu Notes missing', html => html.replace(/(<nav class="site-menu"[\s\S]*?)<a data-i18n="site.nav.notes"[^>]*>[^<]*<\/a>/, '$1'), /Notes in nav/]
@@ -430,9 +444,13 @@ for (const [field, value] of [['date', '2026-02-30'], ['date', 'no-date'], ['dat
   const data = clone(fixture); data.articles[0][field] = value;
   await assert.rejects(render(data), new RegExp(field), `invalid ${field}`);
 }
-for (const lang of ['en', 'de']) for (const field of ['slug', 'title', 'metaTitle', 'description', 'imageAlt']) {
+for (const lang of ['en', 'de']) for (const field of ['slug', 'title', 'metaTitle', 'description', 'imageAlt', 'category']) {
   const data = clone(fixture); data.articles[0][lang][field] = '';
   await assert.rejects(render(data), new RegExp(`five-minute-check.*${lang}\\.${field}`));
+}
+for (const value of [0, 61, 3.5, '4', null]) {
+  const data = clone(fixture); data.articles[0].minutes = value;
+  await assert.rejects(render(data), /five-minute-check.*minutes/, `invalid minutes ${JSON.stringify(value)}`);
 }
 for (const slug of ['Bad-Slug', 'with space', '../escape']) {
   const data = clone(fixture); data.articles[0].en.slug = slug;
@@ -442,7 +460,7 @@ const missingBody = new Map(fixtureBodies); missingBody.delete('five-minute-chec
 await assert.rejects(render(fixture, { bodies: missingBody }), /five-minute-check.*de\.body/);
 const emptyBody = new Map(fixtureBodies); emptyBody.set('five-minute-check.de', ' \n ');
 await assert.rejects(render(fixture, { bodies: emptyBody }), /five-minute-check.*de\.body/);
-const missingAsset = new Set(assets); missingAsset.delete('assets/img/site/note-five-minute-check-share-de.jpg');
+const missingAsset = new Set(assets); missingAsset.delete('assets/img/site/note-five-minute-tea-share-de.jpg');
 await assert.rejects(render(fixture, { assets: missingAsset }), /five-minute-check.*picture/);
 await render(two, { bodies: twoBodies });
 const duplicate = clone(two); duplicate.articles[1].en.slug = duplicate.articles[0].en.slug;
@@ -455,6 +473,14 @@ const same = clone(fixture); same.articles[0].de.slug = same.articles[0].en.slug
 assert.equal((await render(same)).outputs.size, 4, 'same slug in different languages is valid');
 const shortBodies = new Map([['five-minute-check.en', '<p>One word.</p>'], ['five-minute-check.de', '<p>Ein Wort.</p>']]);
 assert.ok((await render(fixture, { bodies: shortBodies })).outputs.get(enArticle).includes('1 min read'), 'reading time is at least one minute');
+const override = clone(fixture); override.articles[0].minutes = 7;
+const overridden = await render(override);
+for (const [file, lang] of [['notes.html', 'en'], [enArticle, 'en'], ['de/notes.html', 'de'], [deArticle, 'de']]) {
+  const shows = (html, value) => nodes(html).some(node => node.tag === 'span' && text(node).trim() === value);
+  assert.ok(shows(overridden.outputs.get(file), `7 ${fixture.ui[lang].minutes}`), `${file}: minutes override shown`);
+  assert.ok(!shows(overridden.outputs.get(file), literal[lang].minutes), `${file}: minutes override replaces the computed time`);
+  assert.ok(shows(built.outputs.get(file), literal[lang].minutes), `${file}: computed reading time without override`);
+}
 ok('bad dates, missing fields/body/picture, duplicate ids/slugs and malformed slugs reject with field names');
 
 const signup = clone(fixture); signup.signup = true;
@@ -483,6 +509,52 @@ assert.equal(rewriteURL('/notes/five-minute-website-check-before-january?from=bo
 assert.equal(rewriteURL('/de/notes/5-minuten-website-check-vor-dem-neuen-jahr', 'en', Object.keys(meta.pages), meta.origin, true, routes), '/notes/five-minute-website-check-before-january');
 assert.equal(rewriteURL('/notes', 'fr', Object.keys(meta.pages), meta.origin, true, routes), '/notes');
 const renderedContent = await renderContent();
+// Edition 1 (id five-minute-check) is Jessica Gamper's approved final text of
+// 18 December 2026.  Its wording may only change with her approval; update these
+// literals together with that approval, never to make a check pass.
+const sha256 = value => createHash('sha256').update(value).digest('hex');
+const proseText = html => decode(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+const edition1 = (notes.articles ?? []).find(article => article.id === 'five-minute-check');
+if (edition1) {
+  const approved = { en: [3675, '27bf3fa9b5ed9920f3495501326fa4fb7598a8431d9739b1d4af40e36737916e'], de: [4413, '853f195e0ec53595d6bb16202a2d7b67811872bebacbc056ea468470153e59da'] };
+  for (const lang of ['en', 'de']) {
+    const value = proseText(bodies.get(`five-minute-check.${lang}`));
+    assert.equal(value.length, approved[lang][0], `edition 1 ${lang}: approved text length`);
+    assert.equal(sha256(value), approved[lang][1], `edition 1 ${lang}: approved text`);
+  }
+}
+assert.equal(notes.signup, false, 'Notes 001 ships without signup');
+ok('edition 1 approved text and no signup');
+if (edition1) {
+  const address = { en: 'https://www.gamperklimmek.com/notes/five-minute-website-check', de: 'https://www.gamperklimmek.com/de/notes/5-minuten-website-check' };
+  const shareHash = 'cc8172a75a9f7a2d096e2cc89f8bbcb61d40da242c67d0cbc730dca9c9280a44';
+  for (const lang of ['en', 'de']) {
+    const file = `${new URL(address[lang]).pathname.slice(1)}.html`, html = renderedContent.outputs.get(file);
+    assert.ok(html, `edition 1 ${lang}: page ${file}`);
+    const list = nodes(html), share = `https://www.gamperklimmek.com/assets/img/site/note-five-minute-tea-share-${lang}.jpg`;
+    assert.equal(findOne(list, node => node.tag === 'meta' && node.attrs.property === 'og:image', `edition 1 ${lang}: og:image`).attrs.content, share, `edition 1 ${lang}: og:image`);
+    assert.equal(findOne(list, node => node.tag === 'meta' && node.attrs.name === 'twitter:image', `edition 1 ${lang}: twitter:image`).attrs.content, share, `edition 1 ${lang}: twitter:image`);
+    assert.equal(sha256(await readFile(path.join(root, `assets/img/site/note-five-minute-tea-share-${lang}.jpg`))), shareHash, `edition 1 ${lang}: share picture is the approved photo`);
+    assert.equal(findOne(list, node => node.tag === 'link' && node.attrs.rel === 'canonical', `edition 1 ${lang}: canonical`).attrs.href, address[lang], `edition 1 ${lang}: canonical`);
+    assert.deepEqual(list.filter(node => node.tag === 'link' && node.attrs.rel === 'alternate').map(node => [node.attrs.hreflang, node.attrs.href]), [['en', address.en], ['de', address.de], ['x-default', address.en]], `edition 1 ${lang}: hreflang`);
+    const other = lang === 'en' ? 'de' : 'en', groups = list.filter(node => cls(node, 'site-languages'));
+    assert.equal(groups.length, 2, `edition 1 ${lang}: header and menu language links`);
+    for (const group of groups) assert.equal(findOne(elementChildren(group), node => node.tag === 'a' && node.attrs.hreflang === other, `edition 1 ${lang}: ${other} language link`).attrs.href, new URL(address[other]).pathname, `edition 1 ${lang}: language link goes to the other article`);
+  }
+}
+const repositoryNotes = ['notes.html', 'de/notes.html'];
+for (const folder of ['notes', 'de/notes']) if (existsSync(path.join(root, folder))) for (const name of await readdir(path.join(root, folder))) if (name.endsWith('.html')) repositoryNotes.push(`${folder}/${name}`);
+const localAssets = html => {
+  const list = nodes(html), local = value => { const url = new URL(value, meta.origin); assert.equal(url.origin, meta.origin, `local asset ${value}`); return url.pathname; };
+  return { scripts: list.filter(node => node.tag === 'script' && node.attrs.src).map(node => local(node.attrs.src)).sort(), styles: list.filter(node => node.tag === 'link' && node.attrs.rel === 'stylesheet').map(node => local(node.attrs.href)).sort() };
+};
+const storyAssets = localAssets(await read('story.html'));
+for (const file of repositoryNotes.filter(file => existsSync(path.join(root, file)))) {
+  const html = await read(file);
+  assert.ok(!/widget\/form|gk-consent-gate|data-consent-src|<iframe|leadconnector|msgsndr|form_embed/i.test(html), `${file}: no form, embed or FEA/GHL script`);
+  assert.deepEqual(localAssets(html), storyAssets, `${file}: same scripts and stylesheets as story.html`);
+}
+ok('edition 1 share picture, canonical, hreflang and language links; Notes pages load no forms or embeds');
 validateRenderedNotes(notes, renderedContent);
 for (const [file, html] of renderedContent.outputs) assert.ok((await read(file)) === html, `${file}: repository equals build output`);
 ok('localized route pairs and repository pages equal rendered content');
